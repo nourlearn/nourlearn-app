@@ -1,0 +1,98 @@
+# One-time setup, run by pushing to a keys/** branch.
+#  - firebase: checks the FIREBASE_SERVICE_ACCOUNT secret and registers the
+#    Android and web apps in the Firebase project (skips what exists).
+#  - android-key: when ANDROID_SIGNING is not set yet, makes the permanent
+#    Android signing key and hands it over as a short-lived artifact, so it
+#    never passes through chat. Nour copies it into the ANDROID_SIGNING secret
+#    and keeps the zip as a backup.
+name: keys
+
+on:
+  push:
+    branches: ['keys/**']
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_ID: nour-platform-e7522
+
+jobs:
+  firebase:
+    name: Firebase connection
+    runs-on: ubuntu-latest
+    env:
+      HAS_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - name: Secret present?
+        run: |
+          if [ "$HAS_SA" != "true" ]; then echo "::error::FIREBASE_SERVICE_ACCOUNT is missing"; exit 1; fi
+      - name: Write credentials
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          echo "$SA" > "$RUNNER_TEMP/sa.json"
+          echo "Service account: $(jq -r .client_email "$RUNNER_TEMP/sa.json")"
+          echo "Project in key:  $(jq -r .project_id "$RUNNER_TEMP/sa.json")"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - name: Apps in the project
+        run: |
+          npx -y firebase-tools@latest apps:list --project "$PROJECT_ID" --json > apps.json || { cat apps.json; exit 1; }
+          jq -r '.result[] | "\(.platform)\t\(.displayName)\t\(.appId)"' apps.json || true
+      - name: Register the Android app
+        run: |
+          if jq -e '.result[] | select(.platform=="ANDROID")' apps.json > /dev/null; then echo "Android app already registered"; else
+            npx -y firebase-tools@latest apps:create ANDROID "Noor Android" --package-name com.nourlearn.app --project "$PROJECT_ID"
+          fi
+      - name: Register the web app (also used by Windows)
+        run: |
+          if jq -e '.result[] | select(.platform=="WEB")' apps.json > /dev/null; then echo "Web app already registered"; else
+            npx -y firebase-tools@latest apps:create WEB "Noor Web" --project "$PROJECT_ID"
+          fi
+      - name: Final list
+        run: npx -y firebase-tools@latest apps:list --project "$PROJECT_ID"
+      - name: Firestore reachable
+        run: npx -y firebase-tools@latest firestore:databases:list --project "$PROJECT_ID"
+
+  android-key:
+    name: Android signing key
+    runs-on: ubuntu-latest
+    env:
+      HAS_SIGNING: ${{ secrets.ANDROID_SIGNING != '' }}
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Already set
+        if: env.HAS_SIGNING == 'true'
+        run: echo "ANDROID_SIGNING already exists; nothing to do (a new key would break updates)."
+      - name: Make the key
+        if: env.HAS_SIGNING != 'true'
+        run: |
+          PASS=$(openssl rand -hex 24)
+          echo "::add-mask::$PASS"
+          mkdir out
+          keytool -genkeypair -v -storetype pkcs12 -keystore out/upload-keystore.p12 \
+            -alias upload -keyalg RSA -keysize 4096 -validity 10000 \
+            -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=Noor Platform, O=nourlearn, C=SY"
+          STORE=$(base64 -w0 out/upload-keystore.p12)
+          jq -cn --arg store "$STORE" --arg password "$PASS" --arg alias upload \
+            '{store:$store,password:$password,alias:$alias}' > out/ANDROID_SIGNING.txt
+          keytool -list -v -keystore out/upload-keystore.p12 -storetype pkcs12 -storepass "$PASS" \
+            | grep -E 'SHA1:|SHA256:' | tee out/fingerprints.txt
+          printf '%s\n' \
+            'Android signing key for Noor Platform. KEEP THIS ZIP SAFE (USB / private drive).' \
+            '1) Open ANDROID_SIGNING.txt in Notepad, copy everything.' \
+            '2) GitHub repo > Settings > Secrets and variables > Actions > New repository secret' \
+            '   Name: ANDROID_SIGNING   Secret: paste   > Add secret' \
+            '3) Delete the artifact from the run page.' \
+            'Without this key, updates to the installed app cannot be published.' > out/README.txt
+      - name: Hand over (deleted automatically after 1 day)
+        if: env.HAS_SIGNING != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-signing-key
+          path: out/
+          retention-days: 1
