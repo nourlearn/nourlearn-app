@@ -158,7 +158,8 @@ void main() {
     await tester.tap(find.text('المحتوى'));
     await tester.pumpAndSettle();
     expect(find.text('مراجعة سريعة قبل الاختبار'), findsOneWidget);
-    await tester.tap(find.text(AdminScreen.publishLabel).first);
+    // Newest first: the announcement, then the lesson.
+    await tester.tap(find.text(AdminScreen.publishLabel).last);
     await tester.pumpAndSettle();
     expect(find.text('مراجعة سريعة قبل الاختبار'), findsNothing);
     final physics = (await content.subject('intensive-physics'))!;

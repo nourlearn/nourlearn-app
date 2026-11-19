@@ -29,6 +29,10 @@ Widget _app() => ProviderScope(
     );
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
+  // Lazy lists only build what is near the screen: scroll until it exists.
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(finder, 250, scrollable: find.byType(Scrollable).first);
+  }
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
