@@ -162,7 +162,8 @@ void main() {
     await tester.tap(find.text(AdminScreen.publishLabel).last);
     await tester.pumpAndSettle();
     expect(find.text('مراجعة سريعة قبل الاختبار'), findsNothing);
-    final physics = (await content.subject('intensive-physics'))!;
+    // Repository futures need real async inside a widget test.
+    final physics = (await tester.runAsync(() => content.subject('intensive-physics')))!;
     expect(physics.lessons.any((l) => l.title == 'مراجعة سريعة قبل الاختبار'), isTrue);
   });
 }
