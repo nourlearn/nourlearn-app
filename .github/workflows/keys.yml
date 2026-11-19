@@ -24,6 +24,10 @@ jobs:
     env:
       HAS_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
     steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - name: Secret present?
         run: |
           if [ "$HAS_SA" != "true" ]; then echo "::error::FIREBASE_SERVICE_ACCOUNT is missing"; exit 1; fi
@@ -49,6 +53,23 @@ jobs:
           if jq -e '.result[] | select(.platform=="WEB")' apps.json > /dev/null; then echo "Web app already registered"; else
             npx -y firebase-tools@latest apps:create WEB "Noor Web" --project "$PROJECT_ID"
           fi
+      - name: Register the release key fingerprints (for Google sign-in on Android)
+        env:
+          ANDROID_SIGNING: ${{ secrets.ANDROID_SIGNING }}
+        run: |
+          if [ -z "$ANDROID_SIGNING" ]; then echo "ANDROID_SIGNING not set yet; skipping"; exit 0; fi
+          echo "$ANDROID_SIGNING" | jq -r .store | base64 -d > "$RUNNER_TEMP/k.p12"
+          PASS=$(echo "$ANDROID_SIGNING" | jq -r .password); echo "::add-mask::$PASS"
+          APP=$(npx -y firebase-tools@latest apps:list ANDROID --project "$PROJECT_ID" --json | jq -r '.result[0].appId')
+          EXISTING=$(npx -y firebase-tools@latest apps:android:sha:list "$APP" --project "$PROJECT_ID" 2>/dev/null | tr -d ':' | tr 'A-F' 'a-f')
+          for ALG in SHA1 SHA256; do
+            FP=$(keytool -list -v -keystore "$RUNNER_TEMP/k.p12" -storetype pkcs12 -storepass "$PASS" | grep -E "^\s*$ALG:" | awk '{print $2}')
+            CLEAN=$(echo "$FP" | tr -d ':' | tr 'A-F' 'a-f')
+            if echo "$EXISTING" | grep -q "$CLEAN"; then echo "$ALG already registered"; else
+              npx -y firebase-tools@latest apps:android:sha:create "$APP" "$FP" --project "$PROJECT_ID"
+            fi
+          done
+          npx -y firebase-tools@latest apps:android:sha:list "$APP" --project "$PROJECT_ID"
       - name: Final list
         run: npx -y firebase-tools@latest apps:list --project "$PROJECT_ID"
       - name: Firestore reachable
