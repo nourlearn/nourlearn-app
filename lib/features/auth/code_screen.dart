@@ -121,7 +121,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
             text: 'بعتنالك رمز من ٦ أرقام على ',
             children: [
               TextSpan(
-                text: '⁦${SyrianPhone.display(widget.args.phone)}⁩',
+                text: '\u2066${SyrianPhone.display(widget.args.phone)}\u2069',
                 style: TextStyle(color: scheme.onSurface, fontWeight: FontWeight.w700),
               ),
             ],
