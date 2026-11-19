@@ -5,26 +5,27 @@ import 'package:nourlearn/app/app.dart';
 import 'package:nourlearn/features/welcome/welcome_screen.dart';
 
 void main() {
-  testWidgets('Welcome screen shows the brand, right to left', (tester) async {
+  testWidgets('Welcome screen shows the brand and both actions, right to left', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: NoorApp()));
     await tester.pump();
 
-    expect(find.text(WelcomeScreen.appName), findsOneWidget);
-    expect(find.text(WelcomeScreen.slogan), findsOneWidget);
-    expect(find.text('يلا نبلّش'), findsOneWidget);
+    expect(find.text('منصة نور'), findsOneWidget);
+    expect(find.text('أستاذك معك،\nبأي ساعة.', findRichText: true), findsOneWidget);
+    expect(find.text(WelcomeScreen.createAccount), findsOneWidget);
+    expect(find.text(WelcomeScreen.signIn), findsOneWidget);
 
-    final direction = Directionality.of(tester.element(find.text(WelcomeScreen.appName)));
+    final direction = Directionality.of(tester.element(find.text(WelcomeScreen.createAccount)));
     expect(direction, TextDirection.rtl);
   });
 
-  testWidgets('Start button shows the coming-soon message', (tester) async {
+  testWidgets('Create account shows the coming-soon message', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: NoorApp()));
     await tester.pump();
 
-    await tester.tap(find.text('يلا نبلّش'));
+    await tester.tap(find.text(WelcomeScreen.createAccount));
     await tester.pump();
 
-    expect(find.text('قريباً: تسجيل الدخول وبداية الدراسة'), findsOneWidget);
+    expect(find.text('قريباً: إنشاء الحساب برقم الموبايل'), findsOneWidget);
   });
 
   testWidgets('Theme button switches between light and dark', (tester) async {
@@ -33,15 +34,13 @@ void main() {
 
     // Test devices report a light system theme, so the app starts light.
     expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.system);
-    expect(find.byIcon(Icons.dark_mode_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
 
     await tester.tap(find.byType(IconButton));
-    // One frame to rebuild, then let the theme fade finish.
-    // (pumpAndSettle would never return: the lantern breathes forever.)
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
     expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.dark);
-    expect(find.byIcon(Icons.light_mode_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
   });
 }

@@ -1,12 +1,13 @@
 # دليل المطوّر
 
-المرجع الوحيد للمواصفات هو [الدليل](noor-platform-guide-v1.0.pdf). هذا الملف يشرح كيف نشتغل على الكود فقط.
+المرجع للمواصفات هو [الدليل 1.0](noor-platform-guide-v1.0.pdf) مع [تعديلات 1.1](guide-v1.1.md). هذا الملف يشرح كيف نشتغل على الكود فقط.
 
 ## التقنيات
 
 - **Flutter** (إصدار مثبّت في `pubspec.yaml` تحت `environment.flutter`، والبناء الآلي يستعمله).
 - **Riverpod** لإدارة الحالة، **go_router** للتنقّل.
-- الخطوط مضمّنة في `assets/fonts` (Reem Kufi للعناوين، Tajawal للنصوص، ترخيص OFL).
+- الخطوط مضمّنة في `assets/fonts` (Tajawal لكل النصوص، Reem Kufi لكلمة «نور» بالشعار، ترخيص OFL).
+- الأيقونات: `python3 tools/brand/make_icons.py` (بيحتاج rsvg-convert وPillow والخطوط منزّلة على الجهاز).
 
 ## هيكل المجلدات
 
@@ -17,7 +18,7 @@ lib/
   data/       # الاتصال بفايربيس والتخزين المحلي (لاحقاً)
   domain/     # النماذج (لاحقاً)
   features/   # كل ميزة بمجلد: welcome/ auth/ home/ ...
-  widgets/    # عناصر مشتركة: Lantern (الفانوس) ...
+  widgets/    # عناصر مشتركة: BrandMark (الشعار) ...
 ```
 
 ## الفروع
