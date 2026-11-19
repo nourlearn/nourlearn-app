@@ -1,4 +1,4 @@
-package com.nourlearn.nourlearn
+package com.nourlearn.app
 
 import io.flutter.embedding.android.FlutterActivity
 
