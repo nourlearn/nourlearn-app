@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/flavor.dart';
+import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../app/theme_mode.dart';
 import '../../widgets/brand_mark.dart';
@@ -18,12 +20,6 @@ class WelcomeScreen extends ConsumerWidget {
     'اختبارات ونماذج امتحانية مع تصحيح فوري',
     'مدرّس ذكي بيجاوبك بصوت أستاذك',
   ];
-
-  void _comingSoon(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -110,12 +106,12 @@ class WelcomeScreen extends ConsumerWidget {
                           const Spacer(),
                           const SizedBox(height: 24),
                           FilledButton(
-                            onPressed: () => _comingSoon(context, 'قريباً: إنشاء الحساب برقم الموبايل'),
+                            onPressed: () => context.push(Routes.phone),
                             child: const Text(createAccount),
                           ),
                           const SizedBox(height: 12),
                           OutlinedButton(
-                            onPressed: () => _comingSoon(context, 'قريباً: تسجيل الدخول'),
+                            onPressed: () => context.push(Routes.phone),
                             child: const Text(signIn),
                           ),
                           const SizedBox(height: 16),

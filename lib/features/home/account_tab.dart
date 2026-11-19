@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/session.dart';
+import '../../app/theme.dart';
+import '../../app/theme_mode.dart';
+import '../../core/syrian_phone.dart';
+import '../../widgets/noor_icon.dart';
+
+class AccountTab extends ConsumerWidget {
+  const AccountTab({super.key});
+
+  static const signOutLabel = 'تسجيل الخروج';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(sessionProvider);
+    final profile = session.profile;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final palette = NoorPalette.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    Widget row(NoorIcons icon, String title, String? value, {VoidCallback? onTap}) => ListTile(
+          onTap: onTap,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          leading: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: scheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(12)),
+            alignment: Alignment.center,
+            child: NoorIcon(icon, size: 21),
+          ),
+          title: Text(title, style: const TextStyle(fontSize: 15.5)),
+          trailing: value == null
+              ? null
+              : Text(value, style: TextStyle(fontSize: 14, color: palette.muted)),
+        );
+
+    final first = profile?.firstName ?? '';
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      children: [
+        const Text('حسابي', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Container(
+              width: 62,
+              height: 62,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: scheme.surfaceContainerHigh,
+                border: Border.all(color: scheme.primary, width: 1.5),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                first.isEmpty ? '؟' : first.characters.first,
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: palette.accentText),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(profile?.fullName ?? '', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 3),
+                  if (session.user != null)
+                    Text(
+                      SyrianPhone.display(session.user!.phone),
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(fontSize: 14, color: palette.muted),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        Container(
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: palette.border),
+          ),
+          child: Column(
+            children: [
+              row(NoorIcons.mapPin, 'المحافظة', profile?.governorate),
+              Divider(indent: 14, endIndent: 14, color: palette.border),
+              row(NoorIcons.target, 'التخصص الهدف', profile?.targetSpecialization),
+              Divider(indent: 14, endIndent: 14, color: palette.border),
+              row(
+                NoorIcons.parent,
+                'رقم ولي الأمر',
+                profile == null ? null : SyrianPhone.display(profile.parentPhone),
+              ),
+              Divider(indent: 14, endIndent: 14, color: palette.border),
+              row(
+                NoorIcons.theme,
+                isDark ? 'الوضع الفاتح' : 'الوضع الرمادي',
+                null,
+                onTap: () => ref.read(themeModeProvider.notifier).toggle(theme.brightness),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextButton.icon(
+          onPressed: () => ref.read(sessionProvider.notifier).signOut(),
+          style: TextButton.styleFrom(
+            foregroundColor: scheme.error,
+            alignment: AlignmentDirectional.centerStart,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          ),
+          icon: NoorIcon(NoorIcons.logout, size: 20, color: scheme.error),
+          label: const Text(signOutLabel, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+        ),
+      ],
+    );
+  }
+}
