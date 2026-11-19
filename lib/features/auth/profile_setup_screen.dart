@@ -23,11 +23,13 @@ class ProfileSetupScreen extends ConsumerStatefulWidget {
 
 class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   final _name = TextEditingController();
+  final _phone = TextEditingController();
   final _parentPhone = TextEditingController();
   String? _governorate;
   String? _specialization;
 
   String? _nameError;
+  String? _phoneError;
   String? _governorateError;
   String? _parentError;
   String? _specializationError;
@@ -36,23 +38,31 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _phone.dispose();
     _parentPhone.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    final ownPhone = ref.read(sessionProvider).user?.phone;
+    final verifiedPhone = ref.read(sessionProvider).user?.phone;
+    final phoneError = verifiedPhone == null ? SyrianPhone.validate(_phone.text) : null;
+    final ownPhone = verifiedPhone ?? (phoneError == null ? SyrianPhone.toE164(_phone.text) : null);
     var parentError = SyrianPhone.validate(_parentPhone.text);
     if (parentError == null && ownPhone != null && SyrianPhone.toE164(_parentPhone.text) == ownPhone) {
       parentError = 'هاد رقمك إنت. اكتب رقم أبوك أو أمك';
     }
     setState(() {
       _nameError = StudentProfile.validateFullName(_name.text);
+      _phoneError = phoneError;
       _governorateError = _governorate == null ? 'اختار محافظتك' : null;
       _parentError = parentError;
       _specializationError = _specialization == null ? 'اختار التخصص اللي حابب تدخله' : null;
     });
-    if (_nameError != null || _governorateError != null || _parentError != null || _specializationError != null) {
+    if (_nameError != null ||
+        _phoneError != null ||
+        _governorateError != null ||
+        _parentError != null ||
+        _specializationError != null) {
       return;
     }
     setState(() => _loading = true);
@@ -60,6 +70,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       await ref.read(sessionProvider.notifier).saveProfile(
             StudentProfile(
               fullName: _name.text.trim().replaceAll(RegExp(r'\s+'), ' '),
+              phone: ownPhone!,
               governorate: _governorate!,
               parentPhone: SyrianPhone.toE164(_parentPhone.text),
               targetSpecialization: _specialization!,
@@ -74,6 +85,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = NoorPalette.of(context);
+    final needsPhone = ref.watch(sessionProvider).user?.needsPhone ?? false;
 
     return FormPage(
       showBack: false,
@@ -97,6 +109,25 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           valid: StudentProfile.validateFullName(_name.text) == null,
           onChanged: (_) => setState(() => _nameError = null),
         ),
+        if (needsPhone) ...[
+          const SizedBox(height: 18),
+          NoorTextField(
+            label: 'رقم موبايلك',
+            controller: _phone,
+            hint: '09XX XXX XXX',
+            icon: NoorIcons.phone,
+            trailing: const CountryCodeChip(),
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
+            textAlign: TextAlign.right,
+            inputFormatters: const [DigitsOnlyFormatter(maxLength: 10)],
+            autofillHints: const [AutofillHints.telephoneNumberNational],
+            errorText: _phoneError,
+            helperText: 'نفس الرقم اللي رح تدفع منه بشام كاش',
+            valid: SyrianPhone.nationalDigits(_phone.text) != null,
+            onChanged: (_) => setState(() => _phoneError = null),
+          ),
+        ],
         const SizedBox(height: 18),
         NoorSelectField(
           label: 'المحافظة',

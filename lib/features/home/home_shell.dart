@@ -5,6 +5,7 @@ import '../../widgets/noor_nav_bar.dart';
 import 'account_tab.dart';
 import 'coming_soon_tab.dart';
 import 'home_tab.dart';
+import '../subjects/subjects_tab.dart';
 
 /// The signed-in student's app: five tabs with the bottom bar.
 class HomeShell extends StatefulWidget {
@@ -36,11 +37,7 @@ class _HomeShellState extends State<HomeShell> {
           index: _index,
           children: [
             HomeTab(onOpenTab: _go),
-            const ComingSoonTab(
-              icon: NoorIcons.books,
-              title: 'المواد',
-              message: 'هون رح تلاقي كل مادة بوحداتها ودروسها. أول المكثّفات نازلة قريباً.',
-            ),
+            const SubjectsTab(),
             const ComingSoonTab(
               icon: NoorIcons.exam,
               title: 'الاختبارات',

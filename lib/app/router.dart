@@ -6,6 +6,8 @@ import '../features/auth/code_screen.dart';
 import '../features/auth/phone_screen.dart';
 import '../features/auth/profile_setup_screen.dart';
 import '../features/home/home_shell.dart';
+import '../features/lesson/lesson_screen.dart';
+import '../features/subjects/subject_screen.dart';
 import '../features/welcome/welcome_screen.dart';
 import 'session.dart';
 
@@ -49,6 +51,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(path: Routes.profile, builder: (context, state) => const ProfileSetupScreen()),
+      GoRoute(
+        path: '/subject/:subjectId',
+        builder: (context, state) => SubjectScreen(subjectId: state.pathParameters['subjectId']!),
+      ),
+      GoRoute(
+        path: '/lesson/:subjectId/:lessonId',
+        builder: (context, state) => LessonScreen(
+          subjectId: state.pathParameters['subjectId']!,
+          lessonId: state.pathParameters['lessonId']!,
+        ),
+      ),
     ],
   );
 });

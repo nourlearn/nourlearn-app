@@ -2,8 +2,9 @@ import '../../domain/app_user.dart';
 import '../../domain/student_profile.dart';
 import 'auth_repository.dart';
 
-/// Stand-in until the Firebase projects exist: no SMS is sent and the code is
-/// always [code]. Profiles live in memory for the session.
+/// Stand-in until the Firebase projects exist: Google sign-in returns a demo
+/// account, no SMS is sent and the code is always [code]. Profiles live in
+/// memory for the session.
 class DemoAuthRepository implements AuthRepository {
   DemoAuthRepository({this.delay = const Duration(milliseconds: 700)});
 
@@ -14,6 +15,12 @@ class DemoAuthRepository implements AuthRepository {
 
   @override
   bool get isDemo => true;
+
+  @override
+  Future<AppUser?> signInWithGoogle() async {
+    await Future<void>.delayed(delay);
+    return const AppUser(id: 'demo-google', email: 'student@gmail.com', displayName: 'طالب تجريبي');
+  }
 
   @override
   Future<String> sendCode(String phoneE164) async {

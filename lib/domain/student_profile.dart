@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 class StudentProfile {
   const StudentProfile({
     required this.fullName,
+    required this.phone,
     required this.governorate,
     required this.parentPhone,
     required this.targetSpecialization,
@@ -12,6 +13,10 @@ class StudentProfile {
 
   /// First, father's and family name.
   final String fullName;
+
+  /// The student's own mobile, +9639XXXXXXXX (verified by SMS, or on the first
+  /// payment for Google accounts).
+  final String phone;
   final String governorate;
 
   /// +9639XXXXXXXX

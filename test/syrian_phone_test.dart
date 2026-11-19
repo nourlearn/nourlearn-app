@@ -47,6 +47,7 @@ void main() {
     const user = AppUser(id: 'u1', phone: '+963944123456');
     const profile = StudentProfile(
       fullName: 'أحمد محمد الخطيب',
+      phone: '+963944123456',
       governorate: 'دمشق',
       parentPhone: '+963933111222',
       targetSpecialization: 'الطب البشري',
