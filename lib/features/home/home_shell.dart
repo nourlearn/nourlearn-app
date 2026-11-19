@@ -5,6 +5,7 @@ import '../../widgets/noor_nav_bar.dart';
 import 'account_tab.dart';
 import 'coming_soon_tab.dart';
 import 'home_tab.dart';
+import '../exams/quiz_list.dart';
 import '../subjects/subjects_tab.dart';
 
 /// The signed-in student's app: five tabs with the bottom bar.
@@ -38,11 +39,7 @@ class _HomeShellState extends State<HomeShell> {
           children: [
             HomeTab(onOpenTab: _go),
             const SubjectsTab(),
-            const ComingSoonTab(
-              icon: NoorIcons.exam,
-              title: 'الاختبارات',
-              message: 'اختبارات لكل وحدة ونماذج امتحانية، مع التصحيح الفوري.',
-            ),
+            const ExamsTab(),
             const ComingSoonTab(
               icon: NoorIcons.tutor,
               title: 'المدرس الذكي',
