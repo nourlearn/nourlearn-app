@@ -31,11 +31,17 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: NoorApp()));
     await tester.pump();
 
-    final before = Theme.of(tester.element(find.text(WelcomeScreen.appName))).brightness;
-    await tester.tap(find.byType(IconButton));
-    await tester.pump(const Duration(milliseconds: 400));
-    final after = Theme.of(tester.element(find.text(WelcomeScreen.appName))).brightness;
+    // Test devices report a light system theme, so the app starts light.
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.system);
+    expect(find.byIcon(Icons.dark_mode_rounded), findsOneWidget);
 
-    expect(after, isNot(before));
+    await tester.tap(find.byType(IconButton));
+    // One frame to rebuild, then let the theme fade finish.
+    // (pumpAndSettle would never return: the lantern breathes forever.)
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.dark);
+    expect(find.byIcon(Icons.light_mode_rounded), findsOneWidget);
   });
 }
