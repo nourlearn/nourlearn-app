@@ -183,7 +183,6 @@ class _ContentTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = NoorPalette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
