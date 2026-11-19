@@ -66,11 +66,17 @@ class AccountTab extends ConsumerWidget {
                 children: [
                   Text(profile?.fullName ?? '', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 3),
-                  if (session.user != null)
+                  if ((profile?.phone ?? session.user?.phone) != null)
                     Text(
-                      SyrianPhone.display(session.user!.phone),
+                      SyrianPhone.display(profile?.phone ?? session.user!.phone!),
                       textDirection: TextDirection.ltr,
                       style: TextStyle(fontSize: 14, color: palette.muted),
+                    ),
+                  if (session.user?.email != null)
+                    Text(
+                      session.user!.email!,
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(fontSize: 13, color: palette.muted),
                     ),
                 ],
               ),

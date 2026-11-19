@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:go_router/go_router.dart';
+
+import '../../app/learning.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
+import '../../domain/content.dart';
 import '../../widgets/noor_icon.dart';
+import '../../widgets/progress.dart';
+import '../subjects/subjects_tab.dart';
 
 /// The first tab. Real lessons, progress and the exam countdown fill in as
 /// the content and the backend arrive; until then each card says what's next.
@@ -12,15 +18,6 @@ class HomeTab extends ConsumerWidget {
 
   /// Switches the bottom bar tab (1 subjects, 3 tutor…).
   final ValueChanged<int> onOpenTab;
-
-  static const subjects = [
-    ('الرياضيات', 'ر'),
-    ('الفيزياء', 'ف'),
-    ('الكيمياء', 'ك'),
-    ('علم الأحياء', 'ع'),
-    ('اللغة العربية', 'ض'),
-    ('اللغة الإنكليزية', 'E'),
-  ];
 
   static String greeting(DateTime now) => now.hour < 12 ? 'صباح الخير' : 'مسا الخير';
 
@@ -31,12 +28,6 @@ class HomeTab extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final palette = NoorPalette.of(context);
     final firstName = profile?.firstName ?? '';
-
-    BoxDecoration card({Color? color}) => BoxDecoration(
-          color: color ?? scheme.surfaceContainer,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: palette.border),
-        );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -69,47 +60,7 @@ class HomeTab extends ConsumerWidget {
         const SizedBox(height: 22),
         Text('تابع التعلّم', style: theme.textTheme.titleMedium?.copyWith(fontSize: 17)),
         const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: card(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    alignment: Alignment.center,
-                    child: const NoorIcon(NoorIcons.books, size: 24),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text(
-                      'لسا ما بلّشت بأي درس',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'أول ما تفتح درس، رح يطلع هون لتكمّل من وين وقفت.',
-                style: TextStyle(fontSize: 14, height: 1.6, color: palette.muted),
-              ),
-              const SizedBox(height: 14),
-              OutlinedButton(
-                onPressed: () => onOpenTab(1),
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-                child: const Text('تصفّح المواد', style: TextStyle(fontSize: 15)),
-              ),
-            ],
-          ),
-        ),
+        const _ContinueCard(),
         const SizedBox(height: 14),
         Material(
           color: scheme.surfaceContainerHigh,
@@ -161,41 +112,16 @@ class HomeTab extends ConsumerWidget {
             ),
           ],
         ),
-        Material(
-          color: scheme.surfaceContainer,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: BorderSide(color: palette.border),
-          ),
-          child: Column(
-            children: [
-              for (var i = 0; i < subjects.length; i++) ...[
-                if (i > 0) Divider(indent: 16, endIndent: 16, color: palette.border),
-                ListTile(
-                  onTap: () => onOpenTab(1),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                  leading: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      subjects[i].$2,
-                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: palette.accentText),
-                    ),
-                  ),
-                  title: Text(subjects[i].$1, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                  subtitle: Text('الدروس نازلة قريباً', style: TextStyle(fontSize: 13, color: palette.muted)),
-                  trailing: NoorIcon(NoorIcons.forward, size: 18, color: palette.muted),
-                ),
-              ],
-            ],
-          ),
-        ),
+        ref.watch(subjectsProvider(ref.watch(selectedTrackProvider))).when(
+              data: (subjects) => Column(
+                children: [
+                  for (final s in subjects.take(3))
+                    Padding(padding: const EdgeInsets.only(bottom: 12), child: SubjectCard(subject: s)),
+                ],
+              ),
+              loading: () => const SizedBox(height: 80),
+              error: (e, st) => const SizedBox(height: 80),
+            ),
       ],
     );
   }
@@ -267,6 +193,98 @@ class _SearchBox extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The last opened lesson, or an invitation to start.
+class _ContinueCard extends ConsumerWidget {
+  const _ContinueCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    final palette = NoorPalette.of(context);
+    final progress = ref.watch(progressProvider);
+    final subjectId = progress.lastSubjectId;
+    final LessonRef? last = subjectId == null
+        ? null
+        : ref.watch(subjectProvider(subjectId)).when(
+              data: (s) => s?.refOf(progress.lastLessonId ?? ''),
+              loading: () => null,
+              error: (e, st) => null,
+            );
+
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: BorderSide(color: palette.border),
+    );
+
+    if (last == null) {
+      return Material(
+        color: scheme.surfaceContainer,
+        shape: shape,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('لسا ما بلّشت بأي درس', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Text(
+                'أول ما تفتح درس، رح يطلع هون لتكمّل من وين وقفت.',
+                style: TextStyle(fontSize: 14, height: 1.6, color: palette.muted),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final done = progress.isDone(last.lesson.id);
+    return Material(
+      color: scheme.surfaceContainer,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push('/lesson/${last.subject.id}/${last.lesson.id}'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              height: 120,
+              color: const Color(0xFF151C26),
+              alignment: Alignment.center,
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(color: scheme.primary, shape: BoxShape.circle),
+                child: Icon(Icons.play_arrow_rounded, size: 30, color: scheme.onPrimary, textDirection: TextDirection.ltr),
+              ),
+            ),
+            NoorProgressBar(value: progress.ratioFor(last.subject), height: 3),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${last.subject.title} · ${last.unit.title}',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: palette.accentText),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(last.lesson.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 3),
+                  Text(
+                    done ? 'خلّصته · افتح الدرس التالي من صفحة المادة' : '${last.lesson.minutes} دقيقة · كمّل الدرس',
+                    style: TextStyle(fontSize: 13, color: palette.muted),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

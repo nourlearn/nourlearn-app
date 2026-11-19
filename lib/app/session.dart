@@ -30,6 +30,15 @@ class SessionController extends Notifier<Session> {
   AuthRepository get _auth => ref.read(authRepositoryProvider);
   ProfileRepository get _profiles => ref.read(profileRepositoryProvider);
 
+  /// Returns false when the student closed the account picker.
+  Future<bool> signInWithGoogle() async {
+    final user = await _auth.signInWithGoogle();
+    if (user == null) return false;
+    final profile = await _profiles.load(user.id);
+    state = Session(user: user, profile: profile);
+    return true;
+  }
+
   Future<String> sendCode(String phoneE164) => _auth.sendCode(phoneE164);
 
   Future<void> verifyCode({required String verificationId, required String code}) async {

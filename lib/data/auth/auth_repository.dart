@@ -1,11 +1,15 @@
 import '../../domain/app_user.dart';
 import '../../domain/student_profile.dart';
 
-/// Sign-in by phone. Every provider (Firebase, a local SMS gateway, Google
-/// sign-in as the fallback) sits behind this interface (guide, rule 5).
+/// Sign-in. Google is the main way (guide v1.3); the phone + SMS code stays as
+/// a second way. Every provider sits behind this interface (guide, rule 5).
 abstract interface class AuthRepository {
-  /// True for the demo implementation; the code screen then shows the demo code.
+  /// True for the demo implementation; screens then explain there is no real sign-in.
   bool get isDemo;
+
+  /// Opens the Google account picker. Throws [AuthException] if it fails;
+  /// returns null if the student closed the picker.
+  Future<AppUser?> signInWithGoogle();
 
   /// Sends a code by SMS and returns an id to verify it with.
   Future<String> sendCode(String phoneE164);
