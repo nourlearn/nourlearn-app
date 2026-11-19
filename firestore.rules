@@ -1,0 +1,78 @@
+rules_version = '2';
+
+// Who may read and write what. Roles come from config/roles (by Google
+// email), written by the administration only. Deployed by CI on every push
+// to dev/main.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function roles() { return get(/databases/$(database)/documents/config/roles).data; }
+    function isAdmin() { return verified() && myEmail() in roles().admins; }
+    function isDirector() { return verified() && myEmail() in roles().directors; }
+    function isTeacher() { return verified() && myEmail() in roles().teachers; }
+    // subjectId looks like '<track>-<key>', e.g. 'intensive-math'.
+    function isTeacherOf(subjectId) {
+      return isTeacher() && subjectId.split('-')[1] == roles().teachers[myEmail()];
+    }
+
+    match /config/{doc} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // A student's own details.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || isDirector());
+      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if isAdmin();
+    }
+
+    match /tracks/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // The teacher of a subject edits its structure; the administration
+    // publishes lessons after approval.
+    match /subjects/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin() || isTeacherOf(id);
+    }
+
+    // Question banks (answer keys move to the server with the paid plan).
+    match /banks/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /submissions/{id} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.authorUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && (isAdmin() || isTeacherOf(request.resource.data.subjectId));
+      allow update, delete: if isAdmin();
+    }
+
+    match /announcements/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Questions a student forwarded from the tutor.
+    match /forwarded/{id} {
+      allow read: if signedIn() && (resource.data.studentId == request.auth.uid
+        || isAdmin() || isTeacherOf(resource.data.subjectId));
+      allow create: if signedIn() && request.resource.data.studentId == request.auth.uid;
+      allow update: if isAdmin() || isTeacherOf(resource.data.subjectId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

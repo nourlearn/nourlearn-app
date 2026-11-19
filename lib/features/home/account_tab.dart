@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/backend.dart';
 import '../../app/billing_state.dart';
 import '../../app/session.dart';
 import '../../app/studio_state.dart';
@@ -23,7 +24,7 @@ class AccountTab extends ConsumerWidget {
 
   /// Team entry points: by role, or all of them in the demo.
   static List<(UserRole, String, String)> teamRows(WidgetRef ref) {
-    final demo = ref.watch(billingRepositoryProvider).isDemo;
+    final demo = ref.watch(isDemoProvider);
     final role = ref.watch(roleProvider);
     return [
       if (demo || role == UserRole.teacher || role == UserRole.admin) (UserRole.teacher, studioLabel, '/studio'),
@@ -58,7 +59,7 @@ class AccountTab extends ConsumerWidget {
         );
 
     final first = profile?.firstName ?? '';
-    final demoRoles = ref.watch(billingRepositoryProvider).isDemo;
+    final demoRoles = ref.watch(isDemoProvider);
     final billing = ref.watch(billingProvider).value;
     final activeCount = billing?.active(DateTime.now()).length ?? 0;
     final subscriptionValue = activeCount > 0
@@ -153,7 +154,7 @@ class AccountTab extends ConsumerWidget {
         if (teamRows(ref).isNotEmpty) ...[
           const SizedBox(height: 18),
           Text(
-            ref.watch(billingRepositoryProvider).isDemo ? 'واجهات الفريق (تجربة)' : 'واجهات الفريق',
+            ref.watch(isDemoProvider) ? 'واجهات الفريق (تجربة)' : 'واجهات الفريق',
             style: TextStyle(fontSize: 14, color: palette.muted),
           ),
           const SizedBox(height: 8),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/content/demo_content.dart';
+import '../data/firebase/firestore_roles.dart';
 import '../data/exams/demo_exams.dart';
 import '../data/studio/demo_studio.dart';
 import '../data/studio/studio_repository.dart';
@@ -28,8 +29,18 @@ final studioRepositoryProvider = Provider<StudioRepository>((ref) {
 class RoleController extends Notifier<UserRole> {
   @override
   UserRole build() {
-    // Back to student whenever someone else signs in.
-    ref.watch(sessionProvider.select((s) => s.user?.id));
+    // Back to student whenever someone else signs in; real builds then read
+    // the role from config/roles.
+    final user = ref.watch(sessionProvider.select((s) => s.user));
+    final source = ref.watch(rolesSourceProvider);
+    if (user != null && source != null) {
+      source.roleOf(user).then((r) {
+        if (!ref.mounted) return;
+        state = r.$1;
+        final key = r.$2;
+        if (key != null) ref.read(studioSubjectProvider.notifier).set('intensive-$key');
+      }, onError: (Object _) {});
+    }
     return UserRole.student;
   }
 
@@ -37,6 +48,9 @@ class RoleController extends Notifier<UserRole> {
 }
 
 final roleProvider = NotifierProvider<RoleController, UserRole>(RoleController.new);
+
+/// Where real roles come from; null in demo builds and tests.
+final rolesSourceProvider = Provider<FirestoreRoles?>((ref) => null);
 
 /// The subject the teacher dashboard is showing (a teacher normally has one).
 class StudioSubject extends Notifier<String> {

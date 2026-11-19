@@ -24,6 +24,7 @@ jobs:
     env:
       HAS_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -70,6 +71,15 @@ jobs:
             fi
           done
           npx -y firebase-tools@latest apps:android:sha:list "$APP" --project "$PROJECT_ID"
+      - name: Seed the starting structure and admins
+        env:
+          ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/seed" && cp tool/firebase/seed.mjs "$RUNNER_TEMP/seed/"
+          cd "$RUNNER_TEMP/seed" && npm init -y > /dev/null && npm install --silent firebase-admin
+          node seed.mjs
+      - name: Deploy security rules
+        run: npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes --project "$PROJECT_ID" --non-interactive
       - name: Final list
         run: npx -y firebase-tools@latest apps:list --project "$PROJECT_ID"
       - name: Firestore reachable

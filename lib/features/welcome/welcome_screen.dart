@@ -119,16 +119,18 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         const Spacer(),
                         const SizedBox(height: 24),
                         LoadingButton(label: WelcomeScreen.google, loading: _loading, onPressed: _google),
-                        const SizedBox(height: 12),
-                        OutlinedButton(
-                          onPressed: _loading ? null : () => context.push(Routes.phone),
-                          child: const Text(WelcomeScreen.phone),
-                        ),
+                        if (isDemo) ...[
+                          const SizedBox(height: 12),
+                          OutlinedButton(
+                            onPressed: _loading ? null : () => context.push(Routes.phone),
+                            child: const Text(WelcomeScreen.phone),
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         Text(
                           isDemo
                               ? 'نسخة تجريبية · ${AppFlavor.current.label} · الدخول تجريبي، والمعلومات بتنمسح عند الإغلاق'
-                              : 'نسخة تجريبية · ${AppFlavor.current.label}',
+                              : 'نسخة ${AppFlavor.current.label} · قيد التجهيز',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodySmall?.copyWith(color: palette.muted, height: 1.5),
                         ),
