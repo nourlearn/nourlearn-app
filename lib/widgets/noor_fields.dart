@@ -124,10 +124,12 @@ class NoorTextField extends StatefulWidget {
     this.autofocus = false,
     this.textInputAction,
     this.autofillHints,
+    this.maxLines = 1,
   });
 
   final String label;
   final TextEditingController? controller;
+  final int maxLines;
   final String? hint;
   final NoorIcons? icon;
   final Widget? trailing;
@@ -186,6 +188,8 @@ class _NoorTextFieldState extends State<NoorTextField> {
         onSubmitted: widget.onSubmitted,
         textInputAction: widget.textInputAction,
         autofillHints: widget.autofillHints,
+        maxLines: widget.maxLines,
+        minLines: 1,
         cursorColor: Theme.of(context).colorScheme.primary,
         style: const TextStyle(fontSize: 17),
         decoration: InputDecoration.collapsed(

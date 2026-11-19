@@ -6,6 +6,8 @@ import '../features/auth/code_screen.dart';
 import '../features/auth/phone_screen.dart';
 import '../features/auth/profile_setup_screen.dart';
 import '../domain/billing.dart';
+import '../domain/studio.dart';
+import '../features/admin/admin_screen.dart';
 import '../features/billing/activate_screen.dart';
 import '../features/billing/payment_screen.dart';
 import '../features/billing/plans_screen.dart';
@@ -13,9 +15,12 @@ import '../features/billing/subscription_screen.dart';
 import '../features/exams/quiz_screen.dart';
 import '../features/home/home_shell.dart';
 import '../features/lesson/lesson_screen.dart';
+import '../features/studio/studio_forms.dart';
+import '../features/studio/studio_screen.dart';
 import '../features/subjects/subject_screen.dart';
 import '../features/welcome/welcome_screen.dart';
 import 'session.dart';
+import 'studio_state.dart';
 
 abstract final class Routes {
   static const home = '/';
@@ -35,15 +40,25 @@ String? guard(Session session, String location) {
   return null;
 }
 
+/// Team screens: the teacher dashboard for teachers and admins, the admin
+/// dashboard for admins only. The server checks the role again on every write.
+String? roleGuard(UserRole role, String location) {
+  if (location.startsWith('/admin') && role != UserRole.admin) return Routes.home;
+  if (location.startsWith('/studio') && role == UserRole.student) return Routes.home;
+  return null;
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(sessionProvider, (previous, next) => refresh.value++);
+  ref.listen(roleProvider, (previous, next) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
     initialLocation: Routes.welcome,
     refreshListenable: refresh,
-    redirect: (context, state) => guard(ref.read(sessionProvider), state.matchedLocation),
+    redirect: (context, state) =>
+        guard(ref.read(sessionProvider), state.matchedLocation) ?? roleGuard(ref.read(roleProvider), state.matchedLocation),
     routes: [
       GoRoute(path: Routes.home, builder: (context, state) => const HomeShell()),
       GoRoute(path: Routes.welcome, builder: (context, state) => const WelcomeScreen()),
@@ -75,6 +90,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/subscription', builder: (context, state) => const SubscriptionScreen()),
       GoRoute(path: '/activate', builder: (context, state) => const ActivateScreen()),
+      GoRoute(path: '/studio', builder: (context, state) => const StudioScreen()),
+      GoRoute(
+        path: '/studio/lesson/:subjectId',
+        builder: (context, state) => LessonFormScreen(subjectId: state.pathParameters['subjectId']!),
+      ),
+      GoRoute(
+        path: '/studio/question/:subjectId',
+        builder: (context, state) => QuestionFormScreen(subjectId: state.pathParameters['subjectId']!),
+      ),
+      GoRoute(
+        path: '/studio/announce/:subjectId',
+        builder: (context, state) => AnnounceFormScreen(subjectId: state.pathParameters['subjectId']!),
+      ),
+      GoRoute(path: '/admin', builder: (context, state) => const AdminScreen()),
+      GoRoute(path: '/admin/announce', builder: (context, state) => const AnnounceFormScreen()),
       GoRoute(
         path: '/quiz/:quizId',
         builder: (context, state) => QuizScreen(quizId: state.pathParameters['quizId']!),

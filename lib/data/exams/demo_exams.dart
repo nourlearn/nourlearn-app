@@ -69,26 +69,53 @@ class DemoExamRepository implements ExamRepository {
     return Question(id: id, text: text, options: rotated, correct: shift, explanation: explanation);
   }
 
-  static List<Quiz> _build(String subjectId) {
-    if (!subjectId.endsWith('-math')) return const [];
+  /// Questions published from the teacher dashboard: unit id → questions.
+  final Map<String, List<Question>> _added = {};
+  final Map<String, String> _addedUnitTitles = {};
+
+  /// Demo stand-in for the Cloud Function that publishes an approved question.
+  void addQuestion({required String unitId, required String unitTitle, required Question question}) {
+    (_added[unitId] ??= []).add(question);
+    _addedUnitTitles[unitId] = unitTitle;
+  }
+
+  static final _unitKey = RegExp(r'-s(\d+)-u(\d+)$');
+
+  List<Quiz> _build(String subjectId) {
+    final hasBank = subjectId.endsWith('-math');
+    final keys = <(int, int)>{
+      if (hasBank) ..._bank.keys,
+      for (final unitId in _added.keys)
+        if (unitId.startsWith('$subjectId-s'))
+          if (_unitKey.firstMatch(unitId) case final m?) (int.parse(m.group(1)!), int.parse(m.group(2)!)),
+    }.toList()
+      ..sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2);
+
     var n = 0;
     final unitQuizzes = <Quiz>[];
     final all = <Question>[];
-    _bank.forEach((key, list) {
+    for (final key in keys) {
       final (s, u) = key;
-      final questions = [for (var i = 0; i < list.length; i++) _question('$subjectId-q$s$u$i', n++, list[i])];
+      final unitId = '$subjectId-s$s-u$u';
+      final bank = hasBank ? (_bank[key] ?? const []) : const <(String, List<String>, String)>[];
+      final questions = [
+        for (var i = 0; i < bank.length; i++) _question('$subjectId-q$s$u$i', n++, bank[i]),
+        ...?_added[unitId],
+      ];
+      if (questions.isEmpty) continue;
       all.addAll(questions);
       unitQuizzes.add(Quiz(
         id: '$subjectId-quiz-$s$u',
         subjectId: subjectId,
-        unitId: '$subjectId-s$s-u$u',
-        title: 'اختبار: ${_unitTitles[key]}',
+        unitId: unitId,
+        title: 'اختبار: ${(hasBank ? _unitTitles[key] : null) ?? _addedUnitTitles[unitId] ?? ''}',
         kind: QuizKind.unit,
         minutes: questions.length * 2,
         questions: questions,
         isFree: s == 0 && u == 0,
       ));
-    });
+    }
+    if (all.isEmpty) return const [];
     return [
       ...unitQuizzes,
       Quiz(
