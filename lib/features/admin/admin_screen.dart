@@ -16,13 +16,14 @@ import '../../widgets/segmented.dart';
 import '../billing/billing_widgets.dart';
 import '../billing/subscription_screen.dart';
 import '../studio/studio_screen.dart';
+import 'admin_exams.dart';
 
 /// Guide section 12, administration: activation requests, content approval,
 /// students' subscriptions, codes, prices, announcements and reports.
 class AdminScreen extends ConsumerStatefulWidget {
   const AdminScreen({super.key});
 
-  static const tabs = ['نظرة عامة', 'الدفعات', 'المحتوى', 'الأكواد', 'الأسعار', 'الاشتراكات', 'الإعلانات'];
+  static const tabs = ['نظرة عامة', 'الدفعات', 'المحتوى', 'الأكواد', 'الأسعار', 'الاشتراكات', 'الإعلانات', 'الامتحان الشامل', 'المفاضلة'];
   static const approveLabel = 'فعّل';
   static const publishLabel = 'وافق وانشر';
 
@@ -66,7 +67,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
               3 => const _CodesTab(),
               4 => const _PricesTab(),
               5 => const _SubscriptionsTab(),
-              _ => const _AnnouncementsTab(),
+              6 => const _AnnouncementsTab(),
+              7 => const AdminExamsTab(),
+              _ => const CutoffsTab(),
             },
           ],
         ),

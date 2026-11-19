@@ -3,13 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/exams_state.dart';
+import '../../app/assessment_state.dart';
 import '../../app/billing_state.dart';
 import '../../app/learning.dart';
 import '../../app/theme.dart';
 import '../../domain/content.dart';
+import '../../domain/big_exam.dart';
 import '../../domain/exams.dart';
+import '../../widgets/action_card.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/segmented.dart';
+import '../billing/billing_widgets.dart';
 import '../subjects/locked_sheet.dart';
 
 /// The quizzes of one subject, as cards.
@@ -137,6 +141,23 @@ class ExamsTab extends ConsumerWidget {
         Text(
           'اختبار لكل وحدة، ونماذج امتحانية على شكل البكالوريا.',
           style: TextStyle(fontSize: 14, color: palette.muted),
+        ),
+        const SizedBox(height: 18),
+        Builder(
+          builder: (context) {
+            final exam = ref.watch(nextExamProvider);
+            return ActionCard(
+              icon: NoorIcons.calendar,
+              title: 'الامتحان الشامل',
+              subtitle: exam == null
+                  ? 'ما في موعد محدد هلق'
+                  : exam.phase(DateTime.now()) == ExamPhase.open
+                      ? 'بلّش هلق! فوت قبل ما يخلص الوقت'
+                      : 'يوم ${shortDate(exam.startsAt)} الساعة ${exam.startsAt.hour}:${exam.startsAt.minute.toString().padLeft(2, '0')}',
+              highlight: exam != null,
+              onTap: () => context.push('/big-exam'),
+            );
+          },
         ),
         const SizedBox(height: 18),
         ref.watch(subjectsProvider(trackId)).when(

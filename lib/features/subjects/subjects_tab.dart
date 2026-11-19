@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/learning.dart';
 import '../../app/theme.dart';
 import '../../domain/content.dart';
+import '../../widgets/action_card.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/progress.dart';
 import '../../widgets/segmented.dart';
@@ -46,6 +47,16 @@ class SubjectsTab extends ConsumerWidget {
           },
         ),
         const SizedBox(height: 18),
+        if (trackId == 'foundation') ...[
+          ActionCard(
+            icon: NoorIcons.target,
+            title: 'ما بتعرف من وين تبلّش؟',
+            subtitle: 'اختبار تحديد المستوى، ٨ أسئلة',
+            highlight: true,
+            onTap: () => context.push('/placement'),
+          ),
+          const SizedBox(height: 14),
+        ],
         ref.watch(subjectsProvider(trackId)).when(
               loading: () => const AsyncStateView(),
               error: (e, _) => AsyncStateView(error: e),
