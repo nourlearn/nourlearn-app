@@ -22,17 +22,6 @@ class WelcomeScreen extends ConsumerWidget {
       body: SafeArea(
         child: Stack(
           children: [
-            PositionedDirectional(
-              top: 8,
-              end: 8,
-              child: IconButton(
-                tooltip: brightness == Brightness.dark ? 'الوضع النهاري' : 'الوضع الليلي',
-                icon: Icon(
-                  brightness == Brightness.dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                ),
-                onPressed: () => ref.read(themeModeProvider.notifier).toggle(brightness),
-              ),
-            ),
             Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
@@ -82,6 +71,18 @@ class WelcomeScreen extends ConsumerWidget {
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
                 ),
+              ),
+            ),
+            // Last child so it sits on top of the scrollable content and receives taps.
+            PositionedDirectional(
+              top: 8,
+              end: 8,
+              child: IconButton(
+                tooltip: brightness == Brightness.dark ? 'الوضع النهاري' : 'الوضع الليلي',
+                icon: Icon(
+                  brightness == Brightness.dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                ),
+                onPressed: () => ref.read(themeModeProvider.notifier).toggle(brightness),
               ),
             ),
           ],
