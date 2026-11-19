@@ -31,19 +31,19 @@ void main() {
     expect(find.text('قريباً: إنشاء الحساب برقم الموبايل'), findsOneWidget);
   });
 
-  testWidgets('Theme button switches between light and dark', (tester) async {
+  testWidgets('Starts in slate; the theme button switches to light', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: NoorApp()));
     await tester.pump();
 
-    // Test devices report a light system theme, so the app starts light.
-    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.system);
-    expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
+    // Slate (dark) is the default look.
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.dark);
+    expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
 
     await tester.tap(find.byType(IconButton));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
-    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.dark);
-    expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.light);
+    expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
   });
 }

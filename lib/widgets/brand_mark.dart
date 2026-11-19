@@ -29,7 +29,7 @@ class BrandMark extends StatelessWidget {
           style: TextStyle(
             fontSize: size * 0.55,
             fontWeight: FontWeight.w700,
-            color: palette.goldText,
+            color: palette.accentText,
           ),
         ),
       ],
