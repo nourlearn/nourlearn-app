@@ -19,6 +19,9 @@ import '../features/home/home_shell.dart';
 import '../features/library/library_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/search/search_screen.dart';
+import '../features/settings/settings_screens.dart';
+import '../features/support/support_screens.dart';
+import '../domain/support.dart';
 import '../features/lesson/lesson_screen.dart';
 import '../features/studio/studio_forms.dart';
 import '../features/studio/studio_screen.dart';
@@ -102,6 +105,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => BigExamRunScreen(examId: state.pathParameters['examId']!),
       ),
       GoRoute(path: '/placement', builder: (context, state) => const PlacementScreen()),
+      GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
+      GoRoute(path: '/downloads', builder: (context, state) => const DownloadsScreen()),
+      GoRoute(path: '/calculator', builder: (context, state) => const CalculatorScreen()),
+      GoRoute(path: '/faq', builder: (context, state) => const FaqScreen()),
+      GoRoute(
+        path: '/support',
+        builder: (context, state) => SupportScreen(
+          kind: TicketKind.values.where((k) => k.name == state.uri.queryParameters['kind']).fold<TicketKind?>(null, (a, k) => k),
+        ),
+      ),
       GoRoute(path: '/notifications', builder: (context, state) => const NotificationsScreen()),
       GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
       GoRoute(path: '/library', builder: (context, state) => const LibraryScreen()),

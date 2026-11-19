@@ -8,6 +8,8 @@ class ThemeModeController extends Notifier<ThemeMode> {
   ThemeMode build() => ThemeMode.dark;
 
   /// Switches to the opposite of what is currently on screen.
+  void set(ThemeMode mode) => state = mode;
+
   void toggle(Brightness current) {
     state = current == Brightness.dark ? ThemeMode.light : ThemeMode.dark;
   }

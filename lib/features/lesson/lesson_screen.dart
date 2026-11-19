@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/billing_state.dart';
 import '../../app/learning.dart';
+import '../../app/support_state.dart';
 import '../../app/theme.dart';
 import '../../domain/content.dart';
 import '../../widgets/form_page.dart';
@@ -20,6 +21,7 @@ class LessonScreen extends ConsumerStatefulWidget {
 
   static const doneLabel = 'خلصت الدرس';
   static const favoriteLabel = 'ضيف للمفضّلة';
+  static const downloadLabel = 'نزّل الفيديو للمشاهدة بلا نت';
   static const askLabel = 'ما فهمت هالجزء؟ اسأل المدرس الذكي';
   static const nextLabel = 'الدرس التالي';
 
@@ -213,10 +215,28 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
   }
 
   List<Widget> _files(LessonRef r, ColorScheme scheme, NoorPalette palette) {
+    final downloaded = ref.watch(downloadsProvider).containsKey(r.lesson.id);
+    final download = Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: OutlinedButton.icon(
+        onPressed: () {
+          final d = ref.read(downloadsProvider.notifier);
+          if (downloaded) {
+            d.remove(r.lesson.id);
+          } else {
+            d.download(r.lesson.id, r.lesson.minutes);
+            _snack('تنزّل الفيديو (تجريبي). بتلاقيه بالإعدادات ← التنزيلات');
+          }
+        },
+        icon: NoorIcon(NoorIcons.download, size: 19, color: downloaded ? palette.accentText : null),
+        label: Text(downloaded ? 'منزّل ✓ · اكبس لتمسحه' : '${LessonScreen.downloadLabel} (${r.lesson.minutes * 9} ميغا)'),
+      ),
+    );
     if (r.lesson.attachments.isEmpty) {
-      return [Text('ما في ملفات لهالدرس.', style: TextStyle(color: palette.muted))];
+      return [download, Text('ما في ملفات لهالدرس.', style: TextStyle(color: palette.muted))];
     }
     return [
+      download,
       for (final a in r.lesson.attachments)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),

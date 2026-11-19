@@ -16,6 +16,7 @@ class AccountTab extends ConsumerWidget {
 
   static const signOutLabel = 'تسجيل الخروج';
   static const libraryLabel = 'مفضّلتي وملاحظاتي';
+  static const settingsLabel = 'الإعدادات';
   static const studioLabel = 'لوحة الأستاذ';
   static const adminLabel = 'لوحة الإدارة';
 
@@ -120,6 +121,12 @@ class AccountTab extends ConsumerWidget {
               row(NoorIcons.wallet, 'اشتراكي', subscriptionValue, onTap: () => context.push('/subscription')),
               Divider(indent: 14, endIndent: 14, color: palette.border),
               row(NoorIcons.star, libraryLabel, null, onTap: () => context.push('/library')),
+              Divider(indent: 14, endIndent: 14, color: palette.border),
+              row(NoorIcons.target, 'حاسبة المعدّل والتخصصات', null, onTap: () => context.push('/calculator')),
+              Divider(indent: 14, endIndent: 14, color: palette.border),
+              row(NoorIcons.help, 'الدعم والأسئلة الشائعة', null, onTap: () => context.push('/support')),
+              Divider(indent: 14, endIndent: 14, color: palette.border),
+              row(NoorIcons.theme, settingsLabel, null, onTap: () => context.push('/settings')),
               Divider(indent: 14, endIndent: 14, color: palette.border),
               row(NoorIcons.mapPin, 'المحافظة', profile?.governorate),
               Divider(indent: 14, endIndent: 14, color: palette.border),
