@@ -128,7 +128,9 @@ jobs:
         run: |
           echo "$SA" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npx -y firebase-tools@latest deploy --only hosting,firestore:rules,firestore:indexes --project nour-platform-e7522 --non-interactive
+          mkdir -p "$RUNNER_TEMP/rules" && cp tool/firebase/release_rules.mjs "$RUNNER_TEMP/rules/"
+          (cd "$RUNNER_TEMP/rules" && npm init -y > /dev/null && npm install --silent firebase-admin && node release_rules.mjs "$GITHUB_WORKSPACE/firestore.rules")
+          npx -y firebase-tools@latest deploy --only hosting --project nour-platform-e7522 --non-interactive
           rm -f "$RUNNER_TEMP/sa.json"
 
   release:

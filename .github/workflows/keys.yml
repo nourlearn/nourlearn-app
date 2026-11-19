@@ -78,8 +78,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/seed" && cp tool/firebase/seed.mjs "$RUNNER_TEMP/seed/"
           cd "$RUNNER_TEMP/seed" && npm init -y > /dev/null && npm install --silent firebase-admin
           node seed.mjs
-      - name: Deploy security rules
-        run: npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes --project "$PROJECT_ID" --non-interactive
+          cp "$GITHUB_WORKSPACE/tool/firebase/release_rules.mjs" .
+          node release_rules.mjs "$GITHUB_WORKSPACE/firestore.rules"
       - name: Final list
         run: npx -y firebase-tools@latest apps:list --project "$PROJECT_ID"
       - name: Firestore reachable
