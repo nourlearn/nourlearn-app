@@ -4,15 +4,29 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/billing_state.dart';
 import '../../app/session.dart';
+import '../../app/studio_state.dart';
 import '../../app/theme.dart';
 import '../../app/theme_mode.dart';
 import '../../core/syrian_phone.dart';
+import '../../domain/studio.dart';
 import '../../widgets/noor_icon.dart';
 
 class AccountTab extends ConsumerWidget {
   const AccountTab({super.key});
 
   static const signOutLabel = 'تسجيل الخروج';
+  static const studioLabel = 'لوحة الأستاذ';
+  static const adminLabel = 'لوحة الإدارة';
+
+  /// Team entry points: by role, or all of them in the demo.
+  static List<(UserRole, String, String)> teamRows(WidgetRef ref) {
+    final demo = ref.watch(billingRepositoryProvider).isDemo;
+    final role = ref.watch(roleProvider);
+    return [
+      if (demo || role != UserRole.student) (UserRole.teacher, studioLabel, '/studio'),
+      if (demo || role == UserRole.admin) (UserRole.admin, adminLabel, '/admin'),
+    ];
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -123,6 +137,36 @@ class AccountTab extends ConsumerWidget {
             ],
           ),
         ),
+        if (teamRows(ref).isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Text(
+            ref.watch(billingRepositoryProvider).isDemo ? 'واجهات الفريق (تجربة)' : 'واجهات الفريق',
+            style: TextStyle(fontSize: 14, color: palette.muted),
+          ),
+          const SizedBox(height: 8),
+          Material(
+            color: scheme.surfaceContainer,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(color: palette.border),
+            ),
+            child: Column(
+              children: [
+                for (final (role, title, location) in teamRows(ref))
+                  row(
+                    role == UserRole.admin ? NoorIcons.target : NoorIcons.books,
+                    title,
+                    null,
+                    onTap: () {
+                      if (ref.read(roleProvider).index < role.index) ref.read(roleProvider.notifier).set(role);
+                      context.push(location);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         TextButton.icon(
           onPressed: () => ref.read(sessionProvider.notifier).signOut(),

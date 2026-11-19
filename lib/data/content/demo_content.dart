@@ -98,6 +98,46 @@ class DemoContentRepository implements ContentRepository {
     return '$unit: الجزء ${_ordinals[index]}';
   }
 
+  /// Lessons published from the teacher dashboard: unit id → lessons.
+  final Map<String, List<Lesson>> _added = {};
+
+  /// Scheduled lessons stay hidden until this time.
+  final Map<String, DateTime> _publishAt = {};
+
+  /// Demo stand-in for the Cloud Function that publishes an approved lesson.
+  void addLesson(String unitId, Lesson lesson, {DateTime? publishAt}) {
+    (_added[unitId] ??= []).add(lesson);
+    if (publishAt != null) _publishAt[lesson.id] = publishAt;
+  }
+
+  Subject _withAdded(Subject subject) {
+    if (_added.isEmpty) return subject;
+    final now = DateTime.now();
+    bool visible(Lesson l) => !(_publishAt[l.id]?.isAfter(now) ?? false);
+    return Subject(
+      id: subject.id,
+      trackId: subject.trackId,
+      title: subject.title,
+      glyph: subject.glyph,
+      teacherName: subject.teacherName,
+      sections: [
+        for (final section in subject.sections)
+          Section(
+            id: section.id,
+            title: section.title,
+            units: [
+              for (final unit in section.units)
+                Unit(
+                  id: unit.id,
+                  title: unit.title,
+                  lessons: [...unit.lessons, ...?_added[unit.id]?.where(visible)],
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
   @override
   bool get isDemo => true;
 
@@ -110,7 +150,7 @@ class DemoContentRepository implements ContentRepository {
   @override
   Future<List<Subject>> subjects(String trackId) async {
     await Future<void>.delayed(delay);
-    return _byTrack[trackId] ?? const [];
+    return [for (final s in _byTrack[trackId] ?? const <Subject>[]) _withAdded(s)];
   }
 
   @override
@@ -118,7 +158,7 @@ class DemoContentRepository implements ContentRepository {
     await Future<void>.delayed(delay);
     for (final list in _byTrack.values) {
       for (final s in list) {
-        if (s.id == subjectId) return s;
+        if (s.id == subjectId) return _withAdded(s);
       }
     }
     return null;

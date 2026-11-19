@@ -1,0 +1,454 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/exams_state.dart';
+import '../../app/learning.dart';
+import '../../app/studio_state.dart';
+import '../../app/theme.dart';
+import '../../domain/billing.dart';
+import '../../domain/content.dart';
+import '../../domain/studio.dart';
+import '../../widgets/noor_fields.dart';
+import '../../widgets/noor_icon.dart';
+import '../../widgets/segmented.dart';
+import '../billing/billing_widgets.dart';
+
+/// Guide section 12, teacher: my subject's content, question bank, the
+/// questions students forwarded, announcements and my numbers.
+class StudioScreen extends ConsumerStatefulWidget {
+  const StudioScreen({super.key});
+
+  static const newLessonLabel = 'درس جديد';
+  static const newQuestionLabel = 'سؤال جديد';
+
+  @override
+  ConsumerState<StudioScreen> createState() => _StudioScreenState();
+}
+
+class _StudioScreenState extends ConsumerState<StudioScreen> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final subjectId = ref.watch(studioSubjectProvider);
+    final trackId = subjectId.substring(0, subjectId.indexOf('-'));
+    final subjects = ref.watch(subjectsProvider(trackId)).value ?? const <Subject>[];
+    final tracks = ref.watch(tracksProvider).value ?? const <Track>[];
+    final subject = subjects.where((s) => s.id == subjectId).toList();
+
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          children: [
+            const PageHeader(title: 'لوحة الأستاذ', subtitle: 'كل شي بتضيفه بيوصل للإدارة، وبينزل للطلاب بعد الموافقة.'),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final t in tracks)
+                  ChoiceChip(
+                    label: Text(t.title),
+                    selected: t.id == trackId,
+                    onSelected: (_) => ref.read(studioSubjectProvider.notifier).set('${t.id}-${subjectKeyOf(subjectId)}'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            NoorSelectField(
+              label: 'المادة (تجربة: بتختار أي مادة)',
+              hint: 'اختار المادة',
+              icon: NoorIcons.books,
+              options: [for (final s in subjects) s.title],
+              value: subject.isEmpty ? null : subject.first.title,
+              onSelected: (t) => ref.read(studioSubjectProvider.notifier).set(subjects.firstWhere((s) => s.title == t).id),
+            ),
+            const SizedBox(height: 16),
+            NoorSegmented(
+              items: const [
+                SegmentItem('المحتوى'),
+                SegmentItem('الأسئلة'),
+                SegmentItem('الطلاب'),
+                SegmentItem('أرقامي'),
+              ],
+              index: _tab,
+              onChanged: (i) => setState(() => _tab = i),
+            ),
+            const SizedBox(height: 16),
+            if (subject.isEmpty)
+              const AsyncStateView()
+            else
+              switch (_tab) {
+                0 => _ContentTab(subject: subject.first),
+                1 => _QuestionsTab(subject: subject.first),
+                2 => _StudentsTab(subject: subject.first),
+                _ => _StatsTab(subjectKey: subjectKeyOf(subjectId)),
+              },
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The teacher's own submissions of one kind, with their review status.
+class _MySubmissions extends ConsumerWidget {
+  const _MySubmissions({required this.subjectId, required this.kind, required this.empty});
+
+  final String subjectId;
+  final SubmissionKind kind;
+  final String empty;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = NoorPalette.of(context);
+    return ref.watch(submissionsForSubjectProvider(subjectId)).when(
+          loading: () => const AsyncStateView(),
+          error: (e, _) => AsyncStateView(error: e),
+          data: (all) {
+            final mine = all.where((s) => s.kind == kind).toList();
+            if (mine.isEmpty) return Text(empty, style: TextStyle(fontSize: 14, color: palette.muted));
+            return Column(
+              children: [
+                for (final s in mine)
+                  Padding(padding: const EdgeInsets.only(bottom: 10), child: SubmissionTile(submission: s)),
+              ],
+            );
+          },
+        );
+  }
+}
+
+/// One submission; the admin passes [actions] for approve/reject.
+class SubmissionTile extends StatelessWidget {
+  const SubmissionTile({super.key, required this.submission, this.actions, this.showAuthor = false});
+
+  final Submission submission;
+  final Widget? actions;
+  final bool showAuthor;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NoorPalette.of(context);
+    final s = submission;
+    final color = statusColor(
+      context,
+      switch (s.status) {
+        ReviewStatus.pending => PaymentStatus.pending,
+        ReviewStatus.approved => PaymentStatus.approved,
+        ReviewStatus.rejected => PaymentStatus.rejected,
+      },
+    );
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Tag(s.kind.label, color: palette.muted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  showAuthor ? '${s.authorName} · ${shortDate(s.createdAt)}' : shortDate(s.createdAt),
+                  style: TextStyle(fontSize: 12.5, color: palette.muted),
+                ),
+              ),
+              Tag(s.status.label, color: color),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(s.title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, height: 1.5)),
+          const SizedBox(height: 4),
+          Text(s.detail, style: TextStyle(fontSize: 13.5, height: 1.6, color: palette.muted)),
+          if (s.kind == SubmissionKind.lesson && s.lesson!.publishAt != null)
+            Text('موعد النشر: ${shortDate(s.lesson!.publishAt!)}', style: TextStyle(fontSize: 13.5, color: palette.accentText)),
+          if (s.reviewNote != null && s.reviewNote!.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('ملاحظة الإدارة: ${s.reviewNote}', style: TextStyle(fontSize: 13.5, color: color)),
+            ),
+          if (actions != null) ...[const SizedBox(height: 12), actions!],
+        ],
+      ),
+    );
+  }
+}
+
+class _ContentTab extends StatelessWidget {
+  const _ContentTab({required this.subject});
+
+  final Subject subject;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.icon(
+          onPressed: () => context.push('/studio/lesson/${subject.id}'),
+          icon: const Icon(Icons.add_rounded),
+          label: const Text(StudioScreen.newLessonLabel),
+        ),
+        const SectionLabel('محتوى المادة'),
+        Panel(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            children: [
+              for (final section in subject.sections)
+                for (final unit in section.units)
+                  InfoLine(
+                    title: unit.title,
+                    subtitle: section.title,
+                    trailing: '${unit.lessons.length} دروس · ${unit.lessons.where((l) => l.isFree).length} مجاني',
+                  ),
+            ],
+          ),
+        ),
+        const SectionLabel('الدروس اللي بعتّها'),
+        _MySubmissions(subjectId: subject.id, kind: SubmissionKind.lesson, empty: 'لسا ما بعتت دروس من هون.'),
+      ],
+    );
+  }
+}
+
+class _QuestionsTab extends ConsumerWidget {
+  const _QuestionsTab({required this.subject});
+
+  final Subject subject;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = NoorPalette.of(context);
+    final quizzes = ref.watch(quizzesForSubjectProvider(subject.id)).value ?? const [];
+    final units = quizzes.where((q) => q.unitId != null).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.icon(
+          onPressed: () => context.push('/studio/question/${subject.id}'),
+          icon: const Icon(Icons.add_rounded),
+          label: const Text(StudioScreen.newQuestionLabel),
+        ),
+        const SectionLabel('بنك الأسئلة'),
+        if (units.isEmpty)
+          Text('ما في أسئلة منشورة لهالمادة لسا.', style: TextStyle(fontSize: 14, color: palette.muted))
+        else
+          Panel(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              children: [
+                for (final q in units)
+                  InfoLine(title: q.title, trailing: '${q.questions.length} أسئلة'),
+              ],
+            ),
+          ),
+        const SectionLabel('الأسئلة اللي بعتّها'),
+        _MySubmissions(subjectId: subject.id, kind: SubmissionKind.question, empty: 'لسا ما بعتت أسئلة.'),
+      ],
+    );
+  }
+}
+
+class _StudentsTab extends ConsumerWidget {
+  const _StudentsTab({required this.subject});
+
+  final Subject subject;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = NoorPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'أسئلة ما قدر المدرس الذكي يجاوبها منيح، أو الطالب حب يسألك إنت.',
+          style: TextStyle(fontSize: 14, height: 1.6, color: palette.muted),
+        ),
+        const SizedBox(height: 12),
+        ref.watch(forwardedForSubjectProvider(subjectKeyOf(subject.id))).when(
+              loading: () => const AsyncStateView(),
+              error: (e, _) => AsyncStateView(error: e),
+              data: (questions) => questions.isEmpty
+                  ? Text('ما في أسئلة محوّلة.', style: TextStyle(fontSize: 14, color: palette.muted))
+                  : Column(
+                      children: [
+                        for (final q in questions)
+                          Padding(padding: const EdgeInsets.only(bottom: 10), child: ForwardedTile(question: q)),
+                      ],
+                    ),
+            ),
+        const SectionLabel('الإعلانات'),
+        OutlinedButton.icon(
+          onPressed: () => context.push('/studio/announce/${subject.id}'),
+          icon: NoorIcon(NoorIcons.bell, size: 18, color: palette.accentText),
+          label: const Text('إعلان لطلاب المادة'),
+        ),
+        const SizedBox(height: 12),
+        _MySubmissions(subjectId: subject.id, kind: SubmissionKind.announcement, empty: 'ما في إعلانات.'),
+      ],
+    );
+  }
+}
+
+/// A forwarded question with an inline reply box until it is answered.
+class ForwardedTile extends ConsumerStatefulWidget {
+  const ForwardedTile({super.key, required this.question});
+
+  final ForwardedQuestion question;
+
+  @override
+  ConsumerState<ForwardedTile> createState() => _ForwardedTileState();
+}
+
+class _ForwardedTileState extends ConsumerState<ForwardedTile> {
+  final _answer = TextEditingController();
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _answer.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    if (_answer.text.trim().isEmpty) return;
+    setState(() => _sending = true);
+    await ref.read(studioRepositoryProvider).answerForwarded(widget.question.id, _answer.text.trim());
+    ref.invalidate(forwardedForSubjectProvider);
+    ref.invalidate(myForwardedProvider);
+    if (mounted) setState(() => _sending = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NoorPalette.of(context);
+    final q = widget.question;
+    return Panel(
+      highlight: !q.answered,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('${q.studentName} · ${shortDate(q.askedAt)}', style: TextStyle(fontSize: 12.5, color: palette.muted)),
+          const SizedBox(height: 6),
+          Text(q.text, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, height: 1.5)),
+          const SizedBox(height: 10),
+          if (q.answered)
+            Text('جوابك: ${q.answer}', style: TextStyle(fontSize: 14.5, height: 1.6, color: palette.accentText))
+          else ...[
+            NoorTextField(label: 'جوابك', controller: _answer, maxLines: 4),
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: SizedBox(
+                width: 120,
+                child: FilledButton(onPressed: _sending ? null : _send, child: const Text('أرسل')),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _StatsTab extends ConsumerWidget {
+  const _StatsTab({required this.subjectKey});
+
+  final String subjectKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = NoorPalette.of(context);
+    return ref.watch(teacherStatsProvider(subjectKey)).when(
+          loading: () => const AsyncStateView(),
+          error: (e, _) => AsyncStateView(error: e),
+          data: (st) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: StatTile(value: '${st.subscribers}', label: 'مشترك بمادتك')),
+                  const SizedBox(width: 10),
+                  Expanded(child: StatTile(value: '${st.lessonViews}', label: 'مشاهدة هالشهر')),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(child: StatTile(value: '${st.averageQuizPercent}٪', label: 'متوسط الاختبارات')),
+                  const SizedBox(width: 10),
+                  Expanded(child: StatTile(value: formatSyp(st.monthIncomeSyp), label: 'حصتك هالشهر (${st.sharePercent}٪)')),
+                ],
+              ),
+              const SectionLabel('أكتر الأسئلة للمدرس الذكي'),
+              for (final q in st.topQuestions)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text('• $q', style: const TextStyle(fontSize: 14.5, height: 1.5)),
+                ),
+              const SizedBox(height: 8),
+              Text('أرقام تجريبية لحد ما نربط السيرفر.', style: TextStyle(fontSize: 12.5, color: palette.muted)),
+            ],
+          ),
+        );
+  }
+}
+
+class StatTile extends StatelessWidget {
+  const StatTile({super.key, required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NoorPalette.of(context);
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: palette.accentText)),
+          ),
+          const SizedBox(height: 4),
+          Text(label, style: TextStyle(fontSize: 13, color: palette.muted)),
+        ],
+      ),
+    );
+  }
+}
+
+/// A plain row: title (and subtitle) on one side, a small value on the other.
+class InfoLine extends StatelessWidget {
+  const InfoLine({super.key, required this.title, this.subtitle, this.trailing});
+
+  final String title;
+  final String? subtitle;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NoorPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                if (subtitle != null) Text(subtitle!, style: TextStyle(fontSize: 12.5, color: palette.muted)),
+              ],
+            ),
+          ),
+          if (trailing != null) Text(trailing!, style: TextStyle(fontSize: 13, color: palette.muted)),
+        ],
+      ),
+    );
+  }
+}
