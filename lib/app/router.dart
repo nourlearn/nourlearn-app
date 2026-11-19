@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -14,10 +14,14 @@ import '../features/billing/plans_screen.dart';
 import '../features/billing/subscription_screen.dart';
 import '../features/exams/quiz_screen.dart';
 import '../features/home/home_shell.dart';
+import '../features/library/library_screen.dart';
+import '../features/notifications/notifications_screen.dart';
+import '../features/search/search_screen.dart';
 import '../features/lesson/lesson_screen.dart';
 import '../features/studio/studio_forms.dart';
 import '../features/studio/studio_screen.dart';
 import '../features/subjects/subject_screen.dart';
+import '../features/tutor/tutor_view.dart';
 import '../features/welcome/welcome_screen.dart';
 import 'session.dart';
 import 'studio_state.dart';
@@ -90,6 +94,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/subscription', builder: (context, state) => const SubscriptionScreen()),
       GoRoute(path: '/activate', builder: (context, state) => const ActivateScreen()),
+      GoRoute(path: '/notifications', builder: (context, state) => const NotificationsScreen()),
+      GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
+      GoRoute(path: '/library', builder: (context, state) => const LibraryScreen()),
+      GoRoute(
+        path: '/tutor',
+        builder: (context, state) => Scaffold(
+          body: SafeArea(
+            child: TutorView(
+              initialSubjectId: state.uri.queryParameters['subject'],
+              lessonTitle: state.uri.queryParameters['lesson'],
+              showBack: true,
+            ),
+          ),
+        ),
+      ),
       GoRoute(path: '/studio', builder: (context, state) => const StudioScreen()),
       GoRoute(
         path: '/studio/lesson/:subjectId',

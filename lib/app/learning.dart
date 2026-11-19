@@ -101,3 +101,17 @@ class ProgressController extends Notifier<LearningProgress> {
 }
 
 final progressProvider = NotifierProvider<ProgressController, LearningProgress>(ProgressController.new);
+
+/// Lessons the student starred (lesson ids; the subject id is their prefix).
+class FavoritesController extends Notifier<List<String>> {
+  @override
+  List<String> build() => const [];
+
+  bool isFavorite(String lessonId) => state.contains(lessonId);
+
+  void toggle(String lessonId) =>
+      state = state.contains(lessonId) ? [...state.where((id) => id != lessonId)] : [lessonId, ...state];
+}
+
+final favoritesProvider = NotifierProvider<FavoritesController, List<String>>(FavoritesController.new);
+

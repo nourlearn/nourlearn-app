@@ -19,6 +19,8 @@ class LessonScreen extends ConsumerStatefulWidget {
   final String lessonId;
 
   static const doneLabel = 'خلصت الدرس';
+  static const favoriteLabel = 'ضيف للمفضّلة';
+  static const askLabel = 'ما فهمت هالجزء؟ اسأل المدرس الذكي';
   static const nextLabel = 'الدرس التالي';
 
   @override
@@ -76,6 +78,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     final progress = ref.watch(progressProvider);
     final subscribed = ref.watch(subjectAccessProvider(r.subject.id));
     final done = progress.isDone(r.lesson.id);
+    final favorite = ref.watch(favoritesProvider).contains(r.lesson.id);
     final next = r.subject.nextAfter(r.lesson.id);
 
     if (!_notesLoaded) {
@@ -100,7 +103,28 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: palette.accentText),
                     ),
                     const SizedBox(height: 6),
-                    Text(r.lesson.title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, height: 1.35)),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            r.lesson.title,
+                            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, height: 1.35),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: favorite ? 'شيل من المفضّلة' : LessonScreen.favoriteLabel,
+                          onPressed: () => ref.read(favoritesProvider.notifier).toggle(r.lesson.id),
+                          icon: NoorIcon(
+                            NoorIcons.star,
+                            size: 24,
+                            color: favorite ? palette.accentText : palette.muted,
+                            accent: favorite ? palette.accentText : null,
+                            fillOpacity: favorite ? 0.9 : 0,
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       '${r.subject.teacherName} · ${r.lesson.minutes} دقيقة',
@@ -119,15 +143,20 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                     const SizedBox(height: 14),
                     if (_tab == 0) ..._files(r, scheme, palette),
                     if (_tab == 1) ..._notesTab(r, scheme, palette),
-                    if (_tab == 2)
-                      Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Text(
-                          'قريباً: اسأل عن أي شي بهالدرس، وبيجاوبك المدرس الذكي بأسلوب أستاذك.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 15, height: 1.7, color: palette.muted),
-                        ),
+                    if (_tab == 2) ...[
+                      Text(
+                        'اسأل عن أي شي ما فهمته بهالدرس، وبيجاوبك المدرس الذكي بأسلوب أستاذك.',
+                        style: TextStyle(fontSize: 15, height: 1.7, color: palette.muted),
                       ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: () => context.push(
+                          '/tutor?subject=${r.subject.id}&lesson=${Uri.encodeQueryComponent(r.lesson.title)}',
+                        ),
+                        icon: NoorIcon(NoorIcons.tutor, size: 20, color: scheme.onPrimary, fillOpacity: 0),
+                        label: const Text(LessonScreen.askLabel),
+                      ),
+                    ],
                     const SizedBox(height: 20),
                   ],
                 ),

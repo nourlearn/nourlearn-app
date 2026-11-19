@@ -16,6 +16,7 @@ enum NoorIcons {
   lock,
   calendar,
   flame,
+  star,
   wallet,
   devices,
   phone,
@@ -90,6 +91,10 @@ const Map<NoorIcons, (String, String)> _shapes = {
   NoorIcons.flame: (
     '<path d="M12 21 C8 21 6 18.5 6 15.5 C6 12 9 10 9.5 6.5 C11.5 8 12.5 9.5 12.5 11.5 C13.5 10.5 14 9.5 14 8.5 C16.5 10.5 18 13 18 15.5 C18 18.5 16 21 12 21 Z"/>',
     '<path d="M12 21 C8 21 6 18.5 6 15.5 C6 12 9 10 9.5 6.5 C11.5 8 12.5 9.5 12.5 11.5 C13.5 10.5 14 9.5 14 8.5 C16.5 10.5 18 13 18 15.5 C18 18.5 16 21 12 21 Z"/>',
+  ),
+  NoorIcons.star: (
+    '<path d="M12 3.6 L14.5 8.9 L20.3 9.6 L16 13.6 L17.1 19.4 L12 16.6 L6.9 19.4 L8 13.6 L3.7 9.6 L9.5 8.9 Z"/>',
+    '<path d="M12 3.6 L14.5 8.9 L20.3 9.6 L16 13.6 L17.1 19.4 L12 16.6 L6.9 19.4 L8 13.6 L3.7 9.6 L9.5 8.9 Z"/>',
   ),
   NoorIcons.wallet: (
     '<rect x="3.5" y="6.5" width="17" height="13" rx="2.5"/>',
