@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/noor_nav_bar.dart';
 import 'account_tab.dart';
-import 'coming_soon_tab.dart';
 import 'home_tab.dart';
 import '../exams/quiz_list.dart';
 import '../subjects/subjects_tab.dart';
+import '../tutor/tutor_view.dart';
 
 /// The signed-in student's app: five tabs with the bottom bar.
 class HomeShell extends StatefulWidget {
@@ -40,11 +40,7 @@ class _HomeShellState extends State<HomeShell> {
             HomeTab(onOpenTab: _go),
             const SubjectsTab(),
             const ExamsTab(),
-            const ComingSoonTab(
-              icon: NoorIcons.tutor,
-              title: 'المدرس الذكي',
-              message: 'صوّر المسألة أو اكتب سؤالك، وبيشرحلك بأسلوب أستاذك.',
-            ),
+            const TutorView(),
             const AccountTab(),
           ],
         ),

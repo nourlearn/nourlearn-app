@@ -15,6 +15,7 @@ class AccountTab extends ConsumerWidget {
   const AccountTab({super.key});
 
   static const signOutLabel = 'تسجيل الخروج';
+  static const libraryLabel = 'مفضّلتي وملاحظاتي';
   static const studioLabel = 'لوحة الأستاذ';
   static const adminLabel = 'لوحة الإدارة';
 
@@ -117,6 +118,8 @@ class AccountTab extends ConsumerWidget {
           child: Column(
             children: [
               row(NoorIcons.wallet, 'اشتراكي', subscriptionValue, onTap: () => context.push('/subscription')),
+              Divider(indent: 14, endIndent: 14, color: palette.border),
+              row(NoorIcons.star, libraryLabel, null, onTap: () => context.push('/library')),
               Divider(indent: 14, endIndent: 14, color: palette.border),
               row(NoorIcons.mapPin, 'المحافظة', profile?.governorate),
               Divider(indent: 14, endIndent: 14, color: palette.border),

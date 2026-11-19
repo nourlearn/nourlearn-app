@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/learning.dart';
+import '../../app/notices_state.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../domain/content.dart';
@@ -52,11 +53,15 @@ class HomeTab extends ConsumerWidget {
                 ],
               ),
             ),
-            _SquareButton(icon: NoorIcons.bell, label: 'الإشعارات', onTap: () => _soon(context)),
+            Badge(
+              isLabelVisible: ref.watch(unreadNoticesProvider) > 0,
+              label: Text('${ref.watch(unreadNoticesProvider)}'),
+              child: _SquareButton(icon: NoorIcons.bell, label: 'الإشعارات', onTap: () => context.push('/notifications')),
+            ),
           ],
         ),
         const SizedBox(height: 18),
-        _SearchBox(onTap: () => _soon(context)),
+        _SearchBox(onTap: () => context.push('/search')),
         const SizedBox(height: 22),
         Text('تابع التعلّم', style: theme.textTheme.titleMedium?.copyWith(fontSize: 17)),
         const SizedBox(height: 12),
@@ -124,12 +129,6 @@ class HomeTab extends ConsumerWidget {
             ),
       ],
     );
-  }
-
-  static void _soon(BuildContext context) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('قريباً')));
   }
 }
 
