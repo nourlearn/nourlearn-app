@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Light / dark mode. Follows the device until the student picks one.
+/// Slate (dark) is the default look; the student can switch to the light
+/// variant.
 class ThemeModeController extends Notifier<ThemeMode> {
   @override
-  ThemeMode build() => ThemeMode.system;
+  ThemeMode build() => ThemeMode.dark;
 
   /// Switches to the opposite of what is currently on screen.
   void toggle(Brightness current) {

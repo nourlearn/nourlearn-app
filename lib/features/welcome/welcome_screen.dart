@@ -64,7 +64,7 @@ class WelcomeScreen extends ConsumerWidget {
                             TextSpan(
                               text: 'أستاذك معك،\n',
                               children: [
-                                TextSpan(text: 'بأي ساعة.', style: TextStyle(color: palette.goldText)),
+                                TextSpan(text: 'بأي ساعة.', style: TextStyle(color: palette.accentText)),
                               ],
                             ),
                             style: theme.textTheme.displaySmall?.copyWith(
@@ -96,9 +96,9 @@ class WelcomeScreen extends ConsumerWidget {
                                     height: 26,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      border: Border.all(color: NoorColors.gold, width: 1.5),
+                                      border: Border.all(color: NoorColors.amber, width: 1.5),
                                     ),
-                                    child: Icon(Icons.check_rounded, size: 16, color: palette.goldText),
+                                    child: Icon(Icons.check_rounded, size: 16, color: palette.accentText),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(

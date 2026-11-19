@@ -1,4 +1,5 @@
-"""Generate every app icon from the brand mark (Kufic seal + open book).
+"""Generate every app icon from the brand mark (Kufic seal + open book),
+in slate and amber (guide v1.2).
 
 Needs: rsvg-convert (librsvg), Pillow, and the fonts in assets/fonts installed
 on the machine (the word «نور» is set in Reem Kufi Bold).
@@ -15,11 +16,11 @@ import subprocess
 from PIL import Image
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-BLACK = '#0D0D0F'
-GOLD = '#C9A54C'
+BG = '#263241'  # slate
+ACCENT = '#F2A93B'  # amber
 
 
-def book(cx, top, w, col=GOLD, bg=BLACK):
+def book(cx, top, w, col=ACCENT, bg=BG):
     s = w / 120
     d = (f'<g transform="translate({cx - 60 * s:.2f},{top:.2f}) scale({s:.4f})">'
          f'<path d="M60 14 C48 5 30 1 6 3 V43 C30 41 48 45 60 54 Z" fill="{col}"/>'
@@ -33,12 +34,12 @@ def book(cx, top, w, col=GOLD, bg=BLACK):
     return d + '</g>'
 
 
-def mark(bg=BLACK):
+def mark(bg=BG):
     """The seal: double frame, the word, and the book breaking the frame (320 box)."""
-    return (f'<rect x="54" y="54" width="212" height="212" fill="none" stroke="{GOLD}" stroke-width="10"/>'
-            f'<rect x="72" y="72" width="176" height="176" fill="none" stroke="{GOLD}" stroke-width="3"/>'
+    return (f'<rect x="54" y="54" width="212" height="212" fill="none" stroke="{ACCENT}" stroke-width="10"/>'
+            f'<rect x="72" y="72" width="176" height="176" fill="none" stroke="{ACCENT}" stroke-width="3"/>'
             f'<rect x="92" y="226" width="136" height="48" fill="{bg}"/>'
-            f'<text x="160" y="182" text-anchor="middle" font-family="Reem Kufi" font-weight="700" font-size="100" fill="{GOLD}">نور</text>'
+            f'<text x="160" y="182" text-anchor="middle" font-family="Reem Kufi" font-weight="700" font-size="100" fill="{ACCENT}">نور</text>'
             + book(160, 214, 128, bg=bg))
 
 
@@ -52,9 +53,9 @@ def svg(body):
 
 MASTERS = {
     # Rounded app icon (legacy Android, Windows, favicon, in-app logo).
-    'icon-rounded.svg': svg(f'<rect width="320" height="320" rx="72" fill="{BLACK}"/>{mark()}'),
+    'icon-rounded.svg': svg(f'<rect width="320" height="320" rx="72" fill="{BG}"/>{mark()}'),
     # Full-bleed square (web maskable): mark inside the 80% safe circle.
-    'icon-maskable.svg': svg(f'<rect width="320" height="320" fill="{BLACK}"/>' + scaled(mark(), 0.78, -6)),
+    'icon-maskable.svg': svg(f'<rect width="320" height="320" fill="{BG}"/>' + scaled(mark(), 0.78, -6)),
     # Android adaptive foreground: transparent; the whole square frame must fit inside
     # the circular mask (72/108 of the canvas), so the mark is scaled to 64%.
     'icon-foreground.svg': svg(scaled(mark(), 0.64, -5)),
