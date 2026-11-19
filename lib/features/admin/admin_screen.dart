@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/billing_state.dart';
 import '../../app/learning.dart';
 import '../../app/studio_state.dart';
+import '../../app/support_state.dart';
 import '../../app/theme.dart';
 import '../../core/digits.dart';
 import '../../domain/billing.dart';
@@ -16,6 +17,7 @@ import '../../widgets/segmented.dart';
 import '../billing/billing_widgets.dart';
 import '../billing/subscription_screen.dart';
 import '../studio/studio_screen.dart';
+import '../support/support_screens.dart';
 import 'admin_exams.dart';
 
 /// Guide section 12, administration: activation requests, content approval,
@@ -23,7 +25,7 @@ import 'admin_exams.dart';
 class AdminScreen extends ConsumerStatefulWidget {
   const AdminScreen({super.key});
 
-  static const tabs = ['نظرة عامة', 'الدفعات', 'المحتوى', 'الأكواد', 'الأسعار', 'الاشتراكات', 'الإعلانات', 'الامتحان الشامل', 'المفاضلة'];
+  static const tabs = ['نظرة عامة', 'الدفعات', 'المحتوى', 'الأكواد', 'الأسعار', 'الاشتراكات', 'الإعلانات', 'الامتحان الشامل', 'المفاضلة', 'الدعم'];
   static const approveLabel = 'فعّل';
   static const publishLabel = 'وافق وانشر';
 
@@ -69,7 +71,8 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
               5 => const _SubscriptionsTab(),
               6 => const _AnnouncementsTab(),
               7 => const AdminExamsTab(),
-              _ => const CutoffsTab(),
+              8 => const CutoffsTab(),
+              _ => const _SupportTab(),
             },
           ],
         ),
@@ -631,4 +634,68 @@ class _AnnouncementsTab extends ConsumerWidget {
       ],
     );
   }
+}
+
+// ───────────────────────────── Support ─────────────────────────────
+
+class _SupportTab extends ConsumerWidget {
+  const _SupportTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ref.watch(allTicketsProvider).when(
+          loading: () => const AsyncStateView(),
+          error: (e, _) => AsyncStateView(error: e),
+          data: (tickets) => tickets.isEmpty
+              ? _empty(context, 'ما في طلبات دعم.')
+              : Column(
+                  children: [
+                    for (final t in tickets)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: TicketTile(
+                          ticket: t,
+                          showStudent: true,
+                          actions: t.closed
+                              ? null
+                              : Align(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: SizedBox(
+                                    width: 130,
+                                    child: FilledButton(
+                                      onPressed: () async {
+                                        final reply = await _askText(context, 'ردّك على ${t.studentName}');
+                                        if (reply == null) return;
+                                        await ref.read(supportRepositoryProvider).reply(t.id, reply);
+                                        ref.invalidate(allTicketsProvider);
+                                        ref.invalidate(myTicketsProvider);
+                                      },
+                                      child: const Text('رد'),
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
+                  ],
+                ),
+        );
+  }
+}
+
+Future<String?> _askText(BuildContext context, String title) {
+  final c = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: TextField(controller: c, maxLines: 4, minLines: 2, autofocus: true),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, c.text.trim().isEmpty ? null : c.text.trim()),
+          child: const Text('ابعت'),
+        ),
+      ],
+    ),
+  );
 }

@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../app/exams_state.dart';
 import '../../app/learning.dart';
 import '../../app/studio_state.dart';
+import '../../app/support_state.dart';
 import '../../app/theme.dart';
 import '../../domain/billing.dart';
 import '../../domain/content.dart';
 import '../../domain/studio.dart';
+import '../../domain/support.dart';
 import '../../widgets/noor_fields.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/segmented.dart';
@@ -305,6 +307,7 @@ class ForwardedTile extends ConsumerStatefulWidget {
 class _ForwardedTileState extends ConsumerState<ForwardedTile> {
   final _answer = TextEditingController();
   bool _sending = false;
+  bool _published = false;
 
   @override
   void dispose() {
@@ -334,8 +337,25 @@ class _ForwardedTileState extends ConsumerState<ForwardedTile> {
           const SizedBox(height: 6),
           Text(q.text, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, height: 1.5)),
           const SizedBox(height: 10),
-          if (q.answered)
-            Text('جوابك: ${q.answer}', style: TextStyle(fontSize: 14.5, height: 1.6, color: palette.accentText))
+          if (q.answered) ...[
+            Text('جوابك: ${q.answer}', style: TextStyle(fontSize: 14.5, height: 1.6, color: palette.accentText)),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: _published
+                    ? null
+                    : () async {
+                        final subject = ref.read(subjectProvider(q.subjectId)).value;
+                        await ref.read(supportRepositoryProvider).publishFaq(
+                              FaqEntry(question: q.text, answer: q.answer!, subjectTitle: subject?.title),
+                            );
+                        ref.invalidate(faqsProvider);
+                        if (mounted) setState(() => _published = true);
+                      },
+                child: Text(_published ? 'انضاف للأسئلة الشائعة ✓' : 'انشر بالأسئلة الشائعة'),
+              ),
+            ),
+          ]
           else ...[
             NoorTextField(label: 'جوابك', controller: _answer, maxLines: 4),
             const SizedBox(height: 8),
