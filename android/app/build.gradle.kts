@@ -40,6 +40,13 @@ android {
         versionName = flutter.versionName
     }
 
+    // Android lint crashes on the Firebase plugin sources (a lint bug, not
+    // ours). Dart code is checked by `flutter analyze` in CI instead.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     signingConfigs {
         create("release") {
             if (hasReleaseKey) {
