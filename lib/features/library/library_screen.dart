@@ -5,6 +5,7 @@ import '../../app/billing_state.dart';
 import '../../app/learning.dart';
 import '../../app/theme.dart';
 import '../../core/arabic_text.dart';
+import '../../domain/content.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/segmented.dart';
 import '../billing/billing_widgets.dart';
