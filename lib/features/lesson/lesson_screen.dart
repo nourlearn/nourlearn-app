@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/billing_state.dart';
 import '../../app/learning.dart';
 import '../../app/theme.dart';
 import '../../domain/content.dart';
@@ -73,7 +74,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     final scheme = Theme.of(context).colorScheme;
     final palette = NoorPalette.of(context);
     final progress = ref.watch(progressProvider);
-    final subscribed = ref.watch(subscriptionAccessProvider);
+    final subscribed = ref.watch(subjectAccessProvider(r.subject.id));
     final done = progress.isDone(r.lesson.id);
     final next = r.subject.nextAfter(r.lesson.id);
 
@@ -168,7 +169,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                           if (canOpenLesson(next.lesson, subscribed: subscribed)) {
                             context.pushReplacement('/lesson/${next.subject.id}/${next.lesson.id}');
                           } else {
-                            showLockedSheet(context, ref);
+                            showLockedSheet(context, ref, subjectId: next.subject.id);
                           }
                         },
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),

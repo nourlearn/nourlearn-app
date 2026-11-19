@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/exams_state.dart';
+import '../../app/billing_state.dart';
 import '../../app/learning.dart';
 import '../../app/theme.dart';
 import '../../domain/content.dart';
@@ -51,7 +52,7 @@ class QuizCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final palette = NoorPalette.of(context);
-    final subscribed = ref.watch(subscriptionAccessProvider);
+    final subscribed = ref.watch(subjectAccessProvider(quiz.subjectId));
     final best = ref.watch(attemptsProvider).bestFor(quiz.id);
     final locked = !canOpenQuiz(quiz, subscribed: subscribed);
     final isModel = quiz.kind == QuizKind.examModel;
@@ -64,7 +65,7 @@ class QuizCard extends ConsumerWidget {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => locked ? showLockedSheet(context, ref) : context.push('/quiz/${quiz.id}'),
+        onTap: () => locked ? showLockedSheet(context, ref, subjectId: quiz.subjectId) : context.push('/quiz/${quiz.id}'),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(

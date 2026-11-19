@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../app/learning.dart';
+import '../../app/billing_state.dart';
 import '../../app/theme.dart';
 import '../../widgets/noor_icon.dart';
 
-/// Shown when a student taps a lesson that needs a subscription.
-Future<void> showLockedSheet(BuildContext context, WidgetRef ref) {
+/// Shown when a student taps a lesson or quiz that needs a subscription.
+Future<void> showLockedSheet(BuildContext context, WidgetRef ref, {String? subjectId}) {
+  final router = GoRouter.of(context);
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
@@ -15,6 +17,13 @@ Future<void> showLockedSheet(BuildContext context, WidgetRef ref) {
     builder: (context) {
       final scheme = Theme.of(context).colorScheme;
       final palette = NoorPalette.of(context);
+      final payments = ref.read(paymentsEnabledProvider);
+      final pending = ref.read(billingProvider).value?.hasPending ?? false;
+      void go(String location) {
+        Navigator.of(context).pop();
+        router.push(location);
+      }
+
       return SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
@@ -39,25 +48,33 @@ Future<void> showLockedSheet(BuildContext context, WidgetRef ref) {
               ),
               const SizedBox(height: 8),
               Text(
-                'اشترك لتفتح كل الدروس والملفات والاختبارات. أول درس بكل مادة مجاني لتجرّب.',
+                pending
+                    ? 'طلب اشتراكك وصل وعم يتراجع. بيتفعّل خلال ساعات وبيوصلك إشعار.'
+                    : 'اشترك لتفتح كل الدروس والملفات والاختبارات. أول درس بكل مادة مجاني لتجرّب.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 15, height: 1.7, color: palette.muted),
               ),
               const SizedBox(height: 20),
-              FilledButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('صفحة الاشتراك نازلة بالجزء الجاي')),
-                  );
-                },
-                child: const Text('اشترك'),
-              ),
-              if (ref.read(contentRepositoryProvider).isDemo) ...[
-                const SizedBox(height: 10),
-                OutlinedButton(
+              if (pending)
+                FilledButton(onPressed: () => go('/subscription'), child: const Text('شوف حالة طلبي'))
+              else if (payments)
+                FilledButton(
+                  onPressed: () => go(subjectId == null ? '/plans' : '/plans?subject=$subjectId'),
+                  child: const Text('اشترك'),
+                )
+              else
+                Text(
+                  'الاشتراك من موقع المنصة أو من المعهد.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, color: palette.muted),
+                ),
+              const SizedBox(height: 10),
+              OutlinedButton(onPressed: () => go('/activate'), child: const Text('عندي كود من المعهد')),
+              if (ref.read(billingRepositoryProvider).isDemo) ...[
+                const SizedBox(height: 4),
+                TextButton(
                   onPressed: () {
-                    ref.read(subscriptionAccessProvider.notifier).set(true);
+                    ref.read(demoUnlockProvider.notifier).set(true);
                     Navigator.of(context).pop();
                   },
                   child: const Text('تجربة: افتح كل الدروس'),
