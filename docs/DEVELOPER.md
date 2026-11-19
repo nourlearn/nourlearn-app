@@ -21,6 +21,13 @@ lib/
   widgets/    # عناصر مشتركة: BrandMark (الشعار) ...
 ```
 
+## الدخول
+
+- كل مزوّد دخول ورا `AuthRepository` و`ProfileRepository` (`lib/data/auth/`).
+- هلق شغّالين بـ `DemoAuthRepository` (ما في رسائل، الرمز `123456`) و`InMemoryProfileRepository`.
+- لما يجهزوا مشروعا فايربيس: تنفيذ جديد لكل واجهة، وتبديل المزوّدين بـ `lib/app/session.dart`. الشاشات ما بتتغيّر.
+- المسارات محمية بـ `guard()` بـ `lib/app/router.dart`.
+
 ## الفروع
 
 - `dev`: كل الشغل. كل تغيير يدخل عبر طلب دمج (Pull Request) بعد نجاح البناء الآلي.
