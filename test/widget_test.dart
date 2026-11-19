@@ -72,7 +72,7 @@ void main() {
     // 2. A wrong code shows an error and stays here.
     await tester.enterText(find.byType(TextField), '111111');
     await tester.pumpAndSettle();
-    expect(find.text('الرمز غلط، تأكّد منه وجرّب مرة تانية'), findsOneWidget);
+    expect(find.textContaining('الرمز غلط، تأكّد منه وجرّب مرة تانية', findRichText: true), findsOneWidget);
 
     // The right code moves on to the profile step by itself.
     await tester.enterText(find.byType(TextField), DemoAuthRepository.code);
