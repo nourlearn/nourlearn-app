@@ -55,7 +55,8 @@ void main() {
     tester.view.physicalSize = const Size(1200, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(_host(const SupportScreen(kind: TicketKind.device), DemoSupportRepository(delay: Duration.zero)));
+    final repo = DemoSupportRepository(delay: Duration.zero);
+    await tester.pumpWidget(_host(const SupportScreen(kind: TicketKind.device), repo));
     await tester.pumpAndSettle();
     expect(find.text('ما بعتت طلبات.'), findsOneWidget);
 
@@ -66,8 +67,11 @@ void main() {
     await tester.enterText(find.byType(TextField), 'غيّرت موبايلي');
     await tester.tap(find.text(SupportScreen.sendLabel));
     await tester.pumpAndSettle();
-    expect(find.text('غيّرت موبايلي'), findsOneWidget);
-    expect(find.text('مفتوح'), findsOneWidget);
+    expect(find.text('وصل طلبك للإدارة، وبيوصلك الرد هون'), findsOneWidget);
+    // Nobody is signed in here, so read the ticket straight from the store.
+    final all = (await tester.runAsync(repo.tickets))!;
+    expect(all.first.message, 'غيّرت موبايلي');
+    expect(all.first.kind, TicketKind.device);
   });
 
   testWidgets('the calculator averages the subjects and grades the reach', (tester) async {
