@@ -84,3 +84,53 @@ jobs:
           name: nourlearn-web
           path: build/web/
           retention-days: 30
+
+  release:
+    name: Publish release
+    # Only after a merge into dev or main, never for pull requests.
+    if: github.event_name == 'push'
+    needs: [android, windows, web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Prepare files
+        id: prep
+        run: |
+          set -euo pipefail
+          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then
+            TAG="v${VERSION}"
+            NAME="نسخة ${VERSION}"
+            PRE=false
+          else
+            TAG="v${VERSION}-dev.${GITHUB_RUN_NUMBER}"
+            NAME="نسخة تجريبية ${VERSION} (بناء ${GITHUB_RUN_NUMBER})"
+            PRE=true
+          fi
+          mkdir -p out
+          cp dist/nourlearn-android-apk/app-release.apk "out/nourlearn-${TAG}.apk"
+          (cd dist/nourlearn-windows && zip -qr "../../out/nourlearn-windows-${TAG}.zip" .)
+          ls -la out
+          {
+            echo "tag=${TAG}"
+            echo "name=${NAME}"
+            echo "pre=${PRE}"
+          } >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.prep.outputs.tag }}
+          name: ${{ steps.prep.outputs.name }}
+          prerelease: ${{ steps.prep.outputs.pre }}
+          target_commitish: ${{ github.sha }}
+          files: out/*
+          body: |
+            ## التنزيل
+            - **أندرويد:** نزّل ملف `.apk` وافتحه على الموبايل. إذا طلب السماح بالتثبيت من مصادر غير معروفة، وافق.
+            - **ويندوز:** نزّل ملف `nourlearn-windows-….zip`، فك الضغط، وشغّل `nourlearn.exe` (خلي كل الملفات جنبه بنفس المجلد).
+
+            الفرع: `${{ github.ref_name }}` · الكود: ${{ github.sha }}
