@@ -6,7 +6,7 @@ import '../data/auth/demo_auth.dart';
 import '../domain/app_user.dart';
 import '../domain/student_profile.dart';
 
-/// Swap these two for the Firebase implementations once the projects exist.
+/// Demo by default (tests, demo builds); main.dart swaps in Firebase.
 final authRepositoryProvider = Provider<AuthRepository>((ref) => DemoAuthRepository());
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) => InMemoryProfileRepository());
 
@@ -37,6 +37,17 @@ class SessionController extends Notifier<Session> {
     final profile = await _profiles.load(user.id);
     state = Session(user: user, profile: profile);
     return true;
+  }
+
+  /// Puts back the account kept from the last visit (real builds).
+  Future<void> restore(AppUser user) async {
+    StudentProfile? profile;
+    try {
+      profile = await _profiles.load(user.id);
+    } catch (_) {
+      profile = null;
+    }
+    state = Session(user: user, profile: profile);
   }
 
   Future<String> sendCode(String phoneE164) => _auth.sendCode(phoneE164);

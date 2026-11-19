@@ -1,0 +1,113 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+
+import '../../domain/app_user.dart';
+import '../../domain/student_profile.dart';
+import '../../firebase_options.dart';
+import '../auth/auth_repository.dart';
+
+AppUser? _toAppUser(User? u) =>
+    u == null ? null : AppUser(id: u.uid, email: u.email, phone: u.phoneNumber, displayName: u.displayName);
+
+/// Google sign-in with Firebase Auth: a popup on the web, the system account
+/// picker on Android. The phone + SMS way needs the paid plan, so it is off.
+class FirebaseAuthRepository implements AuthRepository {
+  FirebaseAuthRepository({FirebaseAuth? auth}) : _auth = auth ?? FirebaseAuth.instance;
+
+  final FirebaseAuth _auth;
+  bool _googleReady = false;
+
+  @override
+  bool get isDemo => false;
+
+  /// The account kept from the last visit, if any.
+  AppUser? get currentUser => _toAppUser(_auth.currentUser);
+
+  static bool get supportsGoogle => kIsWeb || defaultTargetPlatform == TargetPlatform.android;
+
+  @override
+  Future<AppUser?> signInWithGoogle() async {
+    try {
+      if (kIsWeb) {
+        final cred = await _auth.signInWithPopup(GoogleAuthProvider());
+        return _toAppUser(cred.user);
+      }
+      if (!supportsGoogle) {
+        throw const AuthException('على الكمبيوتر، افتح المنصة من المتصفح وادخل بحساب Google من هناك.');
+      }
+      final google = GoogleSignIn.instance;
+      if (!_googleReady) {
+        await google.initialize(serverClientId: DefaultFirebaseOptions.googleServerClientId);
+        _googleReady = true;
+      }
+      final account = await google.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null) throw const AuthException('ما قدرنا نكمّل الدخول بـGoogle، جرّب كمان مرة');
+      final cred = await _auth.signInWithCredential(GoogleAuthProvider.credential(idToken: idToken));
+      return _toAppUser(cred.user);
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return null;
+      throw AuthException('ما زبط الدخول بـGoogle. تأكّد من النت وجرّب كمان مرة (${e.code.name})');
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'popup-closed-by-user' || e.code == 'cancelled-popup-request') return null;
+      if (e.code == 'network-request-failed') throw const AuthException('ما في اتصال بالنت');
+      throw AuthException('ما زبط الدخول (${e.code})');
+    }
+  }
+
+  @override
+  Future<String> sendCode(String phoneE164) async =>
+      throw const AuthException('الدخول برقم الموبايل بيتفعّل قريباً. هلق ادخل بحساب Google.');
+
+  @override
+  Future<AppUser> verifyCode({required String verificationId, required String code}) async =>
+      throw const AuthException('الدخول برقم الموبايل بيتفعّل قريباً.');
+
+  @override
+  Future<void> signOut() async {
+    await _auth.signOut();
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android && _googleReady) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {
+        // Already signed out of Google; nothing to do.
+      }
+    }
+  }
+}
+
+/// users/{uid}: the details a student fills in once. Only the owner (and the
+/// administration) can read them; see firestore.rules.
+class FirestoreProfileRepository implements ProfileRepository {
+  FirestoreProfileRepository({FirebaseFirestore? db}) : _db = db ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _db;
+
+  DocumentReference<Map<String, dynamic>> _doc(String uid) => _db.collection('users').doc(uid);
+
+  @override
+  Future<StudentProfile?> load(String userId) async {
+    final snap = await _doc(userId).get();
+    final d = snap.data();
+    if (d == null || d['fullName'] == null) return null;
+    return StudentProfile(
+      fullName: d['fullName'] as String,
+      phone: (d['phone'] as String?) ?? '',
+      governorate: (d['governorate'] as String?) ?? '',
+      parentPhone: (d['parentPhone'] as String?) ?? '',
+      targetSpecialization: (d['targetSpecialization'] as String?) ?? '',
+    );
+  }
+
+  @override
+  Future<void> save(String userId, StudentProfile p) => _doc(userId).set({
+        'fullName': p.fullName,
+        'phone': p.phone,
+        'governorate': p.governorate,
+        'parentPhone': p.parentPhone,
+        'targetSpecialization': p.targetSpecialization,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+}
