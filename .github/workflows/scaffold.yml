@@ -1,0 +1,86 @@
+# One-time setup: generates the Android / Windows / Web platform folders,
+# downloads the brand fonts, pins the Flutter version and the packages,
+# then commits the result back to the same branch.
+# Safe to re-run: every step skips work that is already done.
+name: scaffold
+
+on:
+  push:
+    branches: ['setup/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scaffold-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  scaffold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate platform folders
+        run: |
+          set -euo pipefail
+          if [ ! -d android ]; then
+            flutter create --org com.nourlearn --project-name nourlearn \
+              --platforms=android,windows,web --no-pub .
+            # App name and Arabic metadata
+            sed -i 's/android:label="nourlearn"/android:label="منصة نور"/' android/app/src/main/AndroidManifest.xml
+            sed -i 's#<title>nourlearn</title>#<title>منصة نور التعليمية</title>#' web/index.html
+            sed -i 's#<html>#<html lang="ar" dir="rtl">#' web/index.html
+            sed -i 's/"name": "nourlearn"/"name": "منصة نور التعليمية"/; s/"short_name": "nourlearn"/"short_name": "منصة نور"/' web/manifest.json
+            sed -i 's/"background_color": "#[0-9A-Fa-f]*"/"background_color": "#1F1B4D"/; s/"theme_color": "#[0-9A-Fa-f]*"/"theme_color": "#1F1B4D"/' web/manifest.json
+          else
+            echo "Platform folders already exist, skipping."
+          fi
+
+      - name: Download brand fonts (Tajawal + Reem Kufi, OFL)
+        run: |
+          set -euo pipefail
+          mkdir -p assets/fonts
+          base=https://raw.githubusercontent.com/google/fonts/main/ofl
+          for w in Regular Medium Bold; do
+            f=assets/fonts/Tajawal-$w.ttf
+            [ -f "$f" ] || curl -fsSL "$base/tajawal/Tajawal-$w.ttf" -o "$f"
+          done
+          f=assets/fonts/ReemKufi-Variable.ttf
+          [ -f "$f" ] || curl -fsSL "$base/reemkufi/ReemKufi%5Bwght%5D.ttf" -o "$f"
+          [ -f assets/fonts/OFL-Tajawal.txt ] || curl -fsSL "$base/tajawal/OFL.txt" -o assets/fonts/OFL-Tajawal.txt
+          [ -f assets/fonts/OFL-ReemKufi.txt ] || curl -fsSL "$base/reemkufi/OFL.txt" -o assets/fonts/OFL-ReemKufi.txt
+          ls -la assets/fonts
+
+      - name: Pin Flutter version and add packages
+        run: |
+          set -euo pipefail
+          FV=$(flutter --version --machine | python3 -c 'import json,sys; print(json.load(sys.stdin)["frameworkVersion"])')
+          echo "Flutter $FV"
+          if ! grep -q '^  flutter: ' pubspec.yaml; then
+            sed -i "s/^  sdk: \(.*\)$/  sdk: \1\n  flutter: \"$FV\"/" pubspec.yaml
+          fi
+          grep -q '^  flutter_riverpod:' pubspec.yaml || flutter pub add flutter_riverpod
+          grep -q '^  go_router:' pubspec.yaml || flutter pub add go_router
+          grep -q '^  flutter_lints:' pubspec.yaml || flutter pub add --dev flutter_lints
+          flutter pub get
+          cat pubspec.yaml
+
+      - name: Commit generated files
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+          else
+            git commit -m "chore: generate platform folders, fonts and pinned packages"
+            git push
+          fi
