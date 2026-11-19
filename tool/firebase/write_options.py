@@ -7,12 +7,26 @@ the security rules and App Check.
 import json
 import sys
 
-web = json.load(open(sys.argv[1]))
-web = web.get("sdkConfig", web)
-gs = json.load(open(sys.argv[2]))
-gs = gs.get("sdkConfig", gs)
-if isinstance(gs, str):
-    gs = json.loads(gs)
+def unwrap(raw):
+    """Accepts the CLI's --json output in any of its shapes."""
+    if isinstance(raw, str):
+        raw = json.loads(raw)
+    for key in ("result", "sdkConfig"):
+        if isinstance(raw, dict) and key in raw and raw[key] is not None:
+            raw = raw[key]
+    for key in ("fileContents", "contents"):
+        if isinstance(raw, dict) and key in raw:
+            raw = json.loads(raw[key]) if isinstance(raw[key], str) else raw[key]
+    return raw
+
+
+web_raw = json.load(open(sys.argv[1]))
+gs_raw = json.load(open(sys.argv[2]))
+web = unwrap(web_raw)
+gs = unwrap(gs_raw)
+if not isinstance(gs, dict) or "client" not in gs:
+    print("Unexpected android config shape:", json.dumps(gs_raw)[:300])
+    sys.exit(1)
 client = gs["client"][0]
 android_app_id = client["client_info"]["mobilesdk_app_id"]
 android_key = client["api_key"][0]["current_key"]

@@ -87,10 +87,8 @@ jobs:
           FB="npx -y firebase-tools@latest"
           WEB=$($FB apps:list WEB --project "$PROJECT_ID" --json | jq -r '.result[0].appId')
           AND=$($FB apps:list ANDROID --project "$PROJECT_ID" --json | jq -r '.result[0].appId')
-          $FB apps:sdkconfig WEB "$WEB" --project "$PROJECT_ID" --json | jq '.result.sdkConfig' > "$RUNNER_TEMP/web.json"
-          $FB apps:sdkconfig ANDROID "$AND" --project "$PROJECT_ID" --json | jq '.result.sdkConfig' > "$RUNNER_TEMP/gs.json"
-          jq -r '.contents // empty' "$RUNNER_TEMP/gs.json" > "$RUNNER_TEMP/gs2.json" || true
-          if [ -s "$RUNNER_TEMP/gs2.json" ]; then mv "$RUNNER_TEMP/gs2.json" "$RUNNER_TEMP/gs.json"; fi
+          $FB apps:sdkconfig WEB "$WEB" --project "$PROJECT_ID" --json > "$RUNNER_TEMP/web.json"
+          $FB apps:sdkconfig ANDROID "$AND" --project "$PROJECT_ID" --json > "$RUNNER_TEMP/gs.json"
           python3 tool/firebase/write_options.py "$RUNNER_TEMP/web.json" "$RUNNER_TEMP/gs.json"
           rm -f "$RUNNER_TEMP/sa.json"
 
