@@ -161,8 +161,13 @@ class HomeTab extends ConsumerWidget {
             ),
           ],
         ),
-        Container(
-          decoration: card(),
+        Material(
+          color: scheme.surfaceContainer,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: palette.border),
+          ),
           child: Column(
             children: [
               for (var i = 0; i < subjects.length; i++) ...[

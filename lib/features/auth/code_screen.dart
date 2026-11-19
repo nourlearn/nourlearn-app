@@ -137,21 +137,40 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
         ),
         const SizedBox(height: 14),
         if (_error != null)
-          Row(
-            children: [
-              NoorIcon(NoorIcons.alert, size: 16, color: scheme.error, accent: scheme.error, fillOpacity: 0.2),
-              const SizedBox(width: 6),
-              Expanded(child: Text(_error!, style: TextStyle(fontSize: 13.5, color: scheme.error))),
-            ],
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 6),
+                      child: NoorIcon(
+                        NoorIcons.alert,
+                        size: 16,
+                        color: scheme.error,
+                        accent: scheme.error,
+                        fillOpacity: 0.2,
+                      ),
+                    ),
+                  ),
+                  TextSpan(text: _error),
+                ],
+              ),
+              style: TextStyle(fontSize: 13.5, color: scheme.error, height: 1.5),
+            ),
           ),
         Row(
           children: [
-            Text('ما وصلك؟', style: TextStyle(fontSize: 14, color: palette.muted)),
-            const Spacer(),
+            Expanded(child: Text('ما وصلك؟', style: TextStyle(fontSize: 14, color: palette.muted))),
             if (_secondsLeft > 0)
-              Text(
-                'إعادة الإرسال بعد ${_clock(_secondsLeft)}',
-                style: TextStyle(fontSize: 14, color: palette.muted),
+              Flexible(
+                child: Text(
+                  'إعادة الإرسال بعد ${_clock(_secondsLeft)}',
+                  textAlign: TextAlign.end,
+                  style: TextStyle(fontSize: 14, color: palette.muted),
+                ),
               )
             else
               TextButton(

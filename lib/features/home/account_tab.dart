@@ -78,11 +78,12 @@ class AccountTab extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 22),
-        Container(
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainer,
+        Material(
+          color: scheme.surfaceContainer,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: palette.border),
+            side: BorderSide(color: palette.border),
           ),
           child: Column(
             children: [
