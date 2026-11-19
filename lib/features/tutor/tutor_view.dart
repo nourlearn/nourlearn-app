@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/assessment_state.dart';
 import '../../app/learning.dart';
 import '../../app/theme.dart';
 import '../../app/tutor_state.dart';
@@ -21,6 +22,7 @@ class TutorView extends ConsumerStatefulWidget {
 
   static const forwardLabel = 'حوّل للأستاذ';
   static const sendTooltip = 'أرسل';
+  static const lockedText = 'المدرس الذكي مسكّر لحد ما يخلص الامتحان الشامل.';
 
   @override
   ConsumerState<TutorView> createState() => _TutorViewState();
@@ -91,6 +93,7 @@ class _TutorViewState extends ConsumerState<TutorView> {
     final limit = ref.watch(tutorDailyLimitProvider);
     final left = (limit - ref.read(tutorProvider.notifier).usedToday(DateTime.now())).clamp(0, limit).toInt();
     final thread = subjectId == null ? const <TutorMessage>[] : tutor.thread(subjectId);
+    final locked = examRunning(ref);
 
     return Column(
       children: [
@@ -177,6 +180,17 @@ class _TutorViewState extends ConsumerState<TutorView> {
                   },
                 ),
         ),
+        if (locked)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            color: scheme.errorContainer,
+            child: Text(
+              TutorView.lockedText,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: scheme.onErrorContainer, fontWeight: FontWeight.w700),
+            ),
+          ),
         Container(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
           decoration: BoxDecoration(color: scheme.surface, border: Border(top: BorderSide(color: palette.border))),
@@ -193,7 +207,7 @@ class _TutorViewState extends ConsumerState<TutorView> {
                   minLines: 1,
                   maxLines: 4,
                   textInputAction: TextInputAction.send,
-                  onSubmitted: subjectId == null ? null : (_) => _send(subjectId),
+                  onSubmitted: subjectId == null || locked ? null : (_) => _send(subjectId),
                   decoration: InputDecoration(
                     hintText: 'اكتب سؤالك…',
                     filled: true,
@@ -207,7 +221,7 @@ class _TutorViewState extends ConsumerState<TutorView> {
               const SizedBox(width: 8),
               IconButton.filled(
                 tooltip: TutorView.sendTooltip,
-                onPressed: subjectId == null || _waiting ? null : () => _send(subjectId),
+                onPressed: subjectId == null || _waiting || locked ? null : () => _send(subjectId),
                 icon: const Icon(Icons.arrow_upward_rounded),
               ),
             ],

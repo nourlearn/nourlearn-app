@@ -33,23 +33,29 @@ class QuizScreen extends ConsumerWidget {
         child: ref.watch(quizProvider(quizId)).when(
               loading: () => const AsyncStateView(),
               error: (e, _) => AsyncStateView(error: e),
-              data: (quiz) => quiz == null ? const AsyncStateView(error: 'not found') : _QuizRunner(quiz: quiz),
+              data: (quiz) => quiz == null ? const AsyncStateView(error: 'not found') : QuizRunner(quiz: quiz),
             ),
       ),
     );
   }
 }
 
-class _QuizRunner extends ConsumerStatefulWidget {
-  const _QuizRunner({required this.quiz});
+/// Runs one quiz: countdown, questions, submit. Shows [resultBuilder] after
+/// submitting, or the standard result with a review and retry.
+class QuizRunner extends ConsumerStatefulWidget {
+  const QuizRunner({super.key, required this.quiz, this.resultBuilder, this.closeWarning});
 
   final Quiz quiz;
+  final Widget Function(QuizAttempt attempt)? resultBuilder;
+
+  /// Asked before leaving mid-quiz (the comprehensive exam can't be retaken).
+  final String? closeWarning;
 
   @override
-  ConsumerState<_QuizRunner> createState() => _QuizRunnerState();
+  ConsumerState<QuizRunner> createState() => _QuizRunnerState();
 }
 
-class _QuizRunnerState extends ConsumerState<_QuizRunner> {
+class _QuizRunnerState extends ConsumerState<QuizRunner> {
   final Map<String, int> _answers = {};
   int _index = 0;
   late int _left = widget.quiz.minutes * 60;
@@ -110,6 +116,7 @@ class _QuizRunnerState extends ConsumerState<_QuizRunner> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
+    if (result != null && widget.resultBuilder != null) return widget.resultBuilder!(result);
     if (result != null) {
       return _ResultView(quiz: widget.quiz, attempt: result, onRetry: () => setState(_start));
     }
@@ -129,7 +136,25 @@ class _QuizRunnerState extends ConsumerState<_QuizRunner> {
                 children: [
                   IconButton.outlined(
                     tooltip: 'إغلاق',
-                    onPressed: () => Navigator.of(context).maybePop(),
+                    onPressed: () async {
+                      final warning = widget.closeWarning;
+                      if (warning != null) {
+                        final leave = await showDialog<bool>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            content: Text(warning),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('كمّل')),
+                              FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('اطلع')),
+                            ],
+                          ),
+                        );
+                        if (leave != true) return;
+                        _finish();
+                        return;
+                      }
+                      if (context.mounted) Navigator.of(context).maybePop();
+                    },
                     icon: const Icon(Icons.close_rounded),
                   ),
                   const SizedBox(width: 8),

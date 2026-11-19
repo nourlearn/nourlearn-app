@@ -12,6 +12,8 @@ import '../features/billing/activate_screen.dart';
 import '../features/billing/payment_screen.dart';
 import '../features/billing/plans_screen.dart';
 import '../features/billing/subscription_screen.dart';
+import '../features/exams/big_exam_screen.dart';
+import '../features/exams/placement_screen.dart';
 import '../features/exams/quiz_screen.dart';
 import '../features/home/home_shell.dart';
 import '../features/library/library_screen.dart';
@@ -94,6 +96,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/subscription', builder: (context, state) => const SubscriptionScreen()),
       GoRoute(path: '/activate', builder: (context, state) => const ActivateScreen()),
+      GoRoute(path: '/big-exam', builder: (context, state) => const BigExamScreen()),
+      GoRoute(
+        path: '/big-exam/run/:examId',
+        builder: (context, state) => BigExamRunScreen(examId: state.pathParameters['examId']!),
+      ),
+      GoRoute(path: '/placement', builder: (context, state) => const PlacementScreen()),
       GoRoute(path: '/notifications', builder: (context, state) => const NotificationsScreen()),
       GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
       GoRoute(path: '/library', builder: (context, state) => const LibraryScreen()),
