@@ -22,6 +22,9 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: NoorApp()));
     await tester.pump();
 
+    // The test window is shorter than a phone, so the button may be below the fold.
+    await tester.ensureVisible(find.text(WelcomeScreen.createAccount));
+    await tester.pump();
     await tester.tap(find.text(WelcomeScreen.createAccount));
     await tester.pump();
 
