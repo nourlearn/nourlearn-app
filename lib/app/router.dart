@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../features/auth/code_screen.dart';
 import '../features/auth/phone_screen.dart';
 import '../features/auth/profile_setup_screen.dart';
+import '../features/exams/quiz_screen.dart';
 import '../features/home/home_shell.dart';
 import '../features/lesson/lesson_screen.dart';
 import '../features/subjects/subject_screen.dart';
@@ -54,6 +55,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/subject/:subjectId',
         builder: (context, state) => SubjectScreen(subjectId: state.pathParameters['subjectId']!),
+      ),
+      GoRoute(
+        path: '/quiz/:quizId',
+        builder: (context, state) => QuizScreen(quizId: state.pathParameters['quizId']!),
       ),
       GoRoute(
         path: '/lesson/:subjectId/:lessonId',

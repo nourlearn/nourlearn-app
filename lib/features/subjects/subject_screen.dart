@@ -9,6 +9,7 @@ import '../../widgets/form_page.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/progress.dart';
 import '../../widgets/segmented.dart';
+import '../exams/quiz_list.dart';
 import 'locked_sheet.dart';
 
 /// One subject: progress, then its sections, units and lessons.
@@ -126,14 +127,7 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
               ),
           ]
         else if (_tab == 1)
-          Padding(
-            padding: const EdgeInsets.all(28),
-            child: Text(
-              'اختبار لكل وحدة ونماذج امتحانية، نازلين بالجزء الجاي.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 15, height: 1.7, color: palette.muted),
-            ),
-          )
+          QuizList(subjectId: subject.id)
         else
           for (final r in refs)
             for (final a in r.lesson.attachments)
