@@ -6,6 +6,7 @@ import '../../app/billing_state.dart';
 import '../../app/learning.dart';
 import '../../app/studio_state.dart';
 import '../../app/support_state.dart';
+import '../../app/team_state.dart';
 import '../../app/theme.dart';
 import '../../core/digits.dart';
 import '../../domain/billing.dart';
@@ -19,13 +20,14 @@ import '../billing/subscription_screen.dart';
 import '../studio/studio_screen.dart';
 import '../support/support_screens.dart';
 import 'admin_exams.dart';
+import 'admin_team.dart';
 
 /// Guide section 12, administration: activation requests, content approval,
 /// students' subscriptions, codes, prices, announcements and reports.
 class AdminScreen extends ConsumerStatefulWidget {
   const AdminScreen({super.key});
 
-  static const tabs = ['نظرة عامة', 'الدفعات', 'المحتوى', 'الأكواد', 'الأسعار', 'الاشتراكات', 'الإعلانات', 'الامتحان الشامل', 'المفاضلة', 'الدعم'];
+  static const tabs = ['نظرة عامة', 'الدفعات', 'المحتوى', 'الأكواد', 'الأسعار', 'الاشتراكات', 'الإعلانات', 'الامتحان الشامل', 'المفاضلة', 'الدعم', 'الفريق', 'السجل'];
   static const approveLabel = 'فعّل';
   static const publishLabel = 'وافق وانشر';
 
@@ -72,7 +74,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
               6 => const _AnnouncementsTab(),
               7 => const AdminExamsTab(),
               8 => const CutoffsTab(),
-              _ => const _SupportTab(),
+              9 => const _SupportTab(),
+              10 => const TeamTab(),
+              _ => const AuditTab(),
             },
           ],
         ),
@@ -202,6 +206,7 @@ class _PaymentsTab extends ConsumerWidget {
                                 approveLabel: AdminScreen.approveLabel,
                                 onApprove: () async {
                                   await repo.approvePayment(p.id);
+                                  ref.read(auditProvider.notifier).add('فعّل دفعة', '${p.studentName} · ${formatSyp(p.amountSyp)}');
                                   ref.refreshBilling();
                                 },
                                 onReject: () async {
@@ -212,6 +217,7 @@ class _PaymentsTab extends ConsumerWidget {
                                   );
                                   if (reason == null) return;
                                   await repo.rejectPayment(p.id, reason);
+                                  ref.read(auditProvider.notifier).add('رفض دفعة', '${p.studentName} · $reason');
                                   ref.refreshBilling();
                                 },
                               ),
@@ -254,6 +260,7 @@ class _ContentTab extends ConsumerWidget {
                             approveLabel: AdminScreen.publishLabel,
                             onApprove: () async {
                               await repo.review(s.id, approve: true);
+                              ref.read(auditProvider.notifier).add('نشر ${s.kind.label}', '${s.authorName} · ${s.title}');
                               ref.refreshPublishedContent();
                             },
                             onReject: () async {
@@ -264,6 +271,7 @@ class _ContentTab extends ConsumerWidget {
                               );
                               if (note == null) return;
                               await repo.review(s.id, approve: false, note: note);
+                              ref.read(auditProvider.notifier).add('رفض ${s.kind.label}', '${s.title} · $note');
                               ref.refreshPublishedContent();
                             },
                           ),
@@ -311,6 +319,7 @@ class _CodesTabState extends ConsumerState<_CodesTab> {
           note: _note.text.trim().isEmpty ? null : _note.text.trim(),
         );
     ref.invalidate(codesProvider);
+    ref.read(auditProvider.notifier).add('ولّد أكواد', '${made.length} أكواد · ${_months[_monthsIndex]} أشهر');
     if (mounted) {
       setState(() {
         _made = made;
@@ -472,6 +481,7 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
           ),
         );
     ref.invalidate(pricesProvider);
+    ref.read(auditProvider.notifier).add('عدّل الأسعار', 'سعر الصرف ${values['rate']}');
     if (!mounted) return;
     setState(() => _saving = false);
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انحفظت الأسعار')));
@@ -565,6 +575,7 @@ class _SubscriptionsTab extends ConsumerWidget {
                                     value: s.frozen,
                                     onChanged: (v) async {
                                       await ref.read(billingRepositoryProvider).setFrozen(s.id, v);
+                                      ref.read(auditProvider.notifier).add(v ? 'جمّد اشتراك' : 'فك تجميد', names[s.userId] ?? s.userId);
                                       ref.refreshBilling();
                                     },
                                   ),
@@ -667,6 +678,7 @@ class _SupportTab extends ConsumerWidget {
                                         final reply = await _askText(context, 'ردّك على ${t.studentName}');
                                         if (reply == null) return;
                                         await ref.read(supportRepositoryProvider).reply(t.id, reply);
+                                        ref.read(auditProvider.notifier).add('رد على الدعم', '${t.studentName} · ${t.kind.label}');
                                         ref.invalidate(allTicketsProvider);
                                         ref.invalidate(myTicketsProvider);
                                       },

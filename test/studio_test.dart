@@ -123,6 +123,7 @@ void main() {
     expect(validateQuestionDraft(text: 'سؤال طويل', options: ['1', '2', '3', '4'], correct: 3), isNull);
     expect(roleGuard(UserRole.student, '/admin'), '/');
     expect(roleGuard(UserRole.teacher, '/admin'), '/');
+    expect(roleGuard(UserRole.student, '/studio'), '/');
     expect(roleGuard(UserRole.teacher, '/studio'), isNull);
     expect(roleGuard(UserRole.admin, '/studio/lesson/x'), isNull);
     expect(subjectKeyOf('intensive-math'), 'math');
