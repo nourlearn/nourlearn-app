@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nourlearn/app/app.dart';
+import 'package:nourlearn/app/billing_state.dart';
 import 'package:nourlearn/app/learning.dart';
 import 'package:nourlearn/app/session.dart';
 import 'package:nourlearn/data/auth/demo_auth.dart';
+import 'package:nourlearn/data/billing/demo_billing.dart';
 import 'package:nourlearn/data/content/demo_content.dart';
 import 'package:nourlearn/features/auth/phone_screen.dart';
+import 'package:nourlearn/features/billing/payment_screen.dart';
+import 'package:nourlearn/features/billing/plans_screen.dart';
+import 'package:nourlearn/features/billing/subscription_screen.dart';
 import 'package:nourlearn/features/auth/profile_setup_screen.dart';
 import 'package:nourlearn/features/home/account_tab.dart';
 import 'package:nourlearn/features/lesson/lesson_screen.dart';
@@ -18,6 +23,7 @@ Widget _app() => ProviderScope(
       overrides: [
         authRepositoryProvider.overrideWithValue(DemoAuthRepository(delay: Duration.zero)),
         contentRepositoryProvider.overrideWithValue(DemoContentRepository(delay: Duration.zero)),
+        billingRepositoryProvider.overrideWithValue(DemoBillingRepository(delay: Duration.zero)),
       ],
       child: const NoorApp(),
     );
@@ -137,5 +143,20 @@ void main() {
 
     await _tap(tester, find.text(LessonScreen.nextLabel));
     expect(find.text('هالدرس للمشتركين'), findsOneWidget);
+
+    // Subscribe to this subject with Sham Cash, then play the staff member.
+    await _tap(tester, find.text('اشترك'));
+    expect(find.text('اختار اشتراكك'), findsOneWidget);
+    await _tap(tester, find.text(PlansScreen.continueLabel));
+    expect(find.text('الدفع'), findsOneWidget);
+    await _tap(tester, find.text(PaymentScreen.submitLabel));
+    expect(find.text('اكتب رقم العملية من إشعار التحويل'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(0), 'SC123456');
+    await _tap(tester, find.text(PaymentScreen.submitLabel));
+    expect(find.text('اشتراكي'), findsOneWidget);
+    expect(find.text('بانتظار التفعيل'), findsOneWidget);
+    await _tap(tester, find.text(SubscriptionScreen.demoApproveLabel));
+    expect(find.text('مفعّل'), findsOneWidget);
+    expect(find.textContaining('باقي'), findsOneWidget);
   });
 }

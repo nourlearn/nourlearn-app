@@ -28,17 +28,6 @@ class SelectedTrack extends Notifier<String> {
 
 final selectedTrackProvider = NotifierProvider<SelectedTrack, String>(SelectedTrack.new);
 
-/// Whether the student has an active subscription. The real state (plans,
-/// Sham Cash payments, institute activation) arrives with the subscriptions part.
-class SubscriptionAccess extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void set(bool active) => state = active;
-}
-
-final subscriptionAccessProvider = NotifierProvider<SubscriptionAccess, bool>(SubscriptionAccess.new);
-
 /// Free lessons are open to everyone; the rest need a subscription.
 bool canOpenLesson(Lesson lesson, {required bool subscribed}) => lesson.isFree || subscribed;
 

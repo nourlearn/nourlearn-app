@@ -5,6 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../features/auth/code_screen.dart';
 import '../features/auth/phone_screen.dart';
 import '../features/auth/profile_setup_screen.dart';
+import '../domain/billing.dart';
+import '../features/billing/activate_screen.dart';
+import '../features/billing/payment_screen.dart';
+import '../features/billing/plans_screen.dart';
+import '../features/billing/subscription_screen.dart';
 import '../features/exams/quiz_screen.dart';
 import '../features/home/home_shell.dart';
 import '../features/lesson/lesson_screen.dart';
@@ -56,6 +61,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/subject/:subjectId',
         builder: (context, state) => SubjectScreen(subjectId: state.pathParameters['subjectId']!),
       ),
+      GoRoute(
+        path: '/plans',
+        builder: (context, state) => PlansScreen(subjectId: state.uri.queryParameters['subject']),
+      ),
+      GoRoute(
+        path: '/pay',
+        builder: (context, state) {
+          final choice = state.extra;
+          // Opened without a plan (e.g. a browser refresh): back to the plans.
+          return choice is PlanChoice ? PaymentScreen(choice: choice) : const PlansScreen();
+        },
+      ),
+      GoRoute(path: '/subscription', builder: (context, state) => const SubscriptionScreen()),
+      GoRoute(path: '/activate', builder: (context, state) => const ActivateScreen()),
       GoRoute(
         path: '/quiz/:quizId',
         builder: (context, state) => QuizScreen(quizId: state.pathParameters['quizId']!),

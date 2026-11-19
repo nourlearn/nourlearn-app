@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/billing_state.dart';
 import '../../app/learning.dart';
 import '../../app/theme.dart';
 import '../../domain/content.dart';
@@ -43,7 +44,7 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
     final scheme = Theme.of(context).colorScheme;
     final palette = NoorPalette.of(context);
     final progress = ref.watch(progressProvider);
-    final subscribed = ref.watch(subscriptionAccessProvider);
+    final subscribed = ref.watch(subjectAccessProvider(subject.id));
     final ratio = progress.ratioFor(subject);
     final refs = subject.lessonRefs;
     LessonRef? current;
@@ -155,7 +156,7 @@ void openLesson(BuildContext context, WidgetRef ref, LessonRef r, {required bool
   if (canOpenLesson(r.lesson, subscribed: subscribed)) {
     context.push('/lesson/${r.subject.id}/${r.lesson.id}');
   } else {
-    showLockedSheet(context, ref);
+    showLockedSheet(context, ref, subjectId: r.subject.id);
   }
 }
 

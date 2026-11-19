@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/billing_state.dart';
 import '../../app/session.dart';
 import '../../app/theme.dart';
 import '../../app/theme_mode.dart';
@@ -38,6 +40,13 @@ class AccountTab extends ConsumerWidget {
         );
 
     final first = profile?.firstName ?? '';
+    final billing = ref.watch(billingProvider).value;
+    final activeCount = billing?.active(DateTime.now()).length ?? 0;
+    final subscriptionValue = activeCount > 0
+        ? 'فعّال'
+        : (billing?.hasPending ?? false)
+            ? 'بانتظار التفعيل'
+            : 'غير مشترك';
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       children: [
@@ -93,6 +102,8 @@ class AccountTab extends ConsumerWidget {
           ),
           child: Column(
             children: [
+              row(NoorIcons.wallet, 'اشتراكي', subscriptionValue, onTap: () => context.push('/subscription')),
+              Divider(indent: 14, endIndent: 14, color: palette.border),
               row(NoorIcons.mapPin, 'المحافظة', profile?.governorate),
               Divider(indent: 14, endIndent: 14, color: palette.border),
               row(NoorIcons.target, 'التخصص الهدف', profile?.targetSpecialization),
