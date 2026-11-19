@@ -10,12 +10,13 @@ Future<void> showLockedSheet(BuildContext context, WidgetRef ref) {
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
     builder: (context) {
       final scheme = Theme.of(context).colorScheme;
       final palette = NoorPalette.of(context);
       return SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
