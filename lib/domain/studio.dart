@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 /// checked again by the security rules and Cloud Functions.
 enum UserRole {
   student('طالب'),
+  director('مدير المعهد'),
   teacher('أستاذ'),
   admin('إدارة');
 

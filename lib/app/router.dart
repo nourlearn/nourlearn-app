@@ -23,6 +23,8 @@ import '../features/settings/settings_screens.dart';
 import '../features/support/support_screens.dart';
 import '../domain/support.dart';
 import '../features/lesson/lesson_screen.dart';
+import '../features/admin/director_screen.dart';
+import '../features/studio/brain_screen.dart';
 import '../features/studio/studio_forms.dart';
 import '../features/studio/studio_screen.dart';
 import '../features/subjects/subject_screen.dart';
@@ -53,7 +55,8 @@ String? guard(Session session, String location) {
 /// dashboard for admins only. The server checks the role again on every write.
 String? roleGuard(UserRole role, String location) {
   if (location.startsWith('/admin') && role != UserRole.admin) return Routes.home;
-  if (location.startsWith('/studio') && role == UserRole.student) return Routes.home;
+  if (location.startsWith('/studio') && role != UserRole.teacher && role != UserRole.admin) return Routes.home;
+  if (location.startsWith('/director') && role != UserRole.director && role != UserRole.admin) return Routes.home;
   return null;
 }
 
@@ -131,6 +134,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/studio', builder: (context, state) => const StudioScreen()),
+      GoRoute(path: '/studio/brain', builder: (context, state) => const BrainScreen()),
+      GoRoute(path: '/director', builder: (context, state) => const DirectorScreen()),
       GoRoute(
         path: '/studio/lesson/:subjectId',
         builder: (context, state) => LessonFormScreen(subjectId: state.pathParameters['subjectId']!),

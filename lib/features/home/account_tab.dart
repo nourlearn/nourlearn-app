@@ -19,14 +19,16 @@ class AccountTab extends ConsumerWidget {
   static const settingsLabel = 'الإعدادات';
   static const studioLabel = 'لوحة الأستاذ';
   static const adminLabel = 'لوحة الإدارة';
+  static const directorLabel = 'شاشة مدير المعهد';
 
   /// Team entry points: by role, or all of them in the demo.
   static List<(UserRole, String, String)> teamRows(WidgetRef ref) {
     final demo = ref.watch(billingRepositoryProvider).isDemo;
     final role = ref.watch(roleProvider);
     return [
-      if (demo || role != UserRole.student) (UserRole.teacher, studioLabel, '/studio'),
+      if (demo || role == UserRole.teacher || role == UserRole.admin) (UserRole.teacher, studioLabel, '/studio'),
       if (demo || role == UserRole.admin) (UserRole.admin, adminLabel, '/admin'),
+      if (demo || role == UserRole.director || role == UserRole.admin) (UserRole.director, directorLabel, '/director'),
     ];
   }
 
@@ -56,6 +58,7 @@ class AccountTab extends ConsumerWidget {
         );
 
     final first = profile?.firstName ?? '';
+    final demoRoles = ref.watch(billingRepositoryProvider).isDemo;
     final billing = ref.watch(billingProvider).value;
     final activeCount = billing?.active(DateTime.now()).length ?? 0;
     final subscriptionValue = activeCount > 0
@@ -165,11 +168,16 @@ class AccountTab extends ConsumerWidget {
               children: [
                 for (final (role, title, location) in teamRows(ref))
                   row(
-                    role == UserRole.admin ? NoorIcons.target : NoorIcons.books,
+                    switch (role) {
+                      UserRole.admin => NoorIcons.target,
+                      UserRole.director => NoorIcons.calendar,
+                      _ => NoorIcons.books,
+                    },
                     title,
                     null,
                     onTap: () {
-                      if (ref.read(roleProvider).index < role.index) ref.read(roleProvider.notifier).set(role);
+                      // Demo only: become that role (an admin keeps admin rights).
+                      if (demoRoles && ref.read(roleProvider) != UserRole.admin) ref.read(roleProvider.notifier).set(role);
                       context.push(location);
                     },
                   ),

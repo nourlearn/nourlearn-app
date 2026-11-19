@@ -11,6 +11,7 @@ import '../../domain/billing.dart';
 import '../../domain/content.dart';
 import '../../domain/studio.dart';
 import '../../domain/support.dart';
+import '../../widgets/action_card.dart';
 import '../../widgets/noor_fields.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/segmented.dart';
@@ -66,6 +67,14 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
               options: [for (final s in subjects) s.title],
               value: subject.isEmpty ? null : subject.first.title,
               onSelected: (t) => ref.read(studioSubjectProvider.notifier).set(subjects.firstWhere((s) => s.title == t).id),
+            ),
+            const SizedBox(height: 12),
+            ActionCard(
+              icon: NoorIcons.tutor,
+              title: 'عقل المدرس',
+              subtitle: 'ملفاتك وأسلوبك والتمارين المولّدة',
+              highlight: true,
+              onTap: () => context.push('/studio/brain'),
             ),
             const SizedBox(height: 16),
             NoorSegmented(
