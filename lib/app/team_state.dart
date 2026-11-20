@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/firebase/firestore_studio.dart';
 import '../domain/team.dart';
 import 'session.dart';
 
@@ -126,3 +127,21 @@ class AuditController extends Notifier<List<AuditEntry>> {
 }
 
 final auditProvider = NotifierProvider<AuditController, List<AuditEntry>>(AuditController.new);
+
+/// The real team list (config/roles); null in demo builds and tests.
+final teamRepositoryProvider = Provider<FirestoreTeamRepository?>((ref) => null);
+
+final teamMembersProvider = FutureProvider<List<StaffMember>>((ref) async {
+  final repo = ref.watch(teamRepositoryProvider);
+  return repo == null ? const [] : repo.members();
+});
+
+/// Subject keys a teacher can own, with their names.
+const subjectKeys = {
+  'math': 'الرياضيات',
+  'physics': 'الفيزياء',
+  'chemistry': 'الكيمياء',
+  'biology': 'علم الأحياء',
+  'arabic': 'اللغة العربية',
+  'english': 'اللغة الإنكليزية',
+};

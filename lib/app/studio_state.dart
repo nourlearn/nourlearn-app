@@ -38,6 +38,7 @@ class RoleController extends Notifier<UserRole> {
         if (!ref.mounted) return;
         state = r.$1;
         final key = r.$2;
+        ref.read(teacherKeyProvider.notifier).set(key);
         if (key != null) ref.read(studioSubjectProvider.notifier).set('intensive-$key');
       }, onError: (Object _) {});
     }
@@ -48,6 +49,19 @@ class RoleController extends Notifier<UserRole> {
 }
 
 final roleProvider = NotifierProvider<RoleController, UserRole>(RoleController.new);
+
+/// The subject key a teacher owns (math, physics…); null for everyone else.
+class TeacherKey extends Notifier<String?> {
+  @override
+  String? build() {
+    ref.watch(sessionProvider.select((s) => s.user?.id));
+    return null;
+  }
+
+  void set(String? key) => state = key;
+}
+
+final teacherKeyProvider = NotifierProvider<TeacherKey, String?>(TeacherKey.new);
 
 /// Where real roles come from; null in demo builds and tests.
 final rolesSourceProvider = Provider<FirestoreRoles?>((ref) => null);

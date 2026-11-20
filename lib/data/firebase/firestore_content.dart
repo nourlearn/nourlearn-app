@@ -33,4 +33,31 @@ class FirestoreContentRepository implements ContentRepository {
     final data = d.data();
     return data == null ? null : subjectFromMap(d.id, data);
   }
+
+  @override
+  Future<void> addSection(String subjectId, String title) => editSections(_db, subjectId, (sections) {
+        sections.add({'id': '$subjectId-s${sections.length}', 'title': title, 'units': <Object>[]});
+      });
+
+  @override
+  Future<void> addUnit(String subjectId, String sectionId, String title) => editSections(_db, subjectId, (sections) {
+        final section = sections.firstWhere((s) => s['id'] == sectionId);
+        final units = section['units'] as List<Map<String, dynamic>>;
+        units.add({'id': '$sectionId-u${units.length}', 'title': title, 'lessons': <Object>[]});
+      });
 }
+
+/// Read-modify-write of a subject's outline in one transaction, with every
+/// nested list made editable.
+Future<void> editSections(
+  FirebaseFirestore db,
+  String subjectId,
+  void Function(List<Map<String, dynamic>> sections) change,
+) =>
+    db.runTransaction((tx) async {
+      final ref = db.collection('subjects').doc(subjectId);
+      final snap = await tx.get(ref);
+      final sections = editableSections(snap.data()?['sections']);
+      change(sections);
+      tx.update(ref, {'sections': sections, 'updatedAt': DateTime.now().toIso8601String()});
+    });

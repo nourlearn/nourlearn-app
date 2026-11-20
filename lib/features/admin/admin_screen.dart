@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/backend.dart';
 import '../../app/billing_state.dart';
 import '../../app/learning.dart';
 import '../../app/studio_state.dart';
@@ -75,7 +76,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
               7 => const AdminExamsTab(),
               8 => const CutoffsTab(),
               9 => const _SupportTab(),
-              10 => const TeamTab(),
+              10 => ref.watch(isDemoProvider) ? const TeamTab() : const LiveTeamTab(),
               _ => const AuditTab(),
             },
           ],

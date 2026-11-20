@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/session.dart';
 import '../../app/team_state.dart';
+import '../../widgets/segmented.dart';
 import '../../app/theme.dart';
 import '../../domain/team.dart';
 import '../../widgets/noor_fields.dart';
@@ -168,6 +170,148 @@ class AuditTab extends ConsumerWidget {
               ],
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Real team management: who is admin, teacher (of which subject) or
+/// director, by Google email. Takes effect the next time they open the app.
+class LiveTeamTab extends ConsumerStatefulWidget {
+  const LiveTeamTab({super.key});
+
+  static const addLabel = 'ضيف للفريق';
+
+  @override
+  ConsumerState<LiveTeamTab> createState() => _LiveTeamTabState();
+}
+
+class _LiveTeamTabState extends ConsumerState<LiveTeamTab> {
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  StaffRole _role = StaffRole.teacher;
+  String _subject = 'math';
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _add() async {
+    final email = _email.text.trim().toLowerCase();
+    if (_name.text.trim().isEmpty || !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      setState(() => _error = 'اكتب الاسم وإيميل Google صحيح');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(teamRepositoryProvider)!.add(
+            name: _name.text.trim(),
+            email: email,
+            role: _role,
+            subjectKey: _role == StaffRole.teacher ? _subject : null,
+          );
+      ref.read(auditProvider.notifier).add('ضاف للفريق', '${_name.text.trim()} (${_role.label})');
+      _name.clear();
+      _email.clear();
+      ref.invalidate(teamMembersProvider);
+    } catch (e) {
+      setState(() => _error = 'ما زبط: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NoorPalette.of(context);
+    final me = ref.watch(sessionProvider).user?.email?.toLowerCase();
+    final roles = const [StaffRole.teacher, StaffRole.admin, StaffRole.director];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ref.watch(teamMembersProvider).when(
+              loading: () => const AsyncStateView(),
+              error: (e, _) => AsyncStateView(error: e),
+              data: (members) => Column(
+                children: [
+                  for (final m in members)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Panel(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(m.name, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                                  Text(m.contact, textDirection: TextDirection.ltr, style: TextStyle(fontSize: 13, color: palette.muted)),
+                                ],
+                              ),
+                            ),
+                            Tag(m.role == StaffRole.teacher ? 'أستاذ ${subjectKeys[m.subjectKey] ?? m.subjectKey}' : m.role.label),
+                            if (m.contact != me)
+                              IconButton(
+                                tooltip: 'شيل من الفريق',
+                                onPressed: () async {
+                                  await ref.read(teamRepositoryProvider)!.remove(m);
+                                  ref.read(auditProvider.notifier).add('شال عضو من الفريق', m.name);
+                                  ref.invalidate(teamMembersProvider);
+                                },
+                                icon: const Icon(Icons.person_remove_outlined, size: 20),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        const SectionLabel(LiveTeamTab.addLabel),
+        NoorSegmented(
+          items: [for (final r in roles) SegmentItem(r.label)],
+          index: roles.indexOf(_role),
+          onChanged: (i) => setState(() => _role = roles[i]),
+        ),
+        if (_role == StaffRole.teacher) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final e in subjectKeys.entries)
+                ChoiceChip(label: Text(e.value), selected: e.key == _subject, onSelected: (_) => setState(() => _subject = e.key)),
+            ],
+          ),
+        ],
+        const SizedBox(height: 10),
+        NoorTextField(label: 'الاسم', controller: _name),
+        const SizedBox(height: 10),
+        NoorTextField(
+          label: 'إيميل Google تبعه',
+          controller: _email,
+          hint: 'name@gmail.com',
+          textDirection: TextDirection.ltr,
+          textAlign: TextAlign.right,
+          keyboardType: TextInputType.emailAddress,
+          errorText: _error,
+        ),
+        const SizedBox(height: 10),
+        FilledButton(onPressed: _busy ? null : _add, child: const Text(LiveTeamTab.addLabel)),
+        const SizedBox(height: 8),
+        Text(
+          'بيدخل بحساب Google تبعه على المنصة، وبيطلعله دوره لحاله. الأستاذ بيشوف مادته بس.',
+          style: TextStyle(fontSize: 12.5, height: 1.6, color: palette.muted),
+        ),
       ],
     );
   }
