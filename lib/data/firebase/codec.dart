@@ -1,4 +1,5 @@
 import '../../domain/content.dart';
+import '../../domain/exams.dart';
 
 /// Content documents ↔ models. A subject is one document holding its
 /// sections, units and lessons, so opening a subject is a single read.
@@ -73,3 +74,77 @@ Map<String, dynamic> lessonToMap(Lesson l, {DateTime? publishAt}) => {
       ],
       if (publishAt != null) 'publishAt': publishAt.toIso8601String(),
     };
+
+/// Deep, editable copy of a subject's sections (sections → units → lessons).
+List<Map<String, dynamic>> editableSections(Object? raw) => [
+      for (final s in _list(raw))
+        {
+          ...s,
+          'units': [
+            for (final u in _list(s['units']))
+              {
+                ...u,
+                'lessons': [for (final l in _list(u['lessons'])) l],
+              },
+          ],
+        },
+    ];
+
+final _unitKey = RegExp(r'-s(\d+)-u(\d+)$');
+
+(int, int) _unitOrder(String unitId) {
+  final m = _unitKey.firstMatch(unitId);
+  return m == null ? (999, 999) : (int.parse(m.group(1)!), int.parse(m.group(2)!));
+}
+
+Question questionFromMap(Map<String, dynamic> d) => Question(
+      id: d['id'] as String? ?? '',
+      text: d['text'] as String? ?? '',
+      options: [for (final o in (d['options'] as List?) ?? const []) '$o'],
+      correct: (d['correct'] as num?)?.toInt() ?? 0,
+      explanation: d['explanation'] as String?,
+    );
+
+Map<String, dynamic> questionToMap(Question q) => {
+      'id': q.id,
+      'text': q.text,
+      'options': q.options,
+      'correct': q.correct,
+      if (q.explanation != null) 'explanation': q.explanation,
+    };
+
+/// banks/{subjectId} = {units: {unitId: {title, questions: [...]}}} → one quiz
+/// per unit (the first one free) plus an exam model with every question.
+List<Quiz> quizzesFromBank(String subjectId, Map<String, dynamic> data) {
+  final units = Map<String, dynamic>.from((data['units'] as Map?) ?? const {});
+  final ids = units.keys.toList()
+    ..sort((a, b) {
+      final (sa, ua) = _unitOrder(a);
+      final (sb, ub) = _unitOrder(b);
+      return sa != sb ? sa - sb : ua - ub;
+    });
+  final quizzes = <Quiz>[];
+  final all = <Question>[];
+  for (final unitId in ids) {
+    final unit = Map<String, dynamic>.from(units[unitId] as Map);
+    final questions = [for (final q in _list(unit['questions'])) questionFromMap(q)];
+    if (questions.isEmpty) continue;
+    all.addAll(questions);
+    final (s, u) = _unitOrder(unitId);
+    quizzes.add(Quiz(
+      id: '$subjectId-quiz-$s$u',
+      subjectId: subjectId,
+      unitId: unitId,
+      title: 'اختبار: ${unit['title'] ?? ''}',
+      kind: QuizKind.unit,
+      minutes: questions.length * 2,
+      questions: questions,
+      isFree: s == 0 && u == 0,
+    ));
+  }
+  if (all.isEmpty) return const [];
+  return [
+    ...quizzes,
+    Quiz(id: '$subjectId-model-1', subjectId: subjectId, title: 'نموذج امتحاني ١', kind: QuizKind.examModel, minutes: 40, questions: all),
+  ];
+}

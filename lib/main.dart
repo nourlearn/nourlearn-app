@@ -9,10 +9,13 @@ import 'app/app.dart';
 import 'app/backend.dart';
 import 'app/learning.dart';
 import 'app/session.dart';
+import 'app/exams_state.dart';
 import 'app/studio_state.dart';
+import 'app/team_state.dart';
 import 'data/firebase/firebase_auth_repository.dart';
 import 'data/firebase/firestore_content.dart';
 import 'data/firebase/firestore_roles.dart';
+import 'data/firebase/firestore_studio.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -30,6 +33,9 @@ Future<void> main() async {
       profileRepositoryProvider.overrideWithValue(FirestoreProfileRepository()),
       contentRepositoryProvider.overrideWithValue(FirestoreContentRepository()),
       rolesSourceProvider.overrideWithValue(FirestoreRoles()),
+      studioRepositoryProvider.overrideWithValue(FirestoreStudioRepository()),
+      examRepositoryProvider.overrideWithValue(FirestoreExamRepository()),
+      teamRepositoryProvider.overrideWithValue(FirestoreTeamRepository()),
     ],
   );
 

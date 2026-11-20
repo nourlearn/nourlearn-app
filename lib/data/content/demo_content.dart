@@ -110,8 +110,39 @@ class DemoContentRepository implements ContentRepository {
     if (publishAt != null) _publishAt[lesson.id] = publishAt;
   }
 
+  /// Outline added from the teacher dashboard.
+  final Map<String, List<Section>> _newSections = {};
+  final Map<String, List<Unit>> _newUnits = {};
+
+  @override
+  Future<void> addSection(String subjectId, String title) async {
+    await Future<void>.delayed(delay);
+    final subject = await subjectOutline(subjectId);
+    final n = subject?.sections.length ?? 0;
+    (_newSections[subjectId] ??= []).add(Section(id: '$subjectId-s$n', title: title, units: const []));
+  }
+
+  @override
+  Future<void> addUnit(String subjectId, String sectionId, String title) async {
+    await Future<void>.delayed(delay);
+    final subject = await subjectOutline(subjectId);
+    final section = subject?.sections.where((s) => s.id == sectionId).toList() ?? const <Section>[];
+    final n = section.isEmpty ? 0 : section.first.units.length;
+    (_newUnits[sectionId] ??= []).add(Unit(id: '$sectionId-u$n', title: title, lessons: const []));
+  }
+
+  /// The subject with everything added so far (no delay).
+  Future<Subject?> subjectOutline(String subjectId) async {
+    for (final list in _byTrack.values) {
+      for (final s in list) {
+        if (s.id == subjectId) return _withAdded(s);
+      }
+    }
+    return null;
+  }
+
   Subject _withAdded(Subject subject) {
-    if (_added.isEmpty) return subject;
+    if (_added.isEmpty && _newSections.isEmpty && _newUnits.isEmpty) return subject;
     final now = DateTime.now();
     bool visible(Lesson l) => !(_publishAt[l.id]?.isAfter(now) ?? false);
     return Subject(
@@ -121,12 +152,12 @@ class DemoContentRepository implements ContentRepository {
       glyph: subject.glyph,
       teacherName: subject.teacherName,
       sections: [
-        for (final section in subject.sections)
+        for (final section in [...subject.sections, ...?_newSections[subject.id]])
           Section(
             id: section.id,
             title: section.title,
             units: [
-              for (final unit in section.units)
+              for (final unit in [...section.units, ...?_newUnits[section.id]])
                 Unit(
                   id: unit.id,
                   title: unit.title,

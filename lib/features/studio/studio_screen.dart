@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/backend.dart';
 import '../../app/exams_state.dart';
 import '../../app/learning.dart';
 import '../../app/studio_state.dart';
@@ -24,6 +25,8 @@ class StudioScreen extends ConsumerStatefulWidget {
 
   static const newLessonLabel = 'درس جديد';
   static const newQuestionLabel = 'سؤال جديد';
+  static const newSectionLabel = 'قسم جديد';
+  static const newUnitLabel = 'وحدة';
 
   @override
   ConsumerState<StudioScreen> createState() => _StudioScreenState();
@@ -36,7 +39,12 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
   Widget build(BuildContext context) {
     final subjectId = ref.watch(studioSubjectProvider);
     final trackId = subjectId.substring(0, subjectId.indexOf('-'));
-    final subjects = ref.watch(subjectsProvider(trackId)).value ?? const <Subject>[];
+    final teacherKey = ref.watch(teacherKeyProvider);
+    final demo = ref.watch(isDemoProvider);
+    final loaded = ref.watch(subjectsProvider(trackId));
+    final all = loaded.value ?? const <Subject>[];
+    // A teacher sees only their own subject; the admin (and the demo) all.
+    final subjects = teacherKey == null ? all : all.where((s) => subjectKeyOf(s.id) == teacherKey).toList();
     final tracks = ref.watch(tracksProvider).value ?? const <Track>[];
     final subject = subjects.where((s) => s.id == subjectId).toList();
 
@@ -60,8 +68,8 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            NoorSelectField(
-              label: 'المادة (تجربة: بتختار أي مادة)',
+            if (subjects.length > 1) NoorSelectField(
+              label: demo ? 'المادة (تجربة: بتختار أي مادة)' : 'المادة',
               hint: 'اختار المادة',
               icon: NoorIcons.books,
               options: [for (final s in subjects) s.title],
@@ -88,7 +96,12 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
               onChanged: (i) => setState(() => _tab = i),
             ),
             const SizedBox(height: 16),
-            if (subject.isEmpty)
+            if (subject.isEmpty && loaded.hasValue)
+              Text(
+                'هالمادة مو موجودة بهالمسار. اختار مسار تاني من فوق.',
+                style: TextStyle(fontSize: 14.5, color: NoorPalette.of(context).muted),
+              )
+            else if (subject.isEmpty)
               const AsyncStateView()
             else
               switch (_tab) {
@@ -187,41 +200,122 @@ class SubmissionTile extends StatelessWidget {
   }
 }
 
-class _ContentTab extends StatelessWidget {
+class _ContentTab extends ConsumerWidget {
   const _ContentTab({required this.subject});
 
   final Subject subject;
 
+  Future<void> _addTitled(BuildContext context, WidgetRef ref, String title, Future<void> Function(String) add) async {
+    final value = await askForText(context, title: title, hint: 'العنوان');
+    if (value == null) return;
+    try {
+      await add(value);
+      ref.invalidate(subjectProvider);
+      ref.invalidate(subjectsProvider);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ما زبط الحفظ: $e')));
+      }
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = NoorPalette.of(context);
+    final repo = ref.watch(contentRepositoryProvider);
+    final hasUnits = subject.units.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FilledButton.icon(
-          onPressed: () => context.push('/studio/lesson/${subject.id}'),
+          onPressed: hasUnits ? () => context.push('/studio/lesson/${subject.id}') : null,
           icon: const Icon(Icons.add_rounded),
           label: const Text(StudioScreen.newLessonLabel),
         ),
-        const SectionLabel('محتوى المادة'),
-        Panel(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            children: [
-              for (final section in subject.sections)
-                for (final unit in section.units)
-                  InfoLine(
-                    title: unit.title,
-                    subtitle: section.title,
-                    trailing: '${unit.lessons.length} دروس · ${unit.lessons.where((l) => l.isFree).length} مجاني',
-                  ),
-            ],
+        if (!hasUnits) ...[
+          const SizedBox(height: 8),
+          Text(
+            'ابدأ ببناء هيكل المادة: ضيف قسم، وبعدين وحداته، وبعدها بتقدر تضيف دروس.',
+            style: TextStyle(fontSize: 14, height: 1.6, color: palette.muted),
           ),
+        ],
+        const SectionLabel('هيكل المادة'),
+        for (final section in subject.sections)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Panel(
+              padding: const EdgeInsets.fromLTRB(0, 4, 0, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 6, 4, 2),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(section.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: palette.accentText)),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => _addTitled(
+                            context,
+                            ref,
+                            'وحدة جديدة بـ«${section.title}»',
+                            (t) => repo.addUnit(subject.id, section.id, t),
+                          ),
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: const Text(StudioScreen.newUnitLabel),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (section.units.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                      child: Text('ما في وحدات بعد.', style: TextStyle(fontSize: 13, color: palette.muted)),
+                    ),
+                  for (final unit in section.units)
+                    InfoLine(
+                      title: unit.title,
+                      trailing: '${unit.lessons.length} دروس · ${unit.lessons.where((l) => l.isFree).length} مجاني',
+                    ),
+                ],
+              ),
+            ),
+          ),
+        OutlinedButton.icon(
+          onPressed: () => _addTitled(context, ref, 'قسم جديد', (t) => repo.addSection(subject.id, t)),
+          icon: const Icon(Icons.add_rounded),
+          label: const Text(StudioScreen.newSectionLabel),
         ),
         const SectionLabel('الدروس اللي بعتّها'),
         _MySubmissions(subjectId: subject.id, kind: SubmissionKind.lesson, empty: 'لسا ما بعتت دروس من هون.'),
       ],
     );
   }
+}
+
+/// Asks for one line of text; null when cancelled or empty.
+Future<String?> askForText(BuildContext context, {required String title, String? hint}) {
+  final c = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: TextField(
+        controller: c,
+        autofocus: true,
+        decoration: InputDecoration(hintText: hint),
+        onSubmitted: (v) => Navigator.pop(context, v.trim().isEmpty ? null : v.trim()),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, c.text.trim().isEmpty ? null : c.text.trim()),
+          child: const Text('ضيف'),
+        ),
+      ],
+    ),
+  );
 }
 
 class _QuestionsTab extends ConsumerWidget {

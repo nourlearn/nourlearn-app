@@ -63,12 +63,15 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Questions a student forwarded from the tutor.
+    // Questions a student forwarded from the tutor. Teachers query them by
+    // subjectKey, so the rule compares that field directly.
+    function teachesKey(key) { return isTeacher() && roles().teachers[myEmail()] == key; }
     match /forwarded/{id} {
       allow read: if signedIn() && (resource.data.studentId == request.auth.uid
-        || isAdmin() || isTeacherOf(resource.data.subjectId));
-      allow create: if signedIn() && request.resource.data.studentId == request.auth.uid;
-      allow update: if isAdmin() || isTeacherOf(resource.data.subjectId);
+        || isAdmin() || teachesKey(resource.data.subjectKey));
+      allow create: if signedIn() && request.resource.data.studentId == request.auth.uid
+        && request.resource.data.subjectKey == request.resource.data.subjectId.split('-')[1];
+      allow update: if isAdmin() || teachesKey(resource.data.subjectKey);
     }
 
     match /{document=**} {
