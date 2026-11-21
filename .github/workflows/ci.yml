@@ -141,6 +141,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      HAS_PUBLIC_TOKEN: ${{ secrets.RELEASES_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -187,3 +189,26 @@ jobs:
             إذا طلب الموبايل السماح بالتثبيت من مصادر غير معروفة، وافق.
 
             الفرع: `${{ github.ref_name }}` · الكود: ${{ github.sha }}
+      # Public copy for students: only the built files, no branch or commit info.
+      # Needs RELEASES_TOKEN (fine-grained, only nourlearn-releases, Contents: write).
+      - name: No public token yet
+        if: env.HAS_PUBLIC_TOKEN != 'true'
+        run: echo "::warning::RELEASES_TOKEN is not set; the release was not copied to nourlearn-releases."
+      - name: Publish to nourlearn/nourlearn-releases (public downloads)
+        if: env.HAS_PUBLIC_TOKEN == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: nourlearn/nourlearn-releases
+          token: ${{ secrets.RELEASES_TOKEN }}
+          tag_name: ${{ steps.prep.outputs.tag }}
+          name: ${{ steps.prep.outputs.name }}
+          prerelease: ${{ steps.prep.outputs.pre }}
+          files: out/*
+          body: |
+            ## التنزيل
+            - **الويب (للكمبيوتر):** https://nour-platform-e7522.web.app
+            - **أندرويد:** `nourlearn-….apk` (الدخول بحساب Google).
+            - **أندرويد التجريبي:** `nourlearn-demo-….apk` (بيانات تجريبية فقط).
+            - **ويندوز (تجريبي):** `nourlearn-windows-….zip`، فك الضغط وشغّل `nourlearn.exe`.
+
+            إذا طلب الموبايل السماح بالتثبيت من مصادر غير معروفة، وافق.
