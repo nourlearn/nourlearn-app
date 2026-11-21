@@ -1,0 +1,61 @@
+# Copies one existing release from this (private) repo to the public
+# downloads repo nourlearn/nourlearn-releases. Only the built files
+# (.apk / .zip) are copied: no source code, no commit hashes.
+# Run it from: Actions > mirror-release > Run workflow > tag (e.g. v0.14.0-dev.49)
+# Needs the secret RELEASES_TOKEN (fine-grained token limited to
+# nourlearn-releases, Contents: Read and write).
+name: mirror-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to copy (e.g. v0.14.0-dev.49)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    name: Copy release to nourlearn-releases
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+      PUBLIC_REPO: nourlearn/nourlearn-releases
+      HAS_TOKEN: ${{ secrets.RELEASES_TOKEN != '' }}
+    steps:
+      - name: Token present?
+        run: |
+          if [ "$HAS_TOKEN" != "true" ]; then echo "::error::RELEASES_TOKEN is missing"; exit 1; fi
+      - name: Download the release files (private repo)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir out
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir out --pattern '*.apk' --pattern '*.zip'
+          ls -la out
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json name,isPrerelease > info.json
+      - name: Publish to the public repo
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          set -euo pipefail
+          NAME=$(jq -r .name info.json)
+          PRE=$(jq -r 'if .isPrerelease then "--prerelease" else "" end' info.json)
+          cat > notes.md <<'EOF'
+          ## التنزيل
+          - **الويب (للكمبيوتر):** https://nour-platform-e7522.web.app
+          - **أندرويد:** `nourlearn-….apk` (الدخول بحساب Google).
+          - **أندرويد التجريبي:** `nourlearn-demo-….apk` (بيانات تجريبية فقط).
+          - **ويندوز (تجريبي):** `nourlearn-windows-….zip`، فك الضغط وشغّل `nourlearn.exe`.
+
+          إذا طلب الموبايل السماح بالتثبيت من مصادر غير معروفة، وافق.
+          EOF
+          if gh release view "$TAG" --repo "$PUBLIC_REPO" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/* --repo "$PUBLIC_REPO" --clobber
+          else
+            gh release create "$TAG" out/* --repo "$PUBLIC_REPO" --title "$NAME" --notes-file notes.md $PRE
+          fi
+          echo "https://github.com/$PUBLIC_REPO/releases/tag/$TAG"
