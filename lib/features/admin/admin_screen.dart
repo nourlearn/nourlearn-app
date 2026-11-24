@@ -400,6 +400,133 @@ class _CodesTabState extends ConsumerState<_CodesTab> {
                 ],
               ),
             ),
+        const SizedBox(height: 10),
+        const _PromosSection(),
+      ],
+    );
+  }
+}
+
+/// Discount codes: a name, a percent, and optionally a last day.
+class _PromosSection extends ConsumerStatefulWidget {
+  const _PromosSection();
+
+  @override
+  ConsumerState<_PromosSection> createState() => _PromosSectionState();
+}
+
+class _PromosSectionState extends ConsumerState<_PromosSection> {
+  static const _percents = [5, 10, 15, 20, 25, 30];
+  static const _lengths = [(7, 'أسبوع'), (30, 'شهر'), (0, 'بلا نهاية')];
+  final _code = TextEditingController();
+  int _percentIndex = 1;
+  int _lengthIndex = 1;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(PromoCode promo, String action) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(billingRepositoryProvider).savePromo(promo);
+      ref.invalidate(promosProvider);
+      ref.read(auditProvider.notifier).add(action, '${promo.code} · ${promo.percent}%');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _create() async {
+    final code = _code.text.trim().toUpperCase().replaceAll(' ', '');
+    if (!RegExp(r'^[A-Z0-9-]{3,20}$').hasMatch(code)) {
+      setState(() => _error = 'الكود من ٣ لـ ٢٠ خانة: أحرف إنكليزية وأرقام بس');
+      return;
+    }
+    setState(() => _error = null);
+    final days = _lengths[_lengthIndex].$1;
+    await _save(
+      PromoCode(
+        code: code,
+        percent: _percents[_percentIndex],
+        until: days == 0 ? null : DateTime.now().add(Duration(days: days)),
+      ),
+      'عمل كود خصم',
+    );
+    _code.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NoorPalette.of(context);
+    final now = DateTime.now();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionLabel('أكواد الخصم'),
+        Text('الطالب بيكتبه وقت الدفع وبينزل السعر. أعلى خصم ٥٠٪.', style: TextStyle(fontSize: 14, color: palette.muted)),
+        const SizedBox(height: 10),
+        NoorTextField(
+          label: 'الكود',
+          controller: _code,
+          hint: 'مثلاً: NOOR10',
+          textDirection: TextDirection.ltr,
+          textAlign: TextAlign.right,
+          errorText: _error,
+        ),
+        const SizedBox(height: 10),
+        NoorSegmented(
+          items: [for (final p in _percents) SegmentItem('$p٪')],
+          index: _percentIndex,
+          onChanged: (i) => setState(() => _percentIndex = i),
+        ),
+        const SizedBox(height: 10),
+        NoorSegmented(
+          items: [for (final l in _lengths) SegmentItem(l.$2)],
+          index: _lengthIndex,
+          onChanged: (i) => setState(() => _lengthIndex = i),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(onPressed: _busy ? null : _create, child: const Text('اعمل كود الخصم')),
+        const SizedBox(height: 12),
+        ref.watch(promosProvider).when(
+              loading: () => const AsyncStateView(),
+              error: (e, _) => AsyncStateView(error: e),
+              data: (promos) => Column(
+                children: [
+                  for (final p in promos)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(p.code, textDirection: TextDirection.ltr, textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            '${p.percent}٪${p.until == null ? '' : ' · لـ ${shortDate(p.until!)}'}',
+                            style: TextStyle(fontSize: 13, color: palette.muted),
+                          ),
+                          const SizedBox(width: 4),
+                          Switch(
+                            value: p.validAt(now),
+                            onChanged: _busy || (p.until != null && !now.isBefore(p.until!))
+                                ? null
+                                : (v) => _save(
+                                      PromoCode(code: p.code, percent: p.percent, active: v, until: p.until),
+                                      v ? 'شغّل كود خصم' : 'وقّف كود خصم',
+                                    ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
       ],
     );
   }

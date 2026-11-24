@@ -7,8 +7,10 @@ import '../../app/learning.dart';
 import '../../app/theme.dart';
 import '../../app/tutor_state.dart';
 import '../../domain/content.dart';
+import '../../domain/studio.dart';
 import '../../domain/tutor.dart';
 import '../../widgets/form_page.dart';
+import '../../widgets/math_keys.dart';
 import '../../widgets/noor_icon.dart';
 
 /// The smart tutor chat: pick a subject, ask, and forward to the teacher.
@@ -194,7 +196,14 @@ class _TutorViewState extends ConsumerState<TutorView> {
         Container(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
           decoration: BoxDecoration(color: scheme.surface, border: Border(top: BorderSide(color: palette.border))),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (subjectId != null && !locked && hasMathKeys(subjectKeyOf(subjectId))) ...[
+                MathKeysBar(controller: _input, subjectKey: subjectKeyOf(subjectId)),
+                const SizedBox(height: 8),
+              ],
+              Row(
             children: [
               IconButton(
                 tooltip: 'صوّر المسألة (قريباً)',
@@ -224,6 +233,8 @@ class _TutorViewState extends ConsumerState<TutorView> {
                 onPressed: subjectId == null || _waiting || locked ? null : () => _send(subjectId),
                 icon: const Icon(Icons.arrow_upward_rounded),
               ),
+            ],
+          ),
             ],
           ),
         ),

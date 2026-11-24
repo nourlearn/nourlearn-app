@@ -246,6 +246,27 @@ class FirestoreBillingRepository implements BillingRepository {
   }
 
   @override
+  Future<List<PromoCode>> promos() async {
+    final snap = await _db.collection('promos').get();
+    return [
+      for (final d in snap.docs)
+        PromoCode(
+          code: d.id,
+          percent: (d.data()['percent'] as num?)?.toInt() ?? 0,
+          active: d.data()['active'] != false,
+          until: d.data()['until'] is String ? DateTime.tryParse(d.data()['until'] as String) : null,
+        ),
+    ]..sort((a, b) => a.code.compareTo(b.code));
+  }
+
+  @override
+  Future<void> savePromo(PromoCode promo) => _db.collection('promos').doc(normalizeCode(promo.code)).set({
+        'percent': promo.percent,
+        'active': promo.active,
+        if (promo.until != null) 'until': promo.until!.toIso8601String(),
+      });
+
+  @override
   Future<List<Subscription>> allSubscriptions() async {
     final snap = await _subs.get();
     return [for (final d in snap.docs) subscriptionFromMap(d.id, d.data())]..sort((a, b) => b.startsAt.compareTo(a.startsAt));

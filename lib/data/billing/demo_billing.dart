@@ -86,7 +86,7 @@ class DemoBillingRepository implements BillingRepository {
   final List<PaymentRequest> _payments = [];
   final List<Subscription> _subs = [];
   final Map<String, ActivationCode> _codes = {};
-  static const _promos = {'NOOR10': 10};
+  final Map<String, PromoCode> _promos = {'NOOR10': const PromoCode(code: 'NOOR10', percent: 10)};
   final _random = math.Random();
   int _seq = 0;
 
@@ -115,8 +115,8 @@ class DemoBillingRepository implements BillingRepository {
   Future<int> promoPercent(String code) async {
     await _wait();
     final p = _promos[code.trim().toUpperCase()];
-    if (p == null) throw const BillingException('كود الخصم مو صحيح أو خلصت مدته');
-    return p;
+    if (p == null || !p.validAt(DateTime.now())) throw const BillingException('كود الخصم مو صحيح أو خلصت مدته');
+    return p.percent;
   }
 
   @override
@@ -285,6 +285,18 @@ class DemoBillingRepository implements BillingRepository {
   Future<void> updatePrices(PriceList prices) async {
     await _wait();
     _prices = prices.copyWith(updatedAt: DateTime.now());
+  }
+
+  @override
+  Future<List<PromoCode>> promos() async {
+    await _wait();
+    return _promos.values.toList();
+  }
+
+  @override
+  Future<void> savePromo(PromoCode promo) async {
+    await _wait();
+    _promos[promo.code] = promo;
   }
 
   @override

@@ -10,6 +10,7 @@ import '../../domain/content.dart';
 import '../../domain/student_profile.dart';
 import '../../domain/studio.dart';
 import '../../widgets/form_page.dart';
+import '../../widgets/math_keys.dart';
 import '../../widgets/noor_fields.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/segmented.dart';
@@ -265,6 +266,28 @@ class _QuestionFormState extends ConsumerState<_QuestionForm> {
   String? _error;
   bool _sending = false;
 
+  /// The field the symbols keyboard writes into: the last one touched.
+  late TextEditingController _active = _text;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [_text, ..._options, _explanation]) {
+      c.addListener(() {
+        if (_active != c && c.selection.isValid && mounted) setState(() => _active = c);
+      });
+    }
+  }
+
+  Widget _keys() {
+    final key = subjectKeyOf(widget.subject.id);
+    if (!hasMathKeys(key)) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: MathKeysBar(controller: _active, subjectKey: key),
+    );
+  }
+
   @override
   void dispose() {
     _text.dispose();
@@ -328,6 +351,7 @@ class _QuestionFormState extends ConsumerState<_QuestionForm> {
         ),
         const SizedBox(height: 12),
         NoorTextField(label: 'نص السؤال', controller: _text, hint: 'اكتب السؤال', maxLines: 4),
+        _keys(),
         const SizedBox(height: 6),
         Text('اكتب الخيارات وكبوس على دائرة الجواب الصح.', style: TextStyle(fontSize: 13.5, color: palette.muted)),
         for (var i = 0; i < 4; i++) ...[
@@ -359,6 +383,7 @@ class _QuestionFormState extends ConsumerState<_QuestionForm> {
           hint: 'اختياري بس بيفرق كتير',
           maxLines: 4,
         ),
+        _keys(),
         _formError(context, _error),
       ],
       actions: [LoadingButton(label: LessonFormScreen.submitLabel, loading: _sending, onPressed: _submit)],
