@@ -4,6 +4,7 @@ import '../domain/billing.dart';
 import '../domain/notice.dart';
 import '../domain/studio.dart';
 import 'billing_state.dart';
+import 'exams_state.dart';
 import 'session.dart';
 import 'studio_state.dart';
 
@@ -58,11 +59,22 @@ final noticesProvider = FutureProvider<List<AppNotice>>((ref) async {
 class NoticesSeen extends Notifier<DateTime?> {
   @override
   DateTime? build() {
-    ref.watch(sessionProvider.select((s) => s.user?.id));
+    final uid = ref.watch(sessionProvider.select((s) => s.user?.id));
+    final records = ref.watch(studentRecordsProvider);
+    if (uid != null && records != null) {
+      records.noticesSeenAt(uid).then((at) {
+        if (ref.mounted && at != null && (state == null || at.isAfter(state!))) state = at;
+      }, onError: (Object _) {});
+    }
     return null;
   }
 
-  void markAll() => state = DateTime.now();
+  void markAll() {
+    final now = DateTime.now();
+    state = now;
+    final uid = ref.read(sessionProvider).user?.id;
+    if (uid != null) ref.read(studentRecordsProvider)?.markNoticesSeen(uid, now).catchError((Object _) {});
+  }
 }
 
 final noticesSeenProvider = NotifierProvider<NoticesSeen, DateTime?>(NoticesSeen.new);

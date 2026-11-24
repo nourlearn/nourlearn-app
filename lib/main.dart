@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
+import 'app/assessment_state.dart';
 import 'app/backend.dart';
 import 'app/billing_state.dart';
 import 'app/learning.dart';
@@ -15,6 +16,7 @@ import 'app/studio_state.dart';
 import 'app/support_state.dart';
 import 'app/team_state.dart';
 import 'data/firebase/firebase_auth_repository.dart';
+import 'data/firebase/firestore_assessment.dart';
 import 'data/firebase/firestore_billing.dart';
 import 'data/firebase/firestore_content.dart';
 import 'data/firebase/firestore_roles.dart';
@@ -45,6 +47,8 @@ Future<void> main() async {
       supportRepositoryProvider.overrideWithValue(FirestoreSupportRepository()),
       brainRepositoryProvider.overrideWithValue(FirestoreBrainRepository()),
       auditRepositoryProvider.overrideWithValue(FirestoreAuditRepository()),
+      assessmentRepositoryProvider.overrideWithValue(FirestoreAssessmentRepository()),
+      studentRecordsProvider.overrideWithValue(FirestoreStudentRecords()),
     ],
   );
 
