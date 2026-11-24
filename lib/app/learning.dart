@@ -4,8 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/content/content_repository.dart';
 import '../data/content/demo_content.dart';
 import '../domain/content.dart';
+import 'exams_state.dart';
 
-/// Swap for the Firestore implementation once the Firebase projects exist.
+/// Demo in memory; real builds override it with FirestoreContentRepository (main.dart).
 final contentRepositoryProvider = Provider<ContentRepository>((ref) => DemoContentRepository());
 
 final tracksProvider = FutureProvider<List<Track>>((ref) => ref.watch(contentRepositoryProvider).tracks());
@@ -21,9 +22,17 @@ final subjectProvider = FutureProvider.family<Subject?, String>(
 /// The track the student is browsing (المكثّفات by default before the exams).
 class SelectedTrack extends Notifier<String> {
   @override
-  String build() => 'intensive';
+  String build() {
+    loadStudentApp(ref, (app) {
+      if (ref.mounted && app['track'] is String) state = app['track'] as String;
+    });
+    return 'intensive';
+  }
 
-  void select(String trackId) => state = trackId;
+  void select(String trackId) {
+    state = trackId;
+    saveStudentApp(ref, 'track', trackId);
+  }
 }
 
 final selectedTrackProvider = NotifierProvider<SelectedTrack, String>(SelectedTrack.new);
@@ -71,13 +80,38 @@ class LearningProgress {
       );
 }
 
-/// Kept in memory for now; saved per student in Firestore later.
+/// Saved per student (users/{uid}.app.learning) in real builds.
 class ProgressController extends Notifier<LearningProgress> {
   @override
-  LearningProgress build() => const LearningProgress();
+  LearningProgress build() {
+    loadStudentApp(ref, (app) {
+      final d = app['learning'];
+      if (!ref.mounted || d is! Map) return;
+      state = LearningProgress(
+        completed: {...state.completed, for (final e in (d['completed'] as List?) ?? const []) '$e'},
+        lastSubjectId: state.lastSubjectId ?? d['lastSubjectId'] as String?,
+        lastLessonId: state.lastLessonId ?? d['lastLessonId'] as String?,
+        notes: {
+          for (final e in Map<String, dynamic>.from((d['notes'] as Map?) ?? const {}).entries) e.key: '${e.value}',
+          ...state.notes,
+        },
+      );
+    });
+    return const LearningProgress();
+  }
+
+  void _set(LearningProgress value) {
+    state = value;
+    saveStudentApp(ref, 'learning', {
+      'completed': value.completed.toList(),
+      if (value.lastSubjectId != null) 'lastSubjectId': value.lastSubjectId,
+      if (value.lastLessonId != null) 'lastLessonId': value.lastLessonId,
+      'notes': value.notes,
+    });
+  }
 
   void opened({required String subjectId, required String lessonId}) =>
-      state = state.copyWith(lastSubjectId: subjectId, lastLessonId: lessonId);
+      _set(state.copyWith(lastSubjectId: subjectId, lastLessonId: lessonId));
 
   void setDone(String lessonId, bool done) {
     final next = {...state.completed};
@@ -86,7 +120,7 @@ class ProgressController extends Notifier<LearningProgress> {
     } else {
       next.remove(lessonId);
     }
-    state = state.copyWith(completed: next);
+    _set(state.copyWith(completed: next));
   }
 
   void saveNote(String lessonId, String text) {
@@ -96,7 +130,7 @@ class ProgressController extends Notifier<LearningProgress> {
     } else {
       next[lessonId] = text;
     }
-    state = state.copyWith(notes: next);
+    _set(state.copyWith(notes: next));
   }
 }
 
@@ -105,12 +139,24 @@ final progressProvider = NotifierProvider<ProgressController, LearningProgress>(
 /// Lessons the student starred (lesson ids; the subject id is their prefix).
 class FavoritesController extends Notifier<List<String>> {
   @override
-  List<String> build() => const [];
+  List<String> build() {
+    loadStudentApp(ref, (app) {
+      if (!ref.mounted || app['favorites'] is! List) return;
+      final saved = [for (final e in app['favorites'] as List) '$e'];
+      state = [...state, ...saved.where((id) => !state.contains(id))];
+    });
+    return const [];
+  }
+
+  void _set(List<String> value) {
+    state = value;
+    saveStudentApp(ref, 'favorites', value);
+  }
 
   bool isFavorite(String lessonId) => state.contains(lessonId);
 
   void toggle(String lessonId) =>
-      state = state.contains(lessonId) ? [...state.where((id) => id != lessonId)] : [lessonId, ...state];
+      _set(state.contains(lessonId) ? [...state.where((id) => id != lessonId)] : [lessonId, ...state]);
 }
 
 final favoritesProvider = NotifierProvider<FavoritesController, List<String>>(FavoritesController.new);

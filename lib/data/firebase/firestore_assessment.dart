@@ -117,6 +117,21 @@ class FirestoreStudentRecords {
     return _attempts(uid).add(data);
   }
 
+  /// users/{uid}.app: progress, notes, favourites and settings, so they
+  /// follow the student to another device.
+  Future<Map<String, dynamic>> appState(String uid) async {
+    final d = (await _db.collection('users').doc(uid).get()).data();
+    return d?['app'] is Map ? Map<String, dynamic>.from(d!['app'] as Map) : const {};
+  }
+
+  /// Replaces one key of users/{uid}.app (whole value, so removals stick).
+  Future<void> saveApp(String uid, String key, Object value) => _db.collection('users').doc(uid).set(
+        {
+          'app': {key: value},
+        },
+        SetOptions(mergeFields: [FieldPath(['app', key])]),
+      );
+
   Future<DateTime?> noticesSeenAt(String uid) async {
     final d = (await _db.collection('users').doc(uid).get()).data();
     return d?['noticesSeenAt'] is String ? DateTime.tryParse(d!['noticesSeenAt'] as String) : null;
