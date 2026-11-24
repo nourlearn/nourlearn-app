@@ -32,8 +32,19 @@ class DemoSupportRepository implements SupportRepository {
   @override
   bool get isDemo => true;
 
+  Map<String, String> _contacts = const {'واتساب (تجريبي)': '+963 900 000 000', 'تلغرام (تجريبي)': '@noor_platform'};
+
   @override
-  Map<String, String> get contacts => const {'واتساب (تجريبي)': '+963 900 000 000', 'تلغرام (تجريبي)': '@noor_platform'};
+  Future<Map<String, String>> contacts() async {
+    await _wait();
+    return _contacts;
+  }
+
+  @override
+  Future<void> updateContacts(Map<String, String> contacts) async {
+    await _wait();
+    _contacts = Map.unmodifiable(contacts);
+  }
 
   @override
   Future<List<SupportTicket>> tickets({String? userId}) async {

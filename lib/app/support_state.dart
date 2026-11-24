@@ -17,6 +17,9 @@ final allTicketsProvider = FutureProvider<List<SupportTicket>>((ref) => ref.watc
 
 final faqsProvider = FutureProvider<List<FaqEntry>>((ref) => ref.watch(supportRepositoryProvider).faqs());
 
+final supportContactsProvider =
+    FutureProvider<Map<String, String>>((ref) => ref.watch(supportRepositoryProvider).contacts());
+
 /// Videos saved for offline viewing: lesson id → size in MB. With the real
 /// player they are encrypted inside the app and lock when the plan ends.
 class DownloadsController extends Notifier<Map<String, int>> {

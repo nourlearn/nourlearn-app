@@ -74,6 +74,7 @@ class PriceList {
     required this.foundationBundleUsd,
     required this.sypPerUsd,
     this.updatedAt,
+    this.accounts = const {},
   });
 
   /// Monthly, per tier.
@@ -82,6 +83,9 @@ class PriceList {
   final Map<PlanTier, double> foundationBundleUsd;
   final double sypPerUsd;
   final DateTime? updatedAt;
+
+  /// The platform's receiving wallet for each method, set by the admin.
+  final Map<PaymentMethod, String> accounts;
 
   double monthlyUsd(PlanChoice c) {
     if (c.scope == PlanScope.subject) return subjectUsd[c.tier]!;
@@ -106,6 +110,7 @@ class PriceList {
     Map<PlanTier, double>? foundationBundleUsd,
     double? sypPerUsd,
     DateTime? updatedAt,
+    Map<PaymentMethod, String>? accounts,
   }) =>
       PriceList(
         subjectUsd: subjectUsd ?? this.subjectUsd,
@@ -113,6 +118,7 @@ class PriceList {
         foundationBundleUsd: foundationBundleUsd ?? this.foundationBundleUsd,
         sypPerUsd: sypPerUsd ?? this.sypPerUsd,
         updatedAt: updatedAt ?? this.updatedAt,
+        accounts: accounts ?? this.accounts,
       );
 }
 
