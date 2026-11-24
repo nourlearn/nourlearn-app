@@ -64,7 +64,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = NoorPalette.of(context);
-    final repo = ref.watch(supportRepositoryProvider);
+    final contacts = ref.watch(supportContactsProvider).value ?? const <String, String>{};
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -79,11 +79,12 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
               onTap: () => context.push('/faq'),
             ),
             const SizedBox(height: 10),
-            Panel(
-              child: Column(
-                children: [for (final e in repo.contacts.entries) CopyRow(label: e.key, value: e.value)],
+            if (contacts.isNotEmpty)
+              Panel(
+                child: Column(
+                  children: [for (final e in contacts.entries) CopyRow(label: e.key, value: e.value)],
+                ),
               ),
-            ),
             const SectionLabel('طلب جديد'),
             Wrap(
               spacing: 8,

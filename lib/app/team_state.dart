@@ -1,8 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/firebase/firestore_staff.dart';
 import '../data/firebase/firestore_studio.dart';
+import '../domain/studio.dart';
 import '../domain/team.dart';
 import 'session.dart';
+import 'studio_state.dart';
+
+/// Real builds: brain/{subjectKey} and audit/{id} in Firestore. Null in demo
+/// builds and tests, which keep the in-memory samples below.
+final brainRepositoryProvider = Provider<FirestoreBrainRepository?>((ref) => null);
+final auditRepositoryProvider = Provider<FirestoreAuditRepository?>((ref) => null);
 
 /// Demo-only stores for the teacher's tutor material, the staff list and the
 /// operations log. With Firebase they become collections guarded by roles.
@@ -11,6 +19,8 @@ class BrainController extends Notifier<List<BrainFile>> {
 
   @override
   List<BrainFile> build() {
+    // Real files need Storage (paid plan) and the server that reads them.
+    if (ref.watch(brainRepositoryProvider) != null) return const [];
     final now = DateTime.now();
     return [
       BrainFile(id: 'b1', subjectKey: 'math', name: 'شرح النهايات.pdf', kind: BrainFileKind.pdf, addedAt: now.subtract(const Duration(days: 3)), status: BrainFileStatus.ready),
@@ -44,21 +54,38 @@ final brainFilesProvider = NotifierProvider<BrainController, List<BrainFile>>(Br
 
 class StyleController extends Notifier<Map<String, TutorStyle>> {
   @override
-  Map<String, TutorStyle> build() => const {
+  Map<String, TutorStyle> build() {
+    final repo = ref.watch(brainRepositoryProvider);
+    if (repo == null) return _demo;
+    final role = ref.watch(roleProvider);
+    final key = ref.watch(teacherKeyProvider);
+    final keys = role == UserRole.admin ? subjectKeys.keys : (key == null ? const <String>[] : [key]);
+    repo.styles(keys).then((m) {
+      if (ref.mounted) state = m;
+    }, onError: (Object _) {});
+    return const {};
+  }
+
+  static const _demo = {
         'math': TutorStyle(
           instructions: 'بحب ابلّش بالقاعدة وبعدين مثال. بقول للطالب «يا بطل». ما بعطي الجواب النهائي قبل ما يجرّب.',
           examples: [('كيف بحسب نهاية 0/0؟', 'يا بطل، أول شي منحلّل البسط والمقام، منختصر، وبعدين منعوّض.')],
         ),
       };
 
-  void save(String subjectKey, TutorStyle style) => state = {...state, subjectKey: style};
+  Future<void> save(String subjectKey, TutorStyle style) async {
+    state = {...state, subjectKey: style};
+    await ref.read(brainRepositoryProvider)?.save(subjectKey, style);
+  }
 }
 
 final tutorStyleProvider = NotifierProvider<StyleController, Map<String, TutorStyle>>(StyleController.new);
 
 class GeneratedController extends Notifier<List<GeneratedExercise>> {
   @override
-  List<GeneratedExercise> build() => const [
+  List<GeneratedExercise> build() => ref.watch(brainRepositoryProvider) != null ? const [] : _demo;
+
+  static const _demo = [
         GeneratedExercise(
           id: 'g1',
           subjectId: 'intensive-math',
@@ -115,14 +142,29 @@ final staffProvider = NotifierProvider<StaffController, List<StaffMember>>(Staff
 
 class AuditController extends Notifier<List<AuditEntry>> {
   @override
-  List<AuditEntry> build() => [
+  List<AuditEntry> build() {
+    final repo = ref.watch(auditRepositoryProvider);
+    if (repo == null) {
+      return [
         AuditEntry(at: DateTime.now().subtract(const Duration(days: 1)), actor: 'نور', action: 'نشر إعلان', detail: 'أهلاً بمنصة نور'),
       ];
+    }
+    // Only the administration may read the log.
+    if (ref.watch(roleProvider) == UserRole.admin) {
+      repo.recent().then((list) {
+        if (ref.mounted) state = list;
+      }, onError: (Object _) {});
+    }
+    return const [];
+  }
 
   void add(String action, String detail) {
     final s = ref.read(sessionProvider);
     final actor = s.profile?.fullName ?? s.user?.displayName ?? 'الإدارة';
-    state = [AuditEntry(at: DateTime.now(), actor: actor, action: action, detail: detail), ...state];
+    final entry = AuditEntry(at: DateTime.now(), actor: actor, action: action, detail: detail);
+    state = [entry, ...state];
+    final uid = s.user?.id;
+    if (uid != null) ref.read(auditRepositoryProvider)?.add(entry, uid).catchError((Object _) {});
   }
 }
 

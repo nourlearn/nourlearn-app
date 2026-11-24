@@ -453,6 +453,9 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
     for (final (key, _) in _fields) {
       _c[key] = TextEditingController(text: v(key));
     }
+    for (final m in PaymentMethod.values) {
+      _c['account-${m.name}'] = TextEditingController(text: p.accounts[m] ?? '');
+    }
     _loaded = true;
   }
 
@@ -478,6 +481,10 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
             foundationBundleUsd: {
               PlanTier.standard: values['foundation-standard']!,
               PlanTier.premium: values['foundation-premium']!,
+            },
+            accounts: {
+              for (final m in PaymentMethod.values)
+                if (_c['account-${m.name}']!.text.trim().isNotEmpty) m: _c['account-${m.name}']!.text.trim(),
             },
           ),
         );
@@ -514,12 +521,26 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
                     textAlign: TextAlign.right,
                   ),
                 ],
+                const SizedBox(height: 18),
+                Text(
+                  'حسابات الاستلام: بتنعرض للطالب لينسخها ويحوّل عليها.',
+                  style: TextStyle(fontSize: 14, height: 1.6, color: palette.muted),
+                ),
+                for (final m in PaymentMethod.values) ...[
+                  const SizedBox(height: 10),
+                  NoorTextField(
+                    label: 'حساب المنصة على ${m.label}',
+                    controller: _c['account-${m.name}'],
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.right,
+                  ),
+                ],
                 if (_error != null) ...[
                   const SizedBox(height: 10),
                   Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ],
                 const SizedBox(height: 14),
-                FilledButton(onPressed: _saving ? null : () => _save(prices), child: const Text('احفظ الأسعار')),
+                FilledButton(onPressed: _saving ? null : () => _save(prices), child: const Text('احفظ الأسعار والحسابات')),
               ],
             );
           },
@@ -655,6 +676,17 @@ class _SupportTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _ContactsEditor(),
+        const SizedBox(height: 14),
+        _tickets(context, ref),
+      ],
+    );
+  }
+
+  Widget _tickets(BuildContext context, WidgetRef ref) {
     return ref.watch(allTicketsProvider).when(
           loading: () => const AsyncStateView(),
           error: (e, _) => AsyncStateView(error: e),
@@ -692,6 +724,70 @@ class _SupportTab extends ConsumerWidget {
                   ],
                 ),
         );
+  }
+}
+
+/// The WhatsApp and Telegram contacts shown on the students' support page.
+class _ContactsEditor extends ConsumerStatefulWidget {
+  const _ContactsEditor();
+
+  @override
+  ConsumerState<_ContactsEditor> createState() => _ContactsEditorState();
+}
+
+class _ContactsEditorState extends ConsumerState<_ContactsEditor> {
+  static const _labels = ['واتساب', 'تلغرام'];
+  final _c = {for (final l in _labels) l: TextEditingController()};
+  bool _loaded = false;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    for (final c in _c.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    final contacts = {
+      for (final e in _c.entries)
+        if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim(),
+    };
+    await ref.read(supportRepositoryProvider).updateContacts(contacts);
+    ref.invalidate(supportContactsProvider);
+    ref.read(auditProvider.notifier).add('عدّل أرقام التواصل', contacts.values.join(' · '));
+    if (!mounted) return;
+    setState(() => _saving = false);
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انحفظت أرقام التواصل')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NoorPalette.of(context);
+    final current = ref.watch(supportContactsProvider).value;
+    if (!_loaded && current != null) {
+      for (final l in _labels) {
+        final match = current.entries.where((e) => e.key.startsWith(l));
+        _c[l]!.text = match.isEmpty ? '' : match.first.value;
+      }
+      _loaded = true;
+    }
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('أرقام التواصل اللي بتظهر للطلاب بصفحة الدعم.', style: TextStyle(fontSize: 14, color: palette.muted)),
+          for (final l in _labels) ...[
+            const SizedBox(height: 10),
+            NoorTextField(label: l, controller: _c[l], textDirection: TextDirection.ltr, textAlign: TextAlign.right),
+          ],
+          const SizedBox(height: 12),
+          OutlinedButton(onPressed: _saving ? null : _save, child: const Text('احفظ أرقام التواصل')),
+        ],
+      ),
+    );
   }
 }
 

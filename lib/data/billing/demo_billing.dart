@@ -98,7 +98,9 @@ class DemoBillingRepository implements BillingRepository {
   bool get isDemo => true;
 
   @override
-  String receivingAccount(PaymentMethod method) => switch (method) {
+  String receivingAccount(PaymentMethod method) =>
+      _prices.accounts[method] ??
+      switch (method) {
         PaymentMethod.shamCash => 'NOOR-SC-0000 (تجريبي)',
         PaymentMethod.syriatelCash => '0900 000 000 (تجريبي)',
       };

@@ -6,7 +6,7 @@ import '../domain/billing.dart';
 import 'flavor.dart';
 import 'session.dart';
 
-/// Swap for the Firebase implementation (Firestore + Cloud Functions).
+/// Demo in memory; real builds override it with FirestoreBillingRepository (main.dart).
 final billingRepositoryProvider = Provider<BillingRepository>((ref) => DemoBillingRepository());
 
 final pricesProvider = FutureProvider<PriceList>((ref) => ref.watch(billingRepositoryProvider).prices());

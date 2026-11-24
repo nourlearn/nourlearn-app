@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/backend.dart';
 import '../../app/session.dart';
 import '../../app/studio_state.dart';
 import '../../app/team_state.dart';
@@ -44,8 +45,10 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
   Widget build(BuildContext context) {
     final subjectId = ref.watch(studioSubjectProvider);
     final key = subjectKeyOf(subjectId);
-    if (!_styleLoaded) {
-      final style = ref.read(tutorStyleProvider)[key] ?? const TutorStyle();
+    // Real builds load the saved style a moment later; fill it once it arrives.
+    final saved = ref.watch(tutorStyleProvider)[key];
+    if (!_styleLoaded && (saved != null || ref.read(isDemoProvider))) {
+      final style = saved ?? const TutorStyle();
       _instructions.text = style.instructions;
       _examples = style.examples;
       _styleLoaded = true;
@@ -80,6 +83,15 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
 
   Widget _files(String key) {
     final palette = NoorPalette.of(context);
+    if (!ref.watch(isDemoProvider)) {
+      return Panel(
+        child: Text(
+          'رفع الملفات بيشتغل لما ننقل المنصة للخطة المدفوعة (التخزين والسيرفر اللي بيقرا الملفات).\n'
+          'لهلق جهّز ملفاتك (شروحات، نماذج وزارية، صور دفاترك) بمجلد عندك، وعبّي «أسلوبي»: هاد بينحفظ من هلق.',
+          style: TextStyle(fontSize: 14.5, height: 1.7, color: palette.muted),
+        ),
+      );
+    }
     final files = ref.watch(brainFilesProvider).where((f) => f.subjectKey == key).toList();
     final processing = files.any((f) => f.status == BrainFileStatus.processing);
     return Column(
@@ -206,9 +218,15 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
         ),
         const SizedBox(height: 14),
         FilledButton(
-          onPressed: () {
-            ref.read(tutorStyleProvider.notifier).save(key, TutorStyle(instructions: _instructions.text.trim(), examples: _examples));
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انحفظ أسلوبك')));
+          onPressed: () async {
+            _styleLoaded = true;
+            final messenger = ScaffoldMessenger.of(context);
+            try {
+              await ref.read(tutorStyleProvider.notifier).save(key, TutorStyle(instructions: _instructions.text.trim(), examples: _examples));
+              messenger.showSnackBar(const SnackBar(content: Text('انحفظ أسلوبك')));
+            } catch (_) {
+              messenger.showSnackBar(const SnackBar(content: Text('ما انحفظ، تأكّد من الإنترنت وجرّب كمان مرة')));
+            }
           },
           child: const Text('احفظ أسلوبي'),
         ),

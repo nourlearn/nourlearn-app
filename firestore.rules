@@ -74,6 +74,108 @@ service cloud.firestore {
       allow update: if isAdmin() || teachesKey(resource.data.subjectKey);
     }
 
+    // ───────────── Billing (no Cloud Functions on the free plan) ─────────────
+    // A student's payment request. The transfer number is claimed in the
+    // same batch as txns/{number}; that document can only be created, so a
+    // number already used makes the whole request fail.
+    match /payments/{id} {
+      allow read: if isAdmin() || isDirector()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['userId', 'studentName', 'choice', 'method',
+             'transactionNo', 'senderPhone', 'amountSyp', 'createdAt', 'promoCode', 'status'])
+        && request.resource.data.amountSyp is int && request.resource.data.amountSyp > 0
+        && request.resource.data.transactionNo is string
+        && getAfter(/databases/$(database)/documents/txns/$(request.resource.data.transactionNo)).data.paymentId == id;
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /txns/{no} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/payments/$(request.resource.data.paymentId)).data.transactionNo == no;
+      allow delete: if isAdmin();
+    }
+
+    // Subscriptions are written by the administration, except one case: a
+    // student redeeming an unused institute code into subscriptions/code-{code},
+    // with exactly the track, tier and length the code carries.
+    function redeemsCode(id, d) {
+      let c = get(/databases/$(database)/documents/codes/$(d.code)).data;
+      return id == 'code-' + d.code
+        && d.userId == request.auth.uid
+        && d.source == 'institute'
+        && d.frozen == false
+        && d.subjectIds.size() == 0
+        && c.get('usedBy', null) == null
+        && getAfter(/databases/$(database)/documents/codes/$(d.code)).data.usedBy == request.auth.uid
+        && d.trackId == c.trackId
+        && d.tier == c.tier
+        && d.startsAt <= request.time + duration.value(1, 'h')
+        && d.endsAt <= request.time + duration.value(c.months * 31, 'd');
+    }
+
+    match /subscriptions/{id} {
+      allow read: if isAdmin() || isDirector()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isAdmin() || (signedIn() && redeemsCode(id, request.resource.data));
+      allow update, delete: if isAdmin();
+    }
+
+    // Institute codes: a student may look one up by its value, and mark it
+    // used by themselves while creating its subscription.
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow list: if isAdmin() || isDirector();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (signedIn()
+        && resource.data.get('usedBy', null) == null
+        && request.resource.data.usedBy == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
+        && existsAfter(/databases/$(database)/documents/subscriptions/$('code-' + code)));
+    }
+
+    // Discount codes, added by the administration (from the console for now).
+    match /promos/{code} {
+      allow get: if signedIn();
+      allow list, write: if isAdmin();
+    }
+
+    // ───────────── Support ─────────────
+    match /tickets/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.closed == false
+        && request.resource.data.keys().hasOnly(['userId', 'studentName', 'kind', 'message', 'createdAt', 'closed'])
+        && request.resource.data.message is string && request.resource.data.message.size() <= 2000;
+      allow update, delete: if isAdmin();
+    }
+
+    // Common questions: the administration, or a teacher publishing an
+    // answer from a forwarded question.
+    match /faqs/{id} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || isTeacher();
+      allow update, delete: if isAdmin();
+    }
+
+    // ───────────── Tutor brain and audit log ─────────────
+    // The teacher's instructions and model answers for their subject's tutor.
+    match /brain/{key} {
+      allow read, write: if isAdmin() || teachesKey(key);
+    }
+
+    // Append-only: nobody edits or deletes an entry.
+    match /audit/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
