@@ -23,6 +23,22 @@ bool canOpenQuiz(Quiz quiz, {required bool subscribed}) => quiz.isFree || subscr
 /// Null in demo builds and tests (kept in memory).
 final studentRecordsProvider = Provider<FirestoreStudentRecords?>((ref) => null);
 
+/// Loads users/{uid}.app once for this user and hands it to [apply]
+/// (real builds only; demo builds and tests keep everything in memory).
+void loadStudentApp(Ref ref, void Function(Map<String, dynamic> app) apply) {
+  final uid = ref.watch(sessionProvider.select((s) => s.user?.id));
+  final records = ref.watch(studentRecordsProvider);
+  if (uid == null || records == null) return;
+  records.appState(uid).then(apply, onError: (Object _) {});
+}
+
+/// Saves one key of users/{uid}.app; failures are ignored (best effort).
+void saveStudentApp(Ref ref, String key, Object value) {
+  final uid = ref.read(sessionProvider).user?.id;
+  if (uid == null) return;
+  ref.read(studentRecordsProvider)?.saveApp(uid, key, value).catchError((Object _) {});
+}
+
 /// Finished attempts per quiz, kept per student in Firestore so a
 /// comprehensive exam can't be taken twice, even after reinstalling.
 class AttemptsController extends Notifier<Map<String, List<QuizAttempt>>> {

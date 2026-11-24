@@ -13,6 +13,7 @@ import '../../domain/content.dart';
 import '../../domain/studio.dart';
 import '../../domain/support.dart';
 import '../../widgets/action_card.dart';
+import '../../widgets/math_keys.dart';
 import '../../widgets/noor_fields.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/segmented.dart';
@@ -461,6 +462,10 @@ class _ForwardedTileState extends ConsumerState<ForwardedTile> {
           ]
           else ...[
             NoorTextField(label: 'جوابك', controller: _answer, maxLines: 4),
+            if (hasMathKeys(subjectKeyOf(widget.question.subjectId))) ...[
+              const SizedBox(height: 8),
+              MathKeysBar(controller: _answer, subjectKey: subjectKeyOf(widget.question.subjectId)),
+            ],
             const SizedBox(height: 8),
             Align(
               alignment: AlignmentDirectional.centerEnd,

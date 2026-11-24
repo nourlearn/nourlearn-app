@@ -47,8 +47,14 @@ class TutorController extends Notifier<TutorState> {
   Future<void> ask(String subjectId, String question, {String? lessonTitle}) async {
     final now = DateTime.now();
     final used = usedToday(now);
-    if (used >= ref.read(tutorDailyLimitProvider)) throw const TutorLimitReached();
-    _append(subjectId, TutorMessage(id: _id(), fromStudent: true, text: question.trim(), at: now), used: used + 1, day: now);
+    final counts = ref.read(tutorRepositoryProvider).canAnswer;
+    if (counts && used >= ref.read(tutorDailyLimitProvider)) throw const TutorLimitReached();
+    _append(
+      subjectId,
+      TutorMessage(id: _id(), fromStudent: true, text: question.trim(), at: now),
+      used: counts ? used + 1 : used,
+      day: now,
+    );
     final answer = await ref.read(tutorRepositoryProvider).ask(
           subjectId: subjectId,
           question: question,

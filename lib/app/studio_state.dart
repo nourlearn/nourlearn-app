@@ -111,6 +111,8 @@ final allPaymentsProvider = FutureProvider<List<PaymentRequest>>(
 
 final codesProvider = FutureProvider<List<ActivationCode>>((ref) => ref.watch(billingRepositoryProvider).codes());
 
+final promosProvider = FutureProvider<List<PromoCode>>((ref) => ref.watch(billingRepositoryProvider).promos());
+
 final allSubscriptionsProvider = FutureProvider<List<Subscription>>(
   (ref) => ref.watch(billingRepositoryProvider).allSubscriptions(),
 );

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/support/demo_support.dart';
 import '../data/support/support_repository.dart';
 import '../domain/support.dart';
+import 'exams_state.dart';
 import 'session.dart';
 
 final supportRepositoryProvider = Provider<SupportRepository>((ref) => DemoSupportRepository());
@@ -66,9 +67,32 @@ class NotificationPrefs {
 
 class NotificationPrefsController extends Notifier<NotificationPrefs> {
   @override
-  NotificationPrefs build() => const NotificationPrefs();
+  NotificationPrefs build() {
+    loadStudentApp(ref, (app) {
+      final d = app['notifications'];
+      if (!ref.mounted || d is! Map) return;
+      const base = NotificationPrefs();
+      state = NotificationPrefs(
+        newLessons: d['newLessons'] as bool? ?? base.newLessons,
+        studyReminder: d['studyReminder'] as bool? ?? base.studyReminder,
+        reminderHour: (d['reminderHour'] as num?)?.toInt() ?? base.reminderHour,
+        exams: d['exams'] as bool? ?? base.exams,
+        subscription: d['subscription'] as bool? ?? base.subscription,
+      );
+    });
+    return const NotificationPrefs();
+  }
 
-  void update(NotificationPrefs prefs) => state = prefs;
+  void update(NotificationPrefs prefs) {
+    state = prefs;
+    saveStudentApp(ref, 'notifications', {
+      'newLessons': prefs.newLessons,
+      'studyReminder': prefs.studyReminder,
+      'reminderHour': prefs.reminderHour,
+      'exams': prefs.exams,
+      'subscription': prefs.subscription,
+    });
+  }
 }
 
 final notificationPrefsProvider =

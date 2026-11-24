@@ -283,6 +283,20 @@ class ActivationCode {
       );
 }
 
+/// A discount code (NOOR10…) the administration hands out: percent off,
+/// until a date or until switched off.
+@immutable
+class PromoCode {
+  const PromoCode({required this.code, required this.percent, this.active = true, this.until});
+
+  final String code;
+  final int percent;
+  final bool active;
+  final DateTime? until;
+
+  bool validAt(DateTime now) => active && (until == null || now.isBefore(until!));
+}
+
 /// Everything about one student's billing.
 @immutable
 class BillingState {

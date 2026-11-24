@@ -52,6 +52,8 @@ abstract interface class BillingRepository {
     String? note,
   });
   Future<void> updatePrices(PriceList prices);
+  Future<List<PromoCode>> promos();
+  Future<void> savePromo(PromoCode promo);
   Future<List<Subscription>> allSubscriptions();
   Future<void> setFrozen(String subscriptionId, bool frozen);
 }

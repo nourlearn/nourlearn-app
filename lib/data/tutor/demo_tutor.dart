@@ -7,6 +7,9 @@ class DemoTutorRepository implements TutorRepository {
 
   final Duration delay;
 
+  @override
+  bool get canAnswer => true;
+
   static const _math = <(List<String>, String)>[
     (
       ['نهاي', 'نهايه', 'lim'],

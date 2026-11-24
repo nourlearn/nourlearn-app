@@ -15,7 +15,9 @@ import 'app/exams_state.dart';
 import 'app/studio_state.dart';
 import 'app/support_state.dart';
 import 'app/team_state.dart';
+import 'app/tutor_state.dart';
 import 'data/firebase/firebase_auth_repository.dart';
+import 'data/tutor/tutor_repository.dart';
 import 'data/firebase/firestore_assessment.dart';
 import 'data/firebase/firestore_billing.dart';
 import 'data/firebase/firestore_content.dart';
@@ -49,6 +51,7 @@ Future<void> main() async {
       auditRepositoryProvider.overrideWithValue(FirestoreAuditRepository()),
       assessmentRepositoryProvider.overrideWithValue(FirestoreAssessmentRepository()),
       studentRecordsProvider.overrideWithValue(FirestoreStudentRecords()),
+      tutorRepositoryProvider.overrideWithValue(const PendingTutorRepository()),
     ],
   );
 
