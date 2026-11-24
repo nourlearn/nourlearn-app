@@ -91,10 +91,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_host(const SettingsScreen(), DemoSupportRepository(delay: Duration.zero)));
     await tester.pumpAndSettle();
-    expect(find.text('الرمادي (الأساسي)'), findsOneWidget);
+    expect(find.text('الفاتح (الأساسي)'), findsOneWidget);
     expect(find.text('تذكير بالدراسة'), findsOneWidget);
     expect(find.text('هالجهاز'), findsOneWidget);
-    await tester.tap(find.text('الفاتح'));
+    await tester.tap(find.text('الليلي'));
     await tester.pumpAndSettle();
   });
 }
