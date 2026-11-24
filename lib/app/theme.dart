@@ -1,77 +1,105 @@
 import 'package:flutter/material.dart';
 
-/// Slate & amber identity (guide v1.2).
-///
-/// Slate is the default look; a light cool-grey variant exists for daytime.
-/// Amber is reserved for what matters: the main button, progress, the active
-/// tab and the brand mark. Text on amber is dark slate.
+/// Electric identity (guide v1.6): white and a deep night variant, electric
+/// blue as the main colour, violet beside it, and warm accents for what the
+/// student achieves (orange streaks, mint for right answers, sun yellow).
 abstract final class NoorColors {
-  // Slate (default).
-  static const slate = Color(0xFF263241);
-  static const slateSurface = Color(0xFF2F3C4D);
-  static const slateSurfaceHigh = Color(0xFF384659);
-  static const slateBorder = Color(0xFF455468);
-  static const slateNav = Color(0xFF212B38);
-  static const slateText = Color(0xFFF1F3F5);
-  static const slateMuted = Color(0xFFA7B2C0);
+  static const blue = Color(0xFF2F5BFF);
+  static const violet = Color(0xFF7B5CFF);
+  static const sun = Color(0xFFFFC93C);
+  static const orange = Color(0xFFFF8A3D);
+  static const mint = Color(0xFF16C79A);
+  static const red = Color(0xFFFF4D6D);
+  static const sky = Color(0xFF0EA5E9);
 
-  /// Amber for fills (buttons, progress, icon).
-  static const amber = Color(0xFFF2A93B);
+  /// The hero gradient (continue card, splash).
+  static const heroGradient = LinearGradient(
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+    colors: [Color(0xFF2F5BFF), Color(0xFF5B4DFF), Color(0xFF8A5CFF)],
+  );
 
-  /// Text on amber fills.
-  static const onAmber = Color(0xFF1E2733);
+  static const splashGradient = RadialGradient(
+    center: Alignment(0, -0.4),
+    radius: 1.2,
+    colors: [Color(0xFF3D63FF), Color(0xFF2340D9), Color(0xFF121B6B)],
+  );
 
-  /// Amber for text on slate.
-  static const amberOnSlate = Color(0xFFF5B95C);
+  // Light (default).
+  static const paper = Color(0xFFF6F7FF);
+  static const card = Color(0xFFFFFFFF);
+  static const cardHigh = Color(0xFFEEF1FF);
+  static const line = Color(0xFFE3E6F5);
+  static const ink = Color(0xFF0F1330);
+  static const inkMuted = Color(0xFF5E6488);
 
-  // Light variant (cool grey, not white).
-  static const mist = Color(0xFFE9EDF2);
-  static const mistSurface = Color(0xFFF7F9FB);
-  static const mistSurfaceHigh = Color(0xFFDDE3EA);
-  static const mistBorder = Color(0xFFD3DAE3);
-  static const ink = Color(0xFF1E2733);
-  static const inkMuted = Color(0xFF556273);
+  // Night.
+  static const night = Color(0xFF0E1230);
+  static const nightCard = Color(0xFF171C45);
+  static const nightHigh = Color(0xFF212859);
+  static const nightLine = Color(0xFF2C3470);
+  static const nightText = Color(0xFFF2F4FF);
+  static const nightMuted = Color(0xFFA9B0DA);
 
-  /// Amber for text on the light variant (passes contrast).
-  static const amberOnMist = Color(0xFF9A5B0A);
+  /// Blue that reads on the night background.
+  static const blueOnNight = Color(0xFF8FA6FF);
 }
 
 abstract final class NoorFonts {
   /// Every text in the app.
-  static const body = 'Tajawal';
+  static const body = 'ReadexPro';
 
-  /// The word «نور» in the brand mark only.
-  static const brand = 'ReemKufi';
+  /// The brand mark uses the same family, bold.
+  static const brand = 'ReadexPro';
 }
 
 /// Colors that ThemeData has no slot for.
 @immutable
 class NoorPalette extends ThemeExtension<NoorPalette> {
-  const NoorPalette({required this.accentText, required this.muted, required this.border});
+  const NoorPalette({
+    required this.accentText,
+    required this.muted,
+    required this.border,
+    this.success = NoorColors.mint,
+    this.warm = NoorColors.orange,
+    this.violet = NoorColors.violet,
+  });
 
+  /// Blue for links, labels and highlights in text.
   final Color accentText;
   final Color muted;
   final Color border;
 
+  /// Right answers, progress done.
+  final Color success;
+
+  /// Streaks, timers, the daily challenge.
+  final Color warm;
+  final Color violet;
+
   static const dark = NoorPalette(
-    accentText: NoorColors.amberOnSlate,
-    muted: NoorColors.slateMuted,
-    border: NoorColors.slateBorder,
+    accentText: NoorColors.blueOnNight,
+    muted: NoorColors.nightMuted,
+    border: NoorColors.nightLine,
   );
 
   static const light = NoorPalette(
-    accentText: NoorColors.amberOnMist,
+    accentText: NoorColors.blue,
     muted: NoorColors.inkMuted,
-    border: NoorColors.mistBorder,
+    border: NoorColors.line,
   );
 
   static NoorPalette of(BuildContext context) => Theme.of(context).extension<NoorPalette>()!;
 
   @override
-  NoorPalette copyWith({Color? accentText, Color? muted, Color? border}) => NoorPalette(
+  NoorPalette copyWith({Color? accentText, Color? muted, Color? border, Color? success, Color? warm, Color? violet}) =>
+      NoorPalette(
         accentText: accentText ?? this.accentText,
         muted: muted ?? this.muted,
         border: border ?? this.border,
+        success: success ?? this.success,
+        warm: warm ?? this.warm,
+        violet: violet ?? this.violet,
       );
 
   @override
@@ -81,6 +109,9 @@ class NoorPalette extends ThemeExtension<NoorPalette> {
       accentText: Color.lerp(accentText, other.accentText, t)!,
       muted: Color.lerp(muted, other.muted, t)!,
       border: Color.lerp(border, other.border, t)!,
+      success: Color.lerp(success, other.success, t)!,
+      warm: Color.lerp(warm, other.warm, t)!,
+      violet: Color.lerp(violet, other.violet, t)!,
     );
   }
 }
@@ -92,33 +123,41 @@ ThemeData buildNoorTheme(Brightness brightness) {
   final scheme = isDark
       ? const ColorScheme(
           brightness: Brightness.dark,
-          primary: NoorColors.amber,
-          onPrimary: NoorColors.onAmber,
-          secondary: NoorColors.amber,
-          onSecondary: NoorColors.onAmber,
-          error: Color(0xFFF08A7A),
-          onError: NoorColors.onAmber,
-          surface: NoorColors.slate,
-          onSurface: NoorColors.slateText,
-          surfaceContainer: NoorColors.slateSurface,
-          surfaceContainerHigh: NoorColors.slateSurfaceHigh,
-          outline: NoorColors.slateBorder,
-          outlineVariant: NoorColors.slateBorder,
+          primary: NoorColors.blue,
+          onPrimary: Colors.white,
+          secondary: NoorColors.violet,
+          onSecondary: Colors.white,
+          secondaryContainer: NoorColors.nightHigh,
+          onSecondaryContainer: NoorColors.blueOnNight,
+          tertiary: NoorColors.mint,
+          onTertiary: NoorColors.night,
+          error: Color(0xFFFF7A90),
+          onError: NoorColors.night,
+          surface: NoorColors.night,
+          onSurface: NoorColors.nightText,
+          surfaceContainer: NoorColors.nightCard,
+          surfaceContainerHigh: NoorColors.nightHigh,
+          outline: NoorColors.nightLine,
+          outlineVariant: NoorColors.nightLine,
         )
       : const ColorScheme(
           brightness: Brightness.light,
-          primary: NoorColors.amber,
-          onPrimary: NoorColors.onAmber,
-          secondary: NoorColors.amber,
-          onSecondary: NoorColors.onAmber,
-          error: Color(0xFFB3261E),
+          primary: NoorColors.blue,
+          onPrimary: Colors.white,
+          secondary: NoorColors.violet,
+          onSecondary: Colors.white,
+          secondaryContainer: Color(0xFFDCE4FF),
+          onSecondaryContainer: NoorColors.blue,
+          tertiary: NoorColors.mint,
+          onTertiary: NoorColors.ink,
+          error: Color(0xFFD11A3F),
           onError: Colors.white,
-          surface: NoorColors.mist,
+          surface: NoorColors.paper,
           onSurface: NoorColors.ink,
-          surfaceContainer: NoorColors.mistSurface,
-          surfaceContainerHigh: NoorColors.mistSurfaceHigh,
-          outline: NoorColors.mistBorder,
-          outlineVariant: NoorColors.mistBorder,
+          surfaceContainer: NoorColors.card,
+          surfaceContainerHigh: NoorColors.cardHigh,
+          outline: NoorColors.line,
+          outlineVariant: NoorColors.line,
         );
 
   final base = ThemeData(
@@ -127,13 +166,23 @@ ThemeData buildNoorTheme(Brightness brightness) {
     fontFamily: NoorFonts.body,
     scaffoldBackgroundColor: scheme.surface,
     extensions: [palette],
+    // Smooth slide-and-fade between pages on every platform.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
+      },
+    ),
   );
 
   TextStyle? bold(TextStyle? s) => s?.copyWith(fontWeight: FontWeight.w700, color: scheme.onSurface);
   final text = base.textTheme;
 
-  const buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12)));
-  const buttonText = TextStyle(fontFamily: NoorFonts.body, fontWeight: FontWeight.w700, fontSize: 17);
+  const buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16)));
+  const buttonText = TextStyle(fontFamily: NoorFonts.body, fontWeight: FontWeight.w600, fontSize: 17);
 
   return base.copyWith(
     textTheme: text.copyWith(
@@ -147,27 +196,37 @@ ThemeData buildNoorTheme(Brightness brightness) {
     dividerTheme: DividerThemeData(color: palette.border, thickness: 1, space: 1),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: NoorColors.amber,
-        foregroundColor: NoorColors.onAmber,
+        backgroundColor: NoorColors.blue,
+        foregroundColor: Colors.white,
         minimumSize: const Size.fromHeight(56),
         textStyle: buttonText,
         shape: buttonShape,
+        elevation: 0,
+      ).copyWith(
+        // A soft blue glow that grows on press.
+        shadowColor: const WidgetStatePropertyAll(Color(0x552F5BFF)),
+        elevation: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.pressed) ? 1 : 6),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: scheme.onSurface,
         minimumSize: const Size.fromHeight(56),
-        side: BorderSide(color: palette.border),
+        side: BorderSide(color: palette.border, width: 1.5),
         textStyle: buttonText,
         shape: buttonShape,
       ),
     ),
-    snackBarTheme: SnackBarThemeData(
+    chipTheme: ChipThemeData(
+      shape: const StadiumBorder(),
+      side: BorderSide(color: palette.border),
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: NoorColors.blue),
+    snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: isDark ? NoorColors.slateSurfaceHigh : NoorColors.ink,
-      contentTextStyle: const TextStyle(fontFamily: NoorFonts.body, color: NoorColors.slateText, fontSize: 15),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+      backgroundColor: NoorColors.ink,
+      contentTextStyle: TextStyle(fontFamily: NoorFonts.body, color: Colors.white, fontSize: 15),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
     ),
   );
 }

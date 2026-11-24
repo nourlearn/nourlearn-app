@@ -64,8 +64,8 @@ class SettingsScreen extends ConsumerWidget {
                 },
                 child: const Column(
                   children: [
-                    RadioListTile(value: ThemeMode.dark, title: Text('الرمادي (الأساسي)')),
-                    RadioListTile(value: ThemeMode.light, title: Text('الفاتح')),
+                    RadioListTile(value: ThemeMode.light, title: Text('الفاتح (الأساسي)')),
+                    RadioListTile(value: ThemeMode.dark, title: Text('الليلي')),
                     RadioListTile(value: ThemeMode.system, title: Text('متل الجهاز')),
                   ],
                 ),
