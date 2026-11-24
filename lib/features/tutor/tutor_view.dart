@@ -11,6 +11,7 @@ import '../../domain/studio.dart';
 import '../../domain/tutor.dart';
 import '../../widgets/form_page.dart';
 import '../../widgets/math_keys.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/noor_icon.dart';
 
 /// The smart tutor chat: pick a subject, ask, and forward to the teacher.
@@ -150,7 +151,7 @@ class _TutorViewState extends ConsumerState<TutorView> {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   itemCount: thread.length + (_waiting ? 1 : 0),
                   itemBuilder: (context, i) {
-                    if (i == thread.length) return const _Bubble(fromStudent: false, child: _Typing());
+                    if (i == thread.length) return const FadeSlideIn(child: _Bubble(fromStudent: false, child: TypingDots()));
                     final m = thread[i];
                     if (m.note) {
                       return Padding(
@@ -162,9 +163,15 @@ class _TutorViewState extends ConsumerState<TutorView> {
                     return Column(
                       crossAxisAlignment: m.fromStudent ? CrossAxisAlignment.start : CrossAxisAlignment.end,
                       children: [
-                        _Bubble(
-                          fromStudent: m.fromStudent,
-                          child: SelectableText(m.text, style: const TextStyle(fontSize: 15.5, height: 1.65)),
+                        FadeSlideIn(
+                          key: ValueKey('in-${m.id}'),
+                          child: _Bubble(
+                            fromStudent: m.fromStudent,
+                            child: !m.fromStudent && i == thread.length - 1 && DateTime.now().difference(m.at).inSeconds < 20
+                                // The newest answer writes itself out.
+                                ? StreamingText(m.text, key: ValueKey(m.id), style: _bubbleText(m.fromStudent))
+                                : SelectableText(m.text, style: _bubbleText(m.fromStudent)),
+                          ),
                         ),
                         if (canForward)
                           TextButton.icon(
@@ -308,9 +315,14 @@ class _Bubble extends StatelessWidget {
           margin: const EdgeInsets.symmetric(vertical: 4),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: fromStudent ? scheme.primary.withValues(alpha: 0.16) : scheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: fromStudent ? scheme.primary.withValues(alpha: 0.4) : palette.border),
+            color: fromStudent ? scheme.primary : scheme.surfaceContainer,
+            borderRadius: BorderRadiusDirectional.only(
+              topStart: const Radius.circular(20),
+              topEnd: const Radius.circular(20),
+              bottomStart: Radius.circular(fromStudent ? 6 : 20),
+              bottomEnd: Radius.circular(fromStudent ? 20 : 6),
+            ),
+            border: fromStudent ? null : Border.all(color: palette.border),
           ),
           child: child,
         ),
@@ -319,9 +331,5 @@ class _Bubble extends StatelessWidget {
   }
 }
 
-class _Typing extends StatelessWidget {
-  const _Typing();
-
-  @override
-  Widget build(BuildContext context) => Text('عم يكتب…', style: TextStyle(fontSize: 14, color: NoorPalette.of(context).muted));
-}
+TextStyle _bubbleText(bool fromStudent) =>
+    TextStyle(fontSize: 15.5, height: 1.65, color: fromStudent ? Colors.white : null);

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
+import 'motion.dart';
 
 /// Thin progress bar that fills from the start side (right in Arabic).
 class NoorProgressBar extends StatelessWidget {
@@ -23,10 +24,15 @@ class NoorProgressBar extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(child: ColoredBox(color: NoorPalette.of(context).border)),
-              FractionallySizedBox(
-                alignment: AlignmentDirectional.centerStart,
-                widthFactor: value.clamp(0.0, 1.0),
-                child: ColoredBox(color: scheme.primary),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: value.clamp(0.0, 1.0)),
+                duration: reduceMotion(context) ? Duration.zero : const Duration(milliseconds: 1100),
+                curve: Curves.easeOutCubic,
+                builder: (context, v, _) => FractionallySizedBox(
+                  alignment: AlignmentDirectional.centerStart,
+                  widthFactor: v,
+                  child: ColoredBox(color: scheme.primary),
+                ),
               ),
             ],
           ),
@@ -50,13 +56,18 @@ class ProgressRing extends StatelessWidget {
     return Semantics(
       label: 'التقدّم',
       value: '$percent٪',
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: CustomPaint(
-          painter: _RingPainter(value: value.clamp(0.0, 1.0), track: NoorPalette.of(context).border, fill: scheme.primary),
-          child: Center(
-            child: Text('$percent٪', style: TextStyle(fontSize: size * 0.22, fontWeight: FontWeight.w700)),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: value.clamp(0.0, 1.0)),
+        duration: reduceMotion(context) ? Duration.zero : const Duration(milliseconds: 1400),
+        curve: Curves.easeOutCubic,
+        builder: (context, v, _) => SizedBox(
+          width: size,
+          height: size,
+          child: CustomPaint(
+            painter: _RingPainter(value: v, track: NoorPalette.of(context).border, fill: scheme.primary),
+            child: Center(
+              child: Text('${(v * 100).round()}٪', style: TextStyle(fontSize: size * 0.22, fontWeight: FontWeight.w700)),
+            ),
           ),
         ),
       ),

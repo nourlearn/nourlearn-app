@@ -53,14 +53,14 @@ void main() {
     expect(Directionality.of(tester.element(find.text(WelcomeScreen.google))), TextDirection.rtl);
   });
 
-  testWidgets('Starts in slate; the theme button switches to light', (tester) async {
+  testWidgets('Starts light; the theme button switches to night', (tester) async {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.dark);
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.light);
     await tester.tap(find.byType(IconButton));
     await tester.pumpAndSettle();
-    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.light);
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.dark);
   });
 
   testWidgets('Phone step rejects a wrong number with a clear message', (tester) async {

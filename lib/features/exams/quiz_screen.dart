@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/exams_state.dart';
 import '../../app/theme.dart';
 import '../../domain/exams.dart';
+import '../../core/digits.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/progress.dart';
 import '../../widgets/segmented.dart';
@@ -92,6 +94,11 @@ class _QuizRunnerState extends ConsumerState<QuizRunner> {
     final attempt = grade(widget.quiz, _answers, seconds: widget.quiz.minutes * 60 - _left);
     ref.read(attemptsProvider.notifier).add(attempt);
     setState(() => _result = attempt);
+    // A good mark gets a celebration.
+    if (attempt.percent >= 70) {
+      showConfetti(context);
+      showFloatingText(context, '+${arabicDigits('${attempt.correctCount * 10}')}');
+    }
   }
 
   Future<void> _submit() async {
@@ -258,24 +265,28 @@ class _OptionTile extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      child: Material(
-        color: selected ? scheme.surfaceContainerHigh : scheme.surfaceContainer,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: selected ? scheme.primary : palette.border, width: selected ? 1.5 : 1),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
+      child: Pressable(
+        scale: 0.97,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          decoration: BoxDecoration(
+            color: selected ? scheme.surfaceContainerHigh : scheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: selected ? scheme.primary : palette.border, width: selected ? 2 : 1.2),
+            boxShadow: selected ? [BoxShadow(color: scheme.primary.withValues(alpha: 0.18), blurRadius: 14, offset: const Offset(0, 6))] : null,
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             child: Row(
               children: [
-                Container(
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(10),
                     color: selected ? scheme.primary : null,
                     border: selected ? null : Border.all(color: palette.border),
                   ),

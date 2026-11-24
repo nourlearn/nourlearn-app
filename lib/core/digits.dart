@@ -38,3 +38,7 @@ class DigitsOnlyFormatter extends TextInputFormatter {
     );
   }
 }
+
+/// 0-9 → ٠-٩ for numbers shown in Arabic text.
+String arabicDigits(String input) =>
+    input.replaceAllMapped(RegExp('[0-9]'), (m) => _arabicIndic[int.parse(m[0]!)]);

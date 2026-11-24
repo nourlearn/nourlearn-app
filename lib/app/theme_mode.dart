@@ -3,15 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'exams_state.dart';
 
-/// Slate (dark) is the default look; the student can switch to the light
-/// variant.
+/// White is the default look (guide v1.6); the student can switch to night.
 class ThemeModeController extends Notifier<ThemeMode> {
   @override
   ThemeMode build() {
     loadStudentApp(ref, (app) {
-      if (ref.mounted && app['theme'] == 'light') state = ThemeMode.light;
+      if (ref.mounted && app['theme'] == 'dark') state = ThemeMode.dark;
     });
-    return ThemeMode.dark;
+    return ThemeMode.light;
   }
 
   void set(ThemeMode mode) {
