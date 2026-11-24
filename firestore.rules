@@ -163,6 +163,31 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // ───────────── Comprehensive exams and attempts ─────────────
+    match /bigExams/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // A student's finished quizzes. Nobody edits or deletes them. A
+    // comprehensive exam is saved under its own id (so only once), and only
+    // while it is running (plus five minutes for slow connections).
+    function examRunning(examId) {
+      let e = get(/databases/$(database)/documents/bigExams/$(examId)).data;
+      return request.time >= e.startsAt
+        && request.time <= e.startsAt + duration.value(e.minutes + 5, 'm');
+    }
+
+    match /users/{uid}/attempts/{id} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || isDirector());
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'quizId', 'answers', 'correctCount', 'total', 'seconds', 'at'])
+        && (!id.matches('big-.*') || (id == request.resource.data.quizId && examRunning(id)))
+        && (!request.resource.data.quizId.matches('big-.*') || id == request.resource.data.quizId);
+      allow update, delete: if false;
+    }
+
     // ───────────── Tutor brain and audit log ─────────────
     // The teacher's instructions and model answers for their subject's tutor.
     match /brain/{key} {
