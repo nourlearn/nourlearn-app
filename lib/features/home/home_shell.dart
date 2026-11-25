@@ -72,7 +72,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         bottom: writing,
         child: AnimatedPadding(
           duration: const Duration(milliseconds: 220),
-          padding: EdgeInsets.only(bottom: writing ? 0 : 86),
+          // The floating bar is 80 px plus the phone's own bottom edge
+          // (gesture bar), so nothing sits under it.
+          padding: EdgeInsets.only(bottom: writing ? 0 : 84 + MediaQuery.viewPaddingOf(context).bottom),
           child: pages,
         ),
       ),
