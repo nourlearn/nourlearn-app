@@ -1,6 +1,7 @@
 # Adds an administrator (config/roles.admins) without the Firebase console.
 # Push a branch named setup/admin-* whose setup/admin-email.txt holds the
 # e-mail; delete the branch afterwards. The e-mail never reaches dev.
+# An empty setup/admin-only file makes that e-mail the only administrator.
 name: admin
 
 on:
@@ -29,4 +30,5 @@ jobs:
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           mkdir -p "$RUNNER_TEMP/admin" && cp tool/firebase/set_admin.mjs "$RUNNER_TEMP/admin/"
           cd "$RUNNER_TEMP/admin" && npm init -y > /dev/null && npm install --silent firebase-admin
-          node set_admin.mjs "$GITHUB_WORKSPACE/setup/admin-email.txt"
+          ONLY=""; [ -f "$GITHUB_WORKSPACE/setup/admin-only" ] && ONLY="--only"
+          node set_admin.mjs "$GITHUB_WORKSPACE/setup/admin-email.txt" $ONLY

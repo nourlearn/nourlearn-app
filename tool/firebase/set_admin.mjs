@@ -1,5 +1,6 @@
 // Adds one e-mail to config/roles.admins (creating the document the first
-// time), so its owner sees the administration panel. Never removes anyone.
+// time), so its owner sees the administration panel. With --only, that
+// e-mail becomes the one and only administrator (everyone else removed).
 // Run by .github/workflows/admin.yml with the Firebase service account.
 import { readFileSync } from 'node:fs';
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
@@ -17,7 +18,7 @@ await db.runTransaction(async (tx) => {
   const snap = await tx.get(ref);
   const data = snap.exists ? snap.data() : {};
   tx.set(ref, {
-    admins: FieldValue.arrayUnion(email),
+    admins: process.argv[3] === '--only' ? [email] : FieldValue.arrayUnion(email),
     ...(data.teachers ? {} : { teachers: {} }),
     ...(data.directors ? {} : { directors: [] }),
   }, { merge: true });
