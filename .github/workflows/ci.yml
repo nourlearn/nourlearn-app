@@ -77,6 +77,14 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      # flutter-action needs yq and fetches it from Chocolatey, which is
+      # often down; take it from GitHub instead so Windows builds don't fail.
+      - name: yq without Chocolatey
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\yq" | Out-Null
+          Invoke-WebRequest https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_windows_amd64.exe -OutFile "$env:RUNNER_TEMP\yq\yq.exe"
+          "$env:RUNNER_TEMP\yq" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - uses: subosito/flutter-action@v2
         with:
           flutter-version-file: pubspec.yaml
