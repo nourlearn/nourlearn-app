@@ -1,0 +1,32 @@
+# Adds an administrator (config/roles.admins) without the Firebase console.
+# Push a branch named setup/admin-* whose setup/admin-email.txt holds the
+# e-mail; delete the branch afterwards. The e-mail never reaches dev.
+name: admin
+
+on:
+  push:
+    branches: ['setup/admin-*']
+
+permissions:
+  contents: read
+
+jobs:
+  add-admin:
+    name: Add administrator
+    runs-on: ubuntu-latest
+    env:
+      HAS_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secret present?
+        run: |
+          if [ "$HAS_SA" != "true" ]; then echo "::error::FIREBASE_SERVICE_ACCOUNT is missing"; exit 1; fi
+      - name: Add the e-mail to config/roles
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          echo "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          mkdir -p "$RUNNER_TEMP/admin" && cp tool/firebase/set_admin.mjs "$RUNNER_TEMP/admin/"
+          cd "$RUNNER_TEMP/admin" && npm init -y > /dev/null && npm install --silent firebase-admin
+          node set_admin.mjs "$GITHUB_WORKSPACE/setup/admin-email.txt"

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -10,8 +13,11 @@ import '../../app/tutor_state.dart';
 import '../../domain/content.dart';
 import '../../domain/studio.dart';
 import '../../domain/tutor.dart';
+import '../home/home_tab.dart' show subjectColor;
+import '../../widgets/brand_mark.dart';
 import '../../widgets/form_page.dart';
 import '../../widgets/math_keys.dart';
+import '../../widgets/math_text.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/noor_icon.dart';
 
@@ -62,6 +68,10 @@ class _TutorViewState extends ConsumerState<TutorView> {
   void initState() {
     super.initState();
     _subjectId = widget.initialSubjectId;
+    // Redraw the composer's outline when it gains or loses focus.
+    _focus.addListener(() {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -114,29 +124,40 @@ class _TutorViewState extends ConsumerState<TutorView> {
     final subjects = ref.watch(subjectsProvider(trackId)).value ?? const <Subject>[];
     final subjectId = _subjectId ??
         (subjects.isEmpty ? null : subjects.firstWhere((s) => s.id.endsWith('-math'), orElse: () => subjects.first).id);
+    final subject = subjects.where((s) => s.id == subjectId).firstOrNull;
     final tutor = ref.watch(tutorProvider);
     final limit = ref.watch(tutorDailyLimitProvider);
     final left = (limit - ref.read(tutorProvider.notifier).usedToday(DateTime.now())).clamp(0, limit).toInt();
     final thread = subjectId == null ? const <TutorMessage>[] : tutor.thread(subjectId);
     final locked = examRunning(ref);
+    final canWrite = subjectId != null && !locked;
+    final mathSubject = subjectId != null && hasMathKeys(subjectKeyOf(subjectId));
 
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+        // ── Top bar: back, the subject picker in the middle, questions left.
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: palette.border.withValues(alpha: 0.6)))),
           child: Row(
             children: [
-              if (widget.showBack) ...[const NoorBackButton(), const SizedBox(width: 12)],
+              if (widget.showBack) const NoorBackButton() else const NoorLogo(size: 34),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('المدرس الذكي', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                    _SubjectPicker(
+                      subjects: subjects,
+                      current: subject,
+                      onPick: (id) => setState(() => _subjectId = id),
+                    ),
                     Text(
                       widget.lessonTitle == null ? 'باقي $left من $limit أسئلة اليوم' : '${widget.lessonTitle} · باقي $left',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, color: palette.muted),
+                      style: TextStyle(fontSize: 12.5, color: palette.muted),
                     ),
                   ],
                 ),
@@ -144,69 +165,50 @@ class _TutorViewState extends ConsumerState<TutorView> {
             ],
           ),
         ),
-        SizedBox(
-          height: 46,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            children: [
-              for (final s in subjects)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
-                  child: ChoiceChip(
-                    label: Text(s.title),
-                    selected: s.id == subjectId,
-                    onSelected: (_) => setState(() => _subjectId = s.id),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        // ── Conversation.
         Expanded(
           child: thread.isEmpty
               ? _EmptyThread(
+                  subjectTitle: subject?.title,
                   subjectIsMath: subjectId?.endsWith('-math') ?? false,
-                  onPick: subjectId == null ? null : (q) => _send(subjectId, q),
+                  onPick: canWrite ? (q) => _send(subjectId, q) : null,
                 )
               : ListView.builder(
                   controller: _scroll,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                   itemCount: thread.length + (_waiting ? 1 : 0),
                   itemBuilder: (context, i) {
-                    if (i == thread.length) return const FadeSlideIn(child: _Bubble(fromStudent: false, child: TypingDots()));
+                    if (i == thread.length) return const FadeSlideIn(child: _TutorTurn(child: TypingDots()));
                     final m = thread[i];
                     if (m.note) {
                       return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Text(m.text, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: palette.accentText)),
-                      );
-                    }
-                    final canForward = m.fromStudent && !m.forwarded && i + 1 < thread.length;
-                    return Column(
-                      crossAxisAlignment: m.fromStudent ? CrossAxisAlignment.start : CrossAxisAlignment.end,
-                      children: [
-                        FadeSlideIn(
-                          key: ValueKey('in-${m.id}'),
-                          child: _Bubble(
-                            fromStudent: m.fromStudent,
-                            child: !m.fromStudent && i == thread.length - 1 && DateTime.now().difference(m.at).inSeconds < 20
-                                // The newest answer writes itself out.
-                                ? StreamingText(m.text, key: ValueKey(m.id), style: _bubbleText(m.fromStudent))
-                                : SelectableText(m.text, style: _bubbleText(m.fromStudent)),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(color: scheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(999)),
+                            child: Text(m.text, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: palette.accentText)),
                           ),
                         ),
-                        if (canForward)
-                          TextButton.icon(
-                            onPressed: () => ref.read(tutorProvider.notifier).forward(subjectId!, m),
-                            icon: NoorIcon(NoorIcons.forward, size: 16, color: palette.accentText),
-                            label: Text(TutorView.forwardLabel, style: TextStyle(fontSize: 13, color: palette.accentText)),
-                          ),
-                        if (m.forwarded)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Text('انبعت للأستاذ ✓', style: TextStyle(fontSize: 12.5, color: palette.muted)),
-                          ),
-                      ],
+                      );
+                    }
+                    if (m.fromStudent) {
+                      final canForward = !m.forwarded && i + 1 < thread.length;
+                      return FadeSlideIn(
+                        key: ValueKey('in-${m.id}'),
+                        child: _StudentTurn(
+                          text: m.text,
+                          forward: canForward ? () => ref.read(tutorProvider.notifier).forward(subjectId!, m) : null,
+                        ),
+                      );
+                    }
+                    final fresh = i == thread.length - 1 && DateTime.now().difference(m.at).inSeconds < 20;
+                    return FadeSlideIn(
+                      key: ValueKey('in-${m.id}'),
+                      child: _TutorTurn(
+                        text: m.text,
+                        child: fresh ? _StreamingMath(m.text, key: ValueKey(m.id)) : MathText(m.text, style: _answerStyle),
+                      ),
                     );
                   },
                 ),
@@ -222,51 +224,96 @@ class _TutorViewState extends ConsumerState<TutorView> {
               style: TextStyle(color: scheme.onErrorContainer, fontWeight: FontWeight.w700),
             ),
           ),
-        Container(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-          decoration: BoxDecoration(color: scheme.surface, border: Border(top: BorderSide(color: palette.border))),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-            children: [
-              IconButton(
-                tooltip: 'صوّر المسألة (قريباً)',
-                onPressed: null,
-                icon: NoorIcon(NoorIcons.camera, size: 22, color: palette.muted.withValues(alpha: 0.5)),
-              ),
-              if (subjectId != null && !locked && hasMathKeys(subjectKeyOf(subjectId))) ...[
-                MathKeyboardButton(open: _mathOpen, onPressed: _toggleMath),
-                const SizedBox(width: 6),
-              ],
-              Expanded(
-                child: TextField(
-                  controller: _input,
-                  focusNode: _focus,
-                  onTap: _closeMath,
-                  minLines: 1,
-                  maxLines: 4,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: subjectId == null || locked ? null : (_) => _send(subjectId),
-                  decoration: InputDecoration(
-                    hintText: 'اكتب سؤالك…',
-                    filled: true,
-                    fillColor: scheme.surfaceContainer,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: palette.border)),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: palette.border)),
+        // ── Composer: one rounded box, like the chat apps students know.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+          child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _input,
+            builder: (context, value, _) {
+              final text = value.text;
+              final empty = text.trim().isEmpty;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // The question as the tutor will read it, drawn like a book.
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 200),
+                    child: MathText.hasMath(text)
+                        ? Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHigh,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('هيك رح ينكتب سؤالك:', style: TextStyle(fontSize: 12, color: palette.muted)),
+                                const SizedBox(height: 4),
+                                MathText(text, style: const TextStyle(fontSize: 18, height: 1.6)),
+                              ],
+                            ),
+                          )
+                        : const SizedBox(width: double.infinity),
                   ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                tooltip: TutorView.sendTooltip,
-                onPressed: subjectId == null || _waiting || locked ? null : () => _send(subjectId),
-                icon: const Icon(Icons.arrow_upward_rounded),
-              ),
-            ],
-          ),
-            ],
+                  Container(
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainer,
+                      borderRadius: BorderRadius.circular(26),
+                      border: Border.all(color: _focus.hasFocus || _mathOpen ? scheme.primary.withValues(alpha: 0.6) : palette.border),
+                      boxShadow: [BoxShadow(color: NoorColors.ink.withValues(alpha: 0.06), blurRadius: 18, offset: const Offset(0, 6))],
+                    ),
+                    padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
+                    child: Column(
+                      children: [
+                        TextField(
+                          controller: _input,
+                          focusNode: _focus,
+                          enabled: canWrite,
+                          onTap: _closeMath,
+                          minLines: 1,
+                          maxLines: 5,
+                          style: const TextStyle(fontSize: 16.5, height: 1.5),
+                          textInputAction: TextInputAction.newline,
+                          decoration: InputDecoration(
+                            hintText: subject == null ? 'اسأل المدرس الذكي…' : 'اسأل عن ${subject.title}…',
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            if (mathSubject) ...[
+                              MathKeyboardButton(open: _mathOpen, onPressed: canWrite ? _toggleMath : () {}),
+                              const SizedBox(width: 4),
+                            ],
+                            IconButton(
+                              tooltip: 'صوّر المسألة (قريباً)',
+                              onPressed: null,
+                              icon: NoorIcon(NoorIcons.camera, size: 22, color: palette.muted.withValues(alpha: 0.5)),
+                            ),
+                            const Spacer(),
+                            // Dim while empty; sending nothing does nothing.
+                            AnimatedOpacity(
+                              duration: const Duration(milliseconds: 200),
+                              opacity: empty ? 0.45 : 1,
+                              child: IconButton.filled(
+                                tooltip: TutorView.sendTooltip,
+                                style: IconButton.styleFrom(minimumSize: const Size(44, 44)),
+                                onPressed: !canWrite || _waiting ? null : () => _send(subjectId),
+                                icon: const Icon(Icons.arrow_upward_rounded),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
         // The math keyboard sits where the phone keyboard would.
@@ -282,86 +329,271 @@ class _TutorViewState extends ConsumerState<TutorView> {
   }
 }
 
-class _EmptyThread extends StatelessWidget {
-  const _EmptyThread({required this.subjectIsMath, required this.onPick});
+const _answerStyle = TextStyle(fontSize: 16, height: 1.8);
 
-  final bool subjectIsMath;
-  final ValueChanged<String>? onPick;
+/// The subject name with a small arrow; tap to switch subject.
+class _SubjectPicker extends StatelessWidget {
+  const _SubjectPicker({required this.subjects, required this.current, required this.onPick});
 
-  static const _ideas = ['اشرحلي النهايات', 'كيف بشتق ln x؟', 'شو هي طويلة العدد العقدي؟'];
+  final List<Subject> subjects;
+  final Subject? current;
+  final ValueChanged<String> onPick;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final palette = NoorPalette.of(context);
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const SizedBox(height: 20),
-        Center(
-          child: Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(color: scheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(22)),
-            alignment: Alignment.center,
-            child: NoorIcon(NoorIcons.tutor, size: 36, color: palette.accentText),
-          ),
-        ),
-        const SizedBox(height: 16),
-        const Text('اسأل عن أي شي ما فهمته', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        Text(
-          'بيشرحلك بأسلوب أستاذ المادة ومن شروحاته. وإذا ما اقتنعت، حوّل السؤال للأستاذ نفسه.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14.5, height: 1.7, color: palette.muted),
-        ),
-        const SizedBox(height: 18),
-        if (subjectIsMath && onPick != null)
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: [for (final q in _ideas) ActionChip(label: Text(q), onPressed: () => onPick!(q))],
+    return PopupMenuButton<String>(
+      tooltip: 'غيّر المادة',
+      onSelected: onPick,
+      position: PopupMenuPosition.under,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      itemBuilder: (context) => [
+        for (final s in subjects)
+          PopupMenuItem(
+            value: s.id,
+            child: Row(
+              children: [
+                Container(width: 10, height: 10, decoration: BoxDecoration(color: subjectColor(s.id), shape: BoxShape.circle)),
+                const SizedBox(width: 10),
+                Text(s.title, style: TextStyle(fontWeight: s.id == current?.id ? FontWeight.w700 : FontWeight.w400)),
+              ],
+            ),
           ),
       ],
-    );
-  }
-}
-
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.fromStudent, required this.child});
-
-  final bool fromStudent;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final palette = NoorPalette.of(context);
-    // Right to left: the student's messages sit on the start (right) side.
-    return Align(
-      alignment: fromStudent ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.82),
-        child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 4),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: fromStudent ? scheme.primary : scheme.surfaceContainer,
-            borderRadius: BorderRadiusDirectional.only(
-              topStart: const Radius.circular(20),
-              topEnd: const Radius.circular(20),
-              bottomStart: Radius.circular(fromStudent ? 6 : 20),
-              bottomEnd: Radius.circular(fromStudent ? 20 : 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('المدرس الذكي · ', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: palette.muted)),
+          Flexible(
+            child: Text(
+              current?.title ?? '',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: palette.accentText),
             ),
-            border: fromStudent ? null : Border.all(color: palette.border),
           ),
-          child: child,
-        ),
+          Icon(Icons.keyboard_arrow_down_rounded, color: palette.accentText),
+        ],
       ),
     );
   }
 }
 
-TextStyle _bubbleText(bool fromStudent) =>
-    TextStyle(fontSize: 15.5, height: 1.65, color: fromStudent ? Colors.white : null);
+/// The student's message: a soft bubble on the start side.
+class _StudentTurn extends StatelessWidget {
+  const _StudentTurn({required this.text, this.forward});
+
+  final String text;
+  final VoidCallback? forward;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final palette = NoorPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                decoration: BoxDecoration(color: scheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(22)),
+                child: MathText(text, style: const TextStyle(fontSize: 16, height: 1.6)),
+              ),
+            ),
+          ),
+          if (forward != null)
+            TextButton.icon(
+              onPressed: forward,
+              icon: NoorIcon(NoorIcons.forward, size: 16, color: palette.accentText, fillOpacity: 0),
+              label: Text(TutorView.forwardLabel, style: TextStyle(color: palette.accentText, fontSize: 13.5)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The tutor's answer: no bubble, full width, with the logo and actions.
+class _TutorTurn extends StatelessWidget {
+  const _TutorTurn({required this.child, this.text});
+
+  final Widget child;
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NoorPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(padding: EdgeInsets.only(top: 2), child: NoorLogo(size: 30)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                child,
+                if (text != null) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'انسخ',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: text!));
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انتسخ الجواب')));
+                        },
+                        icon: Icon(Icons.copy_rounded, size: 18, color: palette.muted),
+                      ),
+                      IconButton(
+                        tooltip: 'اسمع بصوت الأستاذ (قريباً)',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: null,
+                        icon: Icon(Icons.volume_up_rounded, size: 20, color: palette.muted.withValues(alpha: 0.5)),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The newest answer writes itself out word by word, maths drawn as it comes.
+class _StreamingMath extends StatefulWidget {
+  const _StreamingMath(this.text, {super.key});
+
+  final String text;
+
+  @override
+  State<_StreamingMath> createState() => _StreamingMathState();
+}
+
+class _StreamingMathState extends State<_StreamingMath> {
+  late final _cuts = [for (final m in RegExp(r'\s').allMatches(widget.text)) m.end, widget.text.length];
+  int _n = 0;
+  Timer? _t;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_t != null) return;
+    if (reduceMotion(context)) {
+      _n = _cuts.length;
+      return;
+    }
+    _t = Timer.periodic(const Duration(milliseconds: 45), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _n++);
+      if (_n >= _cuts.length) t.cancel();
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = _n >= _cuts.length ? widget.text : widget.text.substring(0, _cuts[_n.clamp(0, _cuts.length - 1)]);
+    return MathText(shown, style: _answerStyle);
+  }
+}
+
+class _EmptyThread extends StatelessWidget {
+  const _EmptyThread({required this.subjectTitle, required this.subjectIsMath, required this.onPick});
+
+  final String? subjectTitle;
+  final bool subjectIsMath;
+  final ValueChanged<String>? onPick;
+
+  static const _mathIdeas = [
+    ('اشرحلي النهايات', 'lim(x→2) (x^(2)−4)/(x−2)'),
+    ('كيف بشتق تابع أسّي؟', 'f(x) = e^(2x)'),
+    ('طويلة العدد العقدي', '|z| = √(a^2+b^2)'),
+    ('اللوغاريتم', 'ln(a·b) = ln a + ln b'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final palette = NoorPalette.of(context);
+    return LayoutBuilder(
+      builder: (context, c) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: c.maxHeight - 48),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const PulseRing(color: NoorColors.blue, radius: 22, child: NoorLogo(size: 64)),
+              const SizedBox(height: 18),
+              Text(
+                subjectTitle == null ? 'شو بدك نفهم اليوم؟' : 'شو بدك نفهم بـ$subjectTitle اليوم؟',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'بيشرحلك بأسلوب أستاذ المادة ومن شروحاته. وإذا ما اقتنعت، حوّل السؤال للأستاذ نفسه.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14.5, height: 1.7, color: palette.muted),
+              ),
+              const SizedBox(height: 22),
+              if (subjectIsMath && onPick != null)
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (var i = 0; i < _mathIdeas.length; i++)
+                      FadeSlideIn(
+                        delay: Duration(milliseconds: 120 + i * 80),
+                        child: SizedBox(
+                          width: 168,
+                          child: Pressable(
+                            onTap: () => onPick!(_mathIdeas[i].$1),
+                            child: Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: scheme.surfaceContainer,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: palette.border),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(_mathIdeas[i].$1, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                                  const SizedBox(height: 8),
+                                  Directionality(
+                                    textDirection: TextDirection.ltr,
+                                    child: MathText(_mathIdeas[i].$2, style: TextStyle(fontSize: 14, color: palette.accentText)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
