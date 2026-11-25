@@ -171,7 +171,7 @@ class _TutorViewState extends ConsumerState<TutorView> {
               ? _EmptyThread(
                   subjectTitle: subject?.title,
                   subjectIsMath: subjectId?.endsWith('-math') ?? false,
-                  onPick: canWrite ? (q) => _send(subjectId!, q) : null,
+                  onPick: canWrite ? (q) => _send(subjectId, q) : null,
                 )
               : ListView.builder(
                   controller: _scroll,
@@ -301,7 +301,7 @@ class _TutorViewState extends ConsumerState<TutorView> {
                               child: IconButton.filled(
                                 tooltip: TutorView.sendTooltip,
                                 style: IconButton.styleFrom(minimumSize: const Size(44, 44)),
-                                onPressed: !canWrite || _waiting || empty ? null : () => _send(subjectId!),
+                                onPressed: !canWrite || _waiting || empty ? null : () => _send(subjectId),
                                 icon: const Icon(Icons.arrow_upward_rounded),
                               ),
                             ),
