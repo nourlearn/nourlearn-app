@@ -16,6 +16,7 @@ import '../features/exams/big_exam_screen.dart';
 import '../features/exams/placement_screen.dart';
 import '../features/exams/quiz_screen.dart';
 import '../features/home/home_shell.dart';
+import '../features/home/role_loading_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/search/search_screen.dart';
@@ -35,6 +36,7 @@ import 'studio_state.dart';
 
 abstract final class Routes {
   static const home = '/';
+  static const loading = '/loading';
   static const welcome = '/welcome';
   static const phone = '/auth/phone';
   static const code = '/auth/code';
@@ -51,6 +53,23 @@ String? guard(Session session, String location) {
   return null;
 }
 
+/// Each role has its own app (guide v1.9): the administration opens on its
+/// dashboard, teachers on theirs, the institute director on the reports;
+/// only students see the student app. Until the role is known, a short
+/// loading screen.
+String? roleHome(UserRole role, bool ready, String location) {
+  if (!ready) return location == Routes.loading ? null : Routes.loading;
+  final home = switch (role) {
+    UserRole.admin => '/admin',
+    UserRole.teacher => '/studio',
+    UserRole.director => '/director',
+    UserRole.student => Routes.home,
+  };
+  if (location == Routes.loading) return home;
+  if (location == Routes.home && home != Routes.home) return home;
+  return null;
+}
+
 /// Team screens: the teacher dashboard for teachers and admins, the admin
 /// dashboard for admins only. The server checks the role again on every write.
 String? roleGuard(UserRole role, String location) {
@@ -64,15 +83,24 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(sessionProvider, (previous, next) => refresh.value++);
   ref.listen(roleProvider, (previous, next) => refresh.value++);
+  ref.listen(roleReadyProvider, (previous, next) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
     initialLocation: Routes.welcome,
     refreshListenable: refresh,
-    redirect: (context, state) =>
-        guard(ref.read(sessionProvider), state.matchedLocation) ?? roleGuard(ref.read(roleProvider), state.matchedLocation),
+    redirect: (context, state) {
+      final session = ref.read(sessionProvider);
+      final location = state.matchedLocation;
+      final first = guard(session, location);
+      if (first != null) return first;
+      if (!session.signedIn || session.needsProfile) return null;
+      final role = ref.read(roleProvider);
+      return roleHome(role, ref.read(roleReadyProvider), location) ?? roleGuard(role, location);
+    },
     routes: [
       GoRoute(path: Routes.home, builder: (context, state) => const HomeShell()),
+      GoRoute(path: Routes.loading, builder: (context, state) => const RoleLoadingScreen()),
       GoRoute(path: Routes.welcome, builder: (context, state) => const WelcomeScreen()),
       GoRoute(path: Routes.phone, builder: (context, state) => const PhoneScreen()),
       GoRoute(

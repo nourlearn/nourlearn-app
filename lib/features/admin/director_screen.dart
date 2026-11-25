@@ -7,6 +7,7 @@ import '../../domain/billing.dart';
 import '../../widgets/progress.dart';
 import '../billing/billing_widgets.dart';
 import '../studio/studio_screen.dart';
+import 'staff_menu.dart';
 
 /// Guide section 3: the institute director sees reports and income only.
 class DirectorScreen extends ConsumerWidget {
@@ -45,7 +46,7 @@ class DirectorScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
-            const PageHeader(title: 'تقارير المعهد', subtitle: 'شاشة مشاهدة بس: الدخل والاشتراكات.'),
+            const PageHeader(title: 'تقارير المعهد', subtitle: 'شاشة مشاهدة بس: الدخل والاشتراكات.', trailing: StaffMenu()),
             const SizedBox(height: 16),
             Row(
               children: [
