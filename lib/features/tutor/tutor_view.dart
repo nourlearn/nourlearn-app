@@ -295,13 +295,14 @@ class _TutorViewState extends ConsumerState<TutorView> {
                               icon: NoorIcon(NoorIcons.camera, size: 22, color: palette.muted.withValues(alpha: 0.5)),
                             ),
                             const Spacer(),
-                            AnimatedScale(
+                            // Dim while empty; sending nothing does nothing.
+                            AnimatedOpacity(
                               duration: const Duration(milliseconds: 200),
-                              scale: empty ? 0.9 : 1,
+                              opacity: empty ? 0.45 : 1,
                               child: IconButton.filled(
                                 tooltip: TutorView.sendTooltip,
                                 style: IconButton.styleFrom(minimumSize: const Size(44, 44)),
-                                onPressed: !canWrite || _waiting || empty ? null : () => _send(subjectId),
+                                onPressed: !canWrite || _waiting ? null : () => _send(subjectId),
                                 icon: const Icon(Icons.arrow_upward_rounded),
                               ),
                             ),
