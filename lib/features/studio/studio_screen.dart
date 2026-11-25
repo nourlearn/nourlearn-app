@@ -18,6 +18,7 @@ import '../../widgets/noor_fields.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/segmented.dart';
 import '../billing/billing_widgets.dart';
+import '../admin/staff_menu.dart';
 
 /// Guide section 12, teacher: my subject's content, question bank, the
 /// questions students forwarded, announcements and my numbers.
@@ -54,7 +55,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
-            const PageHeader(title: 'لوحة الأستاذ', subtitle: 'كل شي بتضيفه بيوصل للإدارة، وبينزل للطلاب بعد الموافقة.'),
+            const PageHeader(title: 'لوحة الأستاذ', subtitle: 'كل شي بتضيفه بيوصل للإدارة، وبينزل للطلاب بعد الموافقة.', trailing: StaffMenu()),
             const SizedBox(height: 16),
             Wrap(
               spacing: 8,

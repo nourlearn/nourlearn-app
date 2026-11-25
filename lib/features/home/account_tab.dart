@@ -22,14 +22,14 @@ class AccountTab extends ConsumerWidget {
   static const adminLabel = 'لوحة الإدارة';
   static const directorLabel = 'شاشة مدير المعهد';
 
-  /// Team entry points: by role, or all of them in the demo.
+  /// Demo only: try the team's apps. In real builds each team member lands
+  /// straight in their own app and never sees the student one (guide v1.9).
   static List<(UserRole, String, String)> teamRows(WidgetRef ref) {
-    final demo = ref.watch(isDemoProvider);
-    final role = ref.watch(roleProvider);
-    return [
-      if (demo || role == UserRole.teacher || role == UserRole.admin) (UserRole.teacher, studioLabel, '/studio'),
-      if (demo || role == UserRole.admin) (UserRole.admin, adminLabel, '/admin'),
-      if (demo || role == UserRole.director || role == UserRole.admin) (UserRole.director, directorLabel, '/director'),
+    if (!ref.watch(isDemoProvider)) return const [];
+    return const [
+      (UserRole.teacher, studioLabel, '/studio'),
+      (UserRole.admin, adminLabel, '/admin'),
+      (UserRole.director, directorLabel, '/director'),
     ];
   }
 
@@ -59,7 +59,6 @@ class AccountTab extends ConsumerWidget {
         );
 
     final first = profile?.firstName ?? '';
-    final demoRoles = ref.watch(isDemoProvider);
     final billing = ref.watch(billingProvider).value;
     final activeCount = billing?.active(DateTime.now()).length ?? 0;
     final subscriptionValue = activeCount > 0
@@ -154,7 +153,7 @@ class AccountTab extends ConsumerWidget {
         if (teamRows(ref).isNotEmpty) ...[
           const SizedBox(height: 18),
           Text(
-            ref.watch(isDemoProvider) ? 'واجهات الفريق (تجربة)' : 'واجهات الفريق',
+            'واجهات الفريق (تجربة)',
             style: TextStyle(fontSize: 14, color: palette.muted),
           ),
           const SizedBox(height: 8),
@@ -177,9 +176,9 @@ class AccountTab extends ConsumerWidget {
                     title,
                     null,
                     onTap: () {
-                      // Demo only: become that role (an admin keeps admin rights).
-                      if (demoRoles && ref.read(roleProvider) != UserRole.admin) ref.read(roleProvider.notifier).set(role);
-                      context.push(location);
+                      // Demo only: become that role and open its app.
+                      ref.read(roleProvider.notifier).set(role);
+                      context.go(location);
                     },
                   ),
               ],

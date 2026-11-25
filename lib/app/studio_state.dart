@@ -40,7 +40,11 @@ class RoleController extends Notifier<UserRole> {
         final key = r.$2;
         ref.read(teacherKeyProvider.notifier).set(key);
         if (key != null) ref.read(studioSubjectProvider.notifier).set('intensive-$key');
-      }, onError: (Object _) {});
+        ref.read(roleReadyProvider.notifier).set(true);
+      }, onError: (Object _) {
+        // Can't tell: treat as a student (the server still checks every write).
+        if (ref.mounted) ref.read(roleReadyProvider.notifier).set(true);
+      });
     }
     return UserRole.student;
   }
@@ -49,6 +53,21 @@ class RoleController extends Notifier<UserRole> {
 }
 
 final roleProvider = NotifierProvider<RoleController, UserRole>(RoleController.new);
+
+/// False from sign-in until the role is known, so nobody sees the student
+/// app for a moment before their own (guide v1.9). Demo builds and tests
+/// know at once.
+class RoleReady extends Notifier<bool> {
+  @override
+  bool build() {
+    final user = ref.watch(sessionProvider.select((s) => s.user?.id));
+    return user == null ? false : ref.watch(rolesSourceProvider) == null;
+  }
+
+  void set(bool ready) => state = ready;
+}
+
+final roleReadyProvider = NotifierProvider<RoleReady, bool>(RoleReady.new);
 
 /// The subject key a teacher owns (math, physics…); null for everyone else.
 class TeacherKey extends Notifier<String?> {

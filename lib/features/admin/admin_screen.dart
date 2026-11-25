@@ -22,6 +22,7 @@ import '../studio/studio_screen.dart';
 import '../support/support_screens.dart';
 import 'admin_exams.dart';
 import 'admin_team.dart';
+import 'staff_menu.dart';
 
 /// Guide section 12, administration: activation requests, content approval,
 /// students' subscriptions, codes, prices, announcements and reports.
@@ -46,7 +47,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
-            const PageHeader(title: 'لوحة الإدارة'),
+            const PageHeader(title: 'لوحة الإدارة', trailing: StaffMenu()),
             const SizedBox(height: 14),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,

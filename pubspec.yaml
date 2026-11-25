@@ -2,7 +2,7 @@ name: nourlearn
 description: "منصة نور التعليمية — أستاذك معك، بأي ساعة"
 publish_to: "none"
 
-version: 0.20.0+21
+version: 0.21.0+22
 
 environment:
   sdk: ^3.5.0
