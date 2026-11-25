@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/assessment_state.dart';
 import '../../app/learning.dart';
+import '../../app/shell_state.dart';
 import '../../app/theme.dart';
 import '../../app/tutor_state.dart';
 import '../../domain/content.dart';
@@ -33,6 +34,26 @@ class TutorView extends ConsumerStatefulWidget {
 
 class _TutorViewState extends ConsumerState<TutorView> {
   final _input = TextEditingController();
+  final _focus = FocusNode();
+  bool _mathOpen = false;
+
+  /// Swaps the phone keyboard for the math keyboard and back.
+  void _toggleMath() {
+    final open = !_mathOpen;
+    setState(() => _mathOpen = open);
+    ref.read(mathKeyboardOpenProvider.notifier).set(open);
+    if (open) {
+      _focus.unfocus();
+    } else {
+      _focus.requestFocus();
+    }
+  }
+
+  void _closeMath() {
+    if (!_mathOpen) return;
+    setState(() => _mathOpen = false);
+    ref.read(mathKeyboardOpenProvider.notifier).set(false);
+  }
   final _scroll = ScrollController();
   String? _subjectId;
   bool _waiting = false;
@@ -45,6 +66,7 @@ class _TutorViewState extends ConsumerState<TutorView> {
 
   @override
   void dispose() {
+    _focus.dispose();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -206,10 +228,6 @@ class _TutorViewState extends ConsumerState<TutorView> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (subjectId != null && !locked && hasMathKeys(subjectKeyOf(subjectId))) ...[
-                MathKeysBar(controller: _input, subjectKey: subjectKeyOf(subjectId)),
-                const SizedBox(height: 8),
-              ],
               Row(
             children: [
               IconButton(
@@ -217,9 +235,15 @@ class _TutorViewState extends ConsumerState<TutorView> {
                 onPressed: null,
                 icon: NoorIcon(NoorIcons.camera, size: 22, color: palette.muted.withValues(alpha: 0.5)),
               ),
+              if (subjectId != null && !locked && hasMathKeys(subjectKeyOf(subjectId))) ...[
+                MathKeyboardButton(open: _mathOpen, onPressed: _toggleMath),
+                const SizedBox(width: 6),
+              ],
               Expanded(
                 child: TextField(
                   controller: _input,
+                  focusNode: _focus,
+                  onTap: _closeMath,
                   minLines: 1,
                   maxLines: 4,
                   textInputAction: TextInputAction.send,
@@ -244,6 +268,14 @@ class _TutorViewState extends ConsumerState<TutorView> {
           ),
             ],
           ),
+        ),
+        // The math keyboard sits where the phone keyboard would.
+        AnimatedSize(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          child: _mathOpen && subjectId != null
+              ? SafeArea(top: false, child: MathKeyboard(controller: _input, subjectKey: subjectKeyOf(subjectId)))
+              : const SizedBox(width: double.infinity),
         ),
       ],
     );

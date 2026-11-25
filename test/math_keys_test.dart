@@ -61,4 +61,28 @@ void main() {
     expect(() => repo.promoPercent('OLD'), throwsA(isA<BillingException>()));
     expect((await repo.promos()).length, 3);
   });
+
+  test('full keyboard: every family a bac student needs', () {
+    final all = [for (final g in mathKeyboardFor('math')) ...g.keys.map((k) => k.label)];
+    expect(all, containsAll(['ln', 'log', 'logₐ', 'eˣ', 'sin', 'cos', 'tan', 'arcsin', '‖u⃗‖', '(x;y;z)', 'u⃗∧v⃗', 'lim', '∫ₐᵇ', 'ℝ', 'z̄', 'Cₙᵏ']));
+    expect(mathKeyboardFor('chemistry').first.keys.map((k) => k.label), containsAll(['⇌', 'H₃O⁺', 'pH']));
+    expect(mathKeyboardFor('physics').first.title, 'فيزياء');
+  });
+
+  testWidgets('full keyboard: switch tab, write, delete', (tester) async {
+    final c = TextEditingController();
+    await tester.pumpWidget(MaterialApp(
+      theme: buildNoorTheme(Brightness.light),
+      home: Scaffold(body: Column(children: [TextField(controller: c), Expanded(child: MathKeyboard(controller: c, subjectKey: 'math'))])),
+    ));
+    await tester.tap(find.text('أسس وجذور ولوغاريتم'));
+    await tester.pump();
+    await tester.tap(find.text('ln'));
+    await tester.pump();
+    expect(c.text, 'ln()');
+    expect(c.selection.baseOffset, 3);
+    await tester.tap(find.byIcon(Icons.backspace_outlined));
+    await tester.pump();
+    expect(c.text, 'ln)');
+  });
 }
