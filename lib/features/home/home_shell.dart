@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/shell_state.dart';
 
 import '../../app/theme.dart';
 import '../../widgets/brand_mark.dart';
@@ -12,7 +15,7 @@ import '../tutor/tutor_view.dart';
 
 /// The signed-in student's app: five tabs. Phones get the floating bottom
 /// bar; computers and the web (900 px and wider) get a side bar.
-class HomeShell extends StatefulWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   static const items = [
@@ -27,10 +30,10 @@ class HomeShell extends StatefulWidget {
   static const wideFrom = 900.0;
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 0;
 
   void _go(int index) => setState(() => _index = index);
@@ -60,10 +63,20 @@ class _HomeShellState extends State<HomeShell> {
         ),
       );
     }
+    // While the student writes (phone keyboard or the tutor's math keyboard)
+    // the bottom bar steps aside to give them the space.
+    final writing = MediaQuery.viewInsetsOf(context).bottom > 0 || (_index == 3 && ref.watch(mathKeyboardOpenProvider));
     return Scaffold(
       extendBody: true,
-      body: SafeArea(bottom: false, child: Padding(padding: const EdgeInsets.only(bottom: 86), child: pages)),
-      bottomNavigationBar: NoorNavBar(items: HomeShell.items, index: _index, onChanged: _go),
+      body: SafeArea(
+        bottom: writing,
+        child: AnimatedPadding(
+          duration: const Duration(milliseconds: 220),
+          padding: EdgeInsets.only(bottom: writing ? 0 : 86),
+          child: pages,
+        ),
+      ),
+      bottomNavigationBar: writing ? null : NoorNavBar(items: HomeShell.items, index: _index, onChanged: _go),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/intro/intro_overlay.dart';
 import 'router.dart';
 import 'theme.dart';
 import 'theme_mode.dart';
@@ -18,6 +19,8 @@ class NoorApp extends ConsumerWidget {
       theme: buildNoorTheme(Brightness.light),
       darkTheme: buildNoorTheme(Brightness.dark),
       themeMode: ref.watch(themeModeProvider),
+      // The opening scene plays over the first screen on every launch.
+      builder: (context, child) => IntroGate(child: child ?? const SizedBox.shrink()),
       // Arabic only, right-to-left everywhere.
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],
