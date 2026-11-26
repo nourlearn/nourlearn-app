@@ -30,6 +30,8 @@ jobs:
   android:
     name: Build Android (APK)
     needs: check
+    # Test builds for pull requests; releases are built by «ship» below.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     env:
       HAS_SIGNING: ${{ secrets.ANDROID_SIGNING != '' }}
@@ -64,6 +66,8 @@ jobs:
       - run: flutter build apk --release --dart-define=FLAVOR=apk --dart-define=DEMO=true
       - run: cp build/app/outputs/flutter-apk/app-release.apk nourlearn-demo.apk
       - uses: actions/upload-artifact@v4
+        # A full artifact quota must never block the checks.
+        continue-on-error: true
         with:
           name: nourlearn-android-apk
           path: |
@@ -74,6 +78,8 @@ jobs:
   windows:
     name: Build Windows
     needs: check
+    # Test builds for pull requests; releases are built by «ship» below.
+    if: github.event_name != 'push'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -92,6 +98,8 @@ jobs:
       - run: flutter pub get
       - run: flutter build windows --release --dart-define=FLAVOR=windows --dart-define=DEMO=true
       - uses: actions/upload-artifact@v4
+        # A full artifact quota must never block the checks.
+        continue-on-error: true
         with:
           name: nourlearn-windows
           path: build/windows/x64/runner/Release/
@@ -100,6 +108,8 @@ jobs:
   web:
     name: Build Web
     needs: check
+    # Test builds for pull requests; releases are built by «ship» below.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -110,26 +120,75 @@ jobs:
       - run: flutter pub get
       - run: flutter build web --release --dart-define=FLAVOR=web
       - uses: actions/upload-artifact@v4
+        # A full artifact quota must never block the checks.
+        continue-on-error: true
         with:
           name: nourlearn-web
           path: build/web/
           retention-days: 5
 
-  deploy:
-    name: Deploy web and rules (Firebase)
+  # Releases (guide v1.11): built and published in one go, without going
+  # through artifact storage, so a full storage quota can't block students
+  # from getting a version.
+  ship:
+    name: Build, deploy and publish
     if: github.event_name == 'push'
-    needs: [web]
+    needs: check
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.prep.outputs.tag }}
     env:
+      HAS_SIGNING: ${{ secrets.ANDROID_SIGNING != '' }}
       HAS_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+      HAS_PUBLIC_TOKEN: ${{ secrets.RELEASES_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        if: env.HAS_SA == 'true'
+      - uses: actions/setup-java@v4
         with:
-          name: nourlearn-web
-          path: build/web
-      - name: Deploy
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - run: flutter pub get
+      - name: Use the release key (secret ANDROID_SIGNING)
+        if: env.HAS_SIGNING == 'true'
+        env:
+          ANDROID_SIGNING: ${{ secrets.ANDROID_SIGNING }}
+        run: |
+          echo "$ANDROID_SIGNING" | jq -r .store | base64 -d > android/app/upload-keystore.p12
+          PASS=$(echo "$ANDROID_SIGNING" | jq -r .password)
+          ALIAS=$(echo "$ANDROID_SIGNING" | jq -r .alias)
+          echo "::add-mask::$PASS"
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.p12\n' "$PASS" "$PASS" "$ALIAS" > android/key.properties
+      - name: No release key yet (debug-signed build)
+        if: env.HAS_SIGNING != 'true'
+        run: echo "::warning::ANDROID_SIGNING is not set; this APK is signed with a temporary debug key."
+      - name: Version and tag
+        id: prep
+        run: |
+          set -euo pipefail
+          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then
+            TAG="v${VERSION}"; NAME="نسخة ${VERSION}"; PRE=false
+          else
+            TAG="v${VERSION}-dev.${GITHUB_RUN_NUMBER}"; NAME="نسخة تجريبية ${VERSION} (بناء ${GITHUB_RUN_NUMBER})"; PRE=true
+          fi
+          { echo "tag=${TAG}"; echo "name=${NAME}"; echo "pre=${PRE}"; } >> "$GITHUB_OUTPUT"
+      - name: Build Android
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          flutter build apk --release --dart-define=FLAVOR=apk
+          cp build/app/outputs/flutter-apk/app-release.apk "out/nourlearn-${{ steps.prep.outputs.tag }}.apk"
+          flutter build apk --release --dart-define=FLAVOR=apk --dart-define=DEMO=true
+          cp build/app/outputs/flutter-apk/app-release.apk "out/nourlearn-demo-${{ steps.prep.outputs.tag }}.apk"
+      - name: Build web
+        run: flutter build web --release --dart-define=FLAVOR=web
+      - name: Deploy web and rules (Firebase)
         if: env.HAS_SA == 'true'
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
@@ -140,46 +199,6 @@ jobs:
           (cd "$RUNNER_TEMP/rules" && npm init -y > /dev/null && npm install --silent firebase-admin && node release_rules.mjs "$GITHUB_WORKSPACE/firestore.rules")
           npx -y firebase-tools@latest deploy --only hosting --project nour-platform-e7522 --non-interactive
           rm -f "$RUNNER_TEMP/sa.json"
-
-  release:
-    name: Publish release
-    # Only after a merge into dev or main, never for pull requests.
-    if: github.event_name == 'push'
-    needs: [android, windows, web]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      HAS_PUBLIC_TOKEN: ${{ secrets.RELEASES_TOKEN != '' }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-      - name: Prepare files
-        id: prep
-        run: |
-          set -euo pipefail
-          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
-          if [ "${GITHUB_REF_NAME}" = "main" ]; then
-            TAG="v${VERSION}"
-            NAME="نسخة ${VERSION}"
-            PRE=false
-          else
-            TAG="v${VERSION}-dev.${GITHUB_RUN_NUMBER}"
-            NAME="نسخة تجريبية ${VERSION} (بناء ${GITHUB_RUN_NUMBER})"
-            PRE=true
-          fi
-          mkdir -p out
-          cp dist/nourlearn-android-apk/nourlearn.apk "out/nourlearn-${TAG}.apk"
-          cp dist/nourlearn-android-apk/nourlearn-demo.apk "out/nourlearn-demo-${TAG}.apk"
-          (cd dist/nourlearn-windows && zip -qr "../../out/nourlearn-windows-${TAG}.zip" .)
-          ls -la out
-          {
-            echo "tag=${TAG}"
-            echo "name=${NAME}"
-            echo "pre=${PRE}"
-          } >> "$GITHUB_OUTPUT"
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.prep.outputs.tag }}
@@ -192,13 +211,12 @@ jobs:
             - **الويب (الحقيقي، للكمبيوتر):** https://nour-platform-e7522.web.app
             - **أندرويد الحقيقي:** `nourlearn-….apk` (مربوط بـFirebase، الدخول بحساب Google).
             - **أندرويد التجريبي:** `nourlearn-demo-….apk` (بيانات تجريبية، لتجربة الشاشات بأمان).
-            - **ويندوز (تجريبي حالياً):** `nourlearn-windows-….zip`، فك الضغط وشغّل `nourlearn.exe`.
+            - **ويندوز (تجريبي حالياً):** `nourlearn-windows-….zip` (بينضاف بعد دقايق)، فك الضغط وشغّل `nourlearn.exe`.
 
             إذا طلب الموبايل السماح بالتثبيت من مصادر غير معروفة، وافق.
 
             الفرع: `${{ github.ref_name }}` · الكود: ${{ github.sha }}
       # Public copy for students: only the built files, no branch or commit info.
-      # Needs RELEASES_TOKEN (fine-grained, only nourlearn-releases, Contents: write).
       - name: No public token yet
         if: env.HAS_PUBLIC_TOKEN != 'true'
         run: echo "::warning::RELEASES_TOKEN is not set; the release was not copied to nourlearn-releases."
@@ -217,6 +235,43 @@ jobs:
             - **الويب (للكمبيوتر):** https://nour-platform-e7522.web.app
             - **أندرويد:** `nourlearn-….apk` (الدخول بحساب Google).
             - **أندرويد التجريبي:** `nourlearn-demo-….apk` (بيانات تجريبية فقط).
-            - **ويندوز (تجريبي):** `nourlearn-windows-….zip`، فك الضغط وشغّل `nourlearn.exe`.
+            - **ويندوز (تجريبي):** `nourlearn-windows-….zip` (بينضاف بعد دقايق)، فك الضغط وشغّل `nourlearn.exe`.
 
-            إذا طلب الموبايل السماح بالتثبيت من مصادر غير معروفة، وافق.
+  ship-windows:
+    name: Add the Windows build to the release
+    if: github.event_name == 'push'
+    needs: ship
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      HAS_PUBLIC_TOKEN: ${{ secrets.RELEASES_TOKEN != '' }}
+      TAG: ${{ needs.ship.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: yq without Chocolatey
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\yq" | Out-Null
+          Invoke-WebRequest https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_windows_amd64.exe -OutFile "$env:RUNNER_TEMP\yq\yq.exe"
+          "$env:RUNNER_TEMP\yq" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --release --dart-define=FLAVOR=windows --dart-define=DEMO=true
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath "nourlearn-windows-$env:TAG.zip"
+      - name: Attach to this repo's release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$env:TAG" "nourlearn-windows-$env:TAG.zip" --repo "$env:GITHUB_REPOSITORY" --clobber
+      - name: Attach to the public downloads release
+        if: env.HAS_PUBLIC_TOKEN == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: gh release upload "$env:TAG" "nourlearn-windows-$env:TAG.zip" --repo nourlearn/nourlearn-releases --clobber
