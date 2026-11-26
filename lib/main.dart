@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'app/admin_state.dart';
 import 'app/app.dart';
 import 'app/assessment_state.dart';
 import 'app/backend.dart';
@@ -40,6 +41,7 @@ Future<void> main() async {
     overrides: [
       authRepositoryProvider.overrideWithValue(auth),
       profileRepositoryProvider.overrideWithValue(FirestoreProfileRepository()),
+      studentsDirectoryProvider.overrideWithValue(FirestoreStudentsDirectory()),
       contentRepositoryProvider.overrideWithValue(FirestoreContentRepository()),
       rolesSourceProvider.overrideWithValue(FirestoreRoles()),
       studioRepositoryProvider.overrideWithValue(FirestoreStudioRepository()),

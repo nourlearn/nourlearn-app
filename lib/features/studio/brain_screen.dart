@@ -307,7 +307,7 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
                                     id: '',
                                     kind: SubmissionKind.question,
                                     subjectId: g.subjectId,
-                                    authorName: s.profile?.fullName ?? 'أستاذ المادة',
+                                    authorName: s.profile?.fullName ?? s.user?.displayName ?? 'أستاذ المادة',
                                     createdAt: DateTime.now(),
                                     question: QuestionDraft(
                                       unitId: g.unitId,

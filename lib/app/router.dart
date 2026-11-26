@@ -70,6 +70,26 @@ String? roleHome(UserRole role, bool ready, String location) {
   return null;
 }
 
+/// The whole redirect (guide v1.10). Signed out: welcome and sign-in.
+/// Signed in: first find out who it is ("لحظة…"), and only then decide.
+/// Team members (admin, teacher, institute director) go straight to their
+/// own app and are never asked for the student details; only students go
+/// through the profile step and then the student app.
+String? appRedirect(Session session, UserRole role, bool ready, String location) {
+  if (!session.signedIn) return guard(session, location);
+  if (!ready) return location == Routes.loading ? null : Routes.loading;
+  if (role != UserRole.student) {
+    final home = roleHome(role, true, Routes.home)!;
+    final inSignIn = location == Routes.welcome || location == Routes.phone || location == Routes.code;
+    if (location == Routes.loading || location == Routes.home || location == Routes.profile || inSignIn) return home;
+    return roleGuard(role, location);
+  }
+  final first = guard(session, location);
+  if (first != null) return first;
+  if (session.needsProfile) return null;
+  return roleHome(role, true, location) ?? roleGuard(role, location);
+}
+
 /// Team screens: the teacher dashboard for teachers and admins, the admin
 /// dashboard for admins only. The server checks the role again on every write.
 String? roleGuard(UserRole role, String location) {
@@ -90,13 +110,12 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: Routes.welcome,
     refreshListenable: refresh,
     redirect: (context, state) {
-      final session = ref.read(sessionProvider);
-      final location = state.matchedLocation;
-      final first = guard(session, location);
-      if (first != null) return first;
-      if (!session.signedIn || session.needsProfile) return null;
-      final role = ref.read(roleProvider);
-      return roleHome(role, ref.read(roleReadyProvider), location) ?? roleGuard(role, location);
+      return appRedirect(
+        ref.read(sessionProvider),
+        ref.read(roleProvider),
+        ref.read(roleReadyProvider),
+        state.matchedLocation,
+      );
     },
     routes: [
       GoRoute(path: Routes.home, builder: (context, state) => const HomeShell()),
