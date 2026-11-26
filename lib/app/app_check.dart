@@ -21,8 +21,8 @@ Future<void> startAppCheck() async {
   if (!appCheckWanted(web: kIsWeb, platform: defaultTargetPlatform, androidOn: _android, webKey: _webKey)) return;
   try {
     await FirebaseAppCheck.instance.activate(
-      androidProvider: AndroidProvider.playIntegrity,
-      webProvider: kIsWeb ? ReCaptchaV3Provider(_webKey) : null,
+      providerAndroid: const AndroidPlayIntegrityProvider(),
+      providerWeb: kIsWeb ? ReCaptchaV3Provider(_webKey) : null,
     );
   } catch (_) {
     // Never block the app on App Check: the console decides enforcement.
