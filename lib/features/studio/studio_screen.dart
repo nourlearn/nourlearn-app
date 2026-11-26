@@ -15,6 +15,7 @@ import '../../domain/support.dart';
 import '../../widgets/math_keys.dart';
 import '../../widgets/noor_fields.dart';
 import '../../widgets/noor_icon.dart';
+import '../../widgets/segmented.dart';
 import '../../widgets/brand_mark.dart';
 import '../billing/billing_widgets.dart';
 import '../admin/staff_menu.dart';
