@@ -1,10 +1,10 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/assessment_state.dart';
 import '../../app/billing_state.dart';
+import '../../app/device_state.dart';
 import '../../app/flavor.dart';
 import '../../app/learning.dart';
 import '../../app/session.dart';
@@ -14,6 +14,7 @@ import '../../app/theme_mode.dart';
 import '../../core/arabic_text.dart';
 import '../../domain/big_exam.dart';
 import '../../domain/content.dart';
+import '../../domain/devices.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/progress.dart';
 import '../billing/billing_widgets.dart';
@@ -23,21 +24,14 @@ import '../billing/billing_widgets.dart';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  static String deviceName() {
-    if (kIsWeb) return 'متصفح (بينحسب كمبيوتر)';
-    return switch (defaultTargetPlatform) {
-      TargetPlatform.android => 'موبايل أندرويد',
-      TargetPlatform.iOS => 'آيفون',
-      TargetPlatform.windows => 'كمبيوتر ويندوز',
-      TargetPlatform.macOS => 'ماك',
-      _ => 'كمبيوتر',
-    };
-  }
+  static String deviceName() => thisDeviceName();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final palette = NoorPalette.of(context);
+    final userId = ref.watch(sessionProvider).user?.id;
+    final devices = userId == null ? const <BoundDevice>[] : (ref.watch(devicesOfProvider(userId)).value ?? const <BoundDevice>[]);
     final prefs = ref.watch(notificationPrefsProvider);
     final setPrefs = ref.read(notificationPrefsProvider.notifier).update;
     final mode = ref.watch(themeModeProvider);
@@ -112,17 +106,28 @@ class SettingsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      NoorIcon(NoorIcons.devices, size: 22, color: palette.accentText),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text(deviceName(), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700))),
-                      const Tag('هالجهاز'),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
+                  for (final kind in DeviceKind.values)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        children: [
+                          NoorIcon(NoorIcons.devices, size: 22, color: palette.accentText),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              () {
+                                final bound = devices.where((d) => d.kind == kind);
+                                return bound.isEmpty ? '${kind.label}: فاضي' : '${kind.label}: ${bound.first.name}';
+                              }(),
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          if (kind == thisDeviceKind()) const Tag('هالجهاز'),
+                        ],
+                      ),
+                    ),
                   Text(
-                    'حسابك بيشتغل على موبايل وكمبيوتر بس. لتنقله لجهاز جديد ابعت طلب للدعم.',
+                    'حسابك بيشتغل على موبايل واحد وكمبيوتر واحد بس. لتنقله لجهاز جديد ابعت طلب للدعم.',
                     style: TextStyle(fontSize: 13.5, height: 1.6, color: palette.muted),
                   ),
                   const SizedBox(height: 10),

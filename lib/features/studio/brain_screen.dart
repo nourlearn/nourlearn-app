@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/backend.dart';
+import '../../app/brain_notes_state.dart';
 import '../../app/session.dart';
 import '../../app/studio_state.dart';
 import '../../app/team_state.dart';
 import '../../app/theme.dart';
+import '../../data/studio/brain_notes.dart';
 import '../../domain/billing.dart';
 import '../../domain/studio.dart';
 import '../../domain/team.dart';
@@ -64,15 +66,16 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
             ),
             const SizedBox(height: 16),
             NoorSegmented(
-              items: const [SegmentItem('ملفاتي'), SegmentItem('أسلوبي'), SegmentItem('صوتي'), SegmentItem('تمارين')],
+              items: const [SegmentItem('ملفاتي'), SegmentItem('شروحاتي'), SegmentItem('أسلوبي'), SegmentItem('صوتي'), SegmentItem('تمارين')],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
             ),
             const SizedBox(height: 16),
             switch (_tab) {
               0 => _files(key),
-              1 => _style(key),
-              2 => _voice(),
+              1 => _NotesTab(subjectKey: key),
+              2 => _style(key),
+              3 => _voice(),
               _ => _generated(subjectId),
             },
           ],
@@ -87,7 +90,7 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
       return Panel(
         child: Text(
           'رفع الملفات بيشتغل لما ننقل المنصة للخطة المدفوعة (التخزين والسيرفر اللي بيقرا الملفات).\n'
-          'لهلق جهّز ملفاتك (شروحات، نماذج وزارية، صور دفاترك) بمجلد عندك، وعبّي «أسلوبي»: هاد بينحفظ من هلق.',
+          'لهلق جهّز ملفاتك (نماذج وزارية، صور دفاترك) بمجلد عندك، واكتب شروحاتك بـ «شروحاتي» وعبّي «أسلوبي»: هدول بينحفظوا من هلق.',
           style: TextStyle(fontSize: 14.5, height: 1.7, color: palette.muted),
         ),
       );
@@ -328,6 +331,171 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
                       ),
                     ],
                   ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// «شروحاتي» (guide v1.11): written explanations, saved now, searched by the
+/// tutor later.
+class _NotesTab extends ConsumerStatefulWidget {
+  const _NotesTab({required this.subjectKey});
+
+  final String subjectKey;
+
+  @override
+  ConsumerState<_NotesTab> createState() => _NotesTabState();
+}
+
+class _NotesTabState extends ConsumerState<_NotesTab> {
+  final _title = TextEditingController();
+  final _unit = TextEditingController();
+  final _body = TextEditingController();
+  String? _editing;
+  String? _error;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    for (final c in [_title, _unit, _body]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final problem = BrainNote.problem(title: _title.text, unit: _unit.text, body: _body.text);
+    setState(() => _error = problem);
+    if (problem != null) return;
+    final uid = ref.read(sessionProvider).user?.id ?? 'demo';
+    setState(() => _saving = true);
+    try {
+      await ref.read(brainNotesRepositoryProvider).save(
+            widget.subjectKey,
+            id: _editing,
+            title: _title.text,
+            unit: _unit.text,
+            body: _body.text,
+            authorUid: uid,
+          );
+      ref.invalidate(brainNotesProvider(widget.subjectKey));
+      for (final c in [_title, _unit, _body]) {
+        c.clear();
+      }
+      if (mounted) {
+        setState(() => _editing = null);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انحفظ الشرح')));
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = 'ما انحفظ، جرّب مرة تانية');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _edit(BrainNote n) => setState(() {
+        _editing = n.id;
+        _title.text = n.title;
+        _unit.text = n.unit;
+        _body.text = n.body;
+        _error = null;
+      });
+
+  Future<void> _delete(BrainNote n) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('حذف الشرح؟'),
+        content: Text(n.title),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('لا')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('احذف')),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    await ref.read(brainNotesRepositoryProvider).delete(widget.subjectKey, n.id);
+    ref.invalidate(brainNotesProvider(widget.subjectKey));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NoorPalette.of(context);
+    final notes = ref.watch(brainNotesProvider(widget.subjectKey)).value ?? const <BrainNote>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'اكتب أو الصق شروحاتك هون: شرح درس، أمثلة محلولة، ملاحظات بتحكيها بالصف. '
+          'كل ما كتبت أكتر وبأسلوبك، المدرس الذكي بيشرح متلك أكتر. بينحفظوا من هلق.',
+          style: TextStyle(fontSize: 14, height: 1.7, color: palette.muted),
+        ),
+        const SizedBox(height: 12),
+        NoorTextField(label: 'العنوان', controller: _title, hint: 'مثلاً: التكامل بالتجزئة'),
+        const SizedBox(height: 10),
+        NoorTextField(label: 'الوحدة (اختياري)', controller: _unit, hint: 'مثلاً: الوحدة ٣، التكامل'),
+        const SizedBox(height: 10),
+        NoorTextField(
+          label: 'الشرح',
+          controller: _body,
+          hint: 'اكتب الشرح متل ما بتحكيه للطلاب…',
+          maxLines: 10,
+          helperText: 'لحد ${BrainNote.maxBody} حرف',
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        ],
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton(
+                onPressed: _saving ? null : _save,
+                child: Text(_editing == null ? 'احفظ الشرح' : 'احفظ التعديل'),
+              ),
+            ),
+            if (_editing != null) ...[
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: () => setState(() {
+                  _editing = null;
+                  for (final c in [_title, _unit, _body]) {
+                    c.clear();
+                  }
+                }),
+                child: const Text('إلغاء'),
+              ),
+            ],
+          ],
+        ),
+        SectionLabel('شروحاتي (${notes.length})'),
+        if (notes.isEmpty) Text('لسا ما كتبت شروحات لهالمادة.', style: TextStyle(color: palette.muted)),
+        for (final n in notes)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Panel(
+              padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(n.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                        if (n.unit.isNotEmpty) Text(n.unit, style: TextStyle(fontSize: 12.5, color: palette.muted)),
+                        const SizedBox(height: 4),
+                        Text(n.body, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, height: 1.6)),
+                      ],
+                    ),
+                  ),
+                  IconButton(tooltip: 'تعديل', icon: const Icon(Icons.edit_rounded, size: 20), onPressed: () => _edit(n)),
+                  IconButton(tooltip: 'حذف', icon: const Icon(Icons.delete_outline_rounded, size: 20), onPressed: () => _delete(n)),
                 ],
               ),
             ),

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/admin_state.dart';
+import '../../app/device_state.dart';
 import '../../app/session.dart';
 import '../../app/studio_state.dart';
 import '../../app/support_state.dart';
@@ -13,6 +14,7 @@ import '../../app/team_state.dart';
 import '../../app/theme.dart';
 import '../../data/auth/auth_repository.dart';
 import '../../domain/billing.dart';
+import '../../domain/devices.dart';
 import '../../domain/studio.dart';
 import '../../domain/support.dart';
 import '../../domain/team.dart';
@@ -842,7 +844,7 @@ class _StudentCard extends StatelessWidget {
   }
 }
 
-class _StudentDetails extends StatelessWidget {
+class _StudentDetails extends ConsumerWidget {
   const _StudentDetails({required this.student, required this.subs, required this.payments, required this.scroll});
 
   final StudentRow student;
@@ -851,10 +853,11 @@ class _StudentDetails extends StatelessWidget {
   final ScrollController scroll;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = NoorPalette.of(context);
     final p = student.profile;
     final now = DateTime.now();
+    final devices = ref.watch(devicesOfProvider(student.id)).value ?? const <BoundDevice>[];
     Widget line(String label, String value, {bool copy = false, bool ltr = false}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(
@@ -889,6 +892,43 @@ class _StudentDetails extends StatelessWidget {
         line('المحافظة', p.governorate),
         line('التخصص اللي بدو ياه', p.targetSpecialization),
         line('تاريخ التسجيل', student.joinedAt == null ? '' : shortDate(student.joinedAt!)),
+        const SectionLabel('الأجهزة'),
+        for (final kind in DeviceKind.values)
+          line(kind.label, () {
+            final bound = devices.where((d) => d.kind == kind);
+            if (bound.isEmpty) return 'فاضي';
+            final d = bound.first;
+            return '${d.name} · من ${shortDate(d.boundAt)}';
+          }()),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.phonelink_erase_rounded, size: 19),
+            label: const Text('تصفير الأجهزة'),
+            onPressed: devices.isEmpty
+                ? null
+                : () async {
+                    final sure = await showDialog<bool>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: const Text('تصفير أجهزة الطالب؟'),
+                        content: Text('${p.fullName} رح يقدر يربط موبايل وكمبيوتر جداد بأول دخول.'),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('لا')),
+                          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('صفّر')),
+                        ],
+                      ),
+                    );
+                    if (sure != true) return;
+                    await ref.read(deviceRegistryProvider).reset(student.id);
+                    ref.invalidate(devicesOfProvider(student.id));
+                    ref.read(auditProvider.notifier).add('صفّر أجهزة طالب', p.fullName);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انصفّرت الأجهزة')));
+                    }
+                  },
+          ),
+        ),
         const SectionLabel('الاشتراكات'),
         if (subs.isEmpty)
           _muted(context, 'ما عندو اشتراكات.')

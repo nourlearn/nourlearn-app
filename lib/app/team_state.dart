@@ -146,7 +146,7 @@ class AuditController extends Notifier<List<AuditEntry>> {
     final repo = ref.watch(auditRepositoryProvider);
     if (repo == null) {
       return [
-        AuditEntry(at: DateTime.now().subtract(const Duration(days: 1)), actor: 'نور', action: 'نشر إعلان', detail: 'أهلاً بمنصة نور'),
+        AuditEntry(at: DateTime.now().subtract(const Duration(days: 1)), actor: 'نور', action: 'نشر إعلان', detail: 'أهلاً بمنصة نون'),
       ];
     }
     // Only the administration may read the log.

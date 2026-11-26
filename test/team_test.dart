@@ -107,4 +107,24 @@ void main() {
     expect(find.text('تقارير المعهد'), findsOneWidget);
     expect(find.text('اشتراك فعّال'), findsOneWidget);
   });
+
+  testWidgets('the teacher writes an explanation for the tutor (guide v1.11)', (tester) async {
+    tester.view.physicalSize = const Size(1200, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_host(const BrainScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('شروحاتي'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('احفظ الشرح'));
+    await tester.pumpAndSettle();
+    expect(find.text('اكتب عنوان للشرح'), findsOneWidget);
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'التكامل بالتجزئة');
+    await tester.enterText(fields.at(2), 'منختار u وdv بحيث يصير التكامل أسهل.');
+    await tester.tap(find.text('احفظ الشرح'));
+    await tester.pumpAndSettle();
+    expect(find.text('التكامل بالتجزئة'), findsOneWidget);
+    expect(find.text('شروحاتي (1)'), findsOneWidget);
+  });
 }

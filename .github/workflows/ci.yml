@@ -69,7 +69,7 @@ jobs:
           path: |
             nourlearn.apk
             nourlearn-demo.apk
-          retention-days: 30
+          retention-days: 5
 
   windows:
     name: Build Windows
@@ -95,7 +95,7 @@ jobs:
         with:
           name: nourlearn-windows
           path: build/windows/x64/runner/Release/
-          retention-days: 30
+          retention-days: 5
 
   web:
     name: Build Web
@@ -113,7 +113,7 @@ jobs:
         with:
           name: nourlearn-web
           path: build/web/
-          retention-days: 30
+          retention-days: 5
 
   deploy:
     name: Deploy web and rules (Firebase)

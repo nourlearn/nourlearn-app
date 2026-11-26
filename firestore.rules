@@ -178,6 +178,25 @@ service cloud.firestore {
         && request.time <= e.startsAt + duration.value(e.minutes + 5, 'm');
     }
 
+    // Two devices per student (guide v1.11): one mobile and one computer
+    // slot. The student only claims a free slot or refreshes lastSeen on
+    // their own; freeing a slot is for the administration.
+    match /users/{uid}/devices/{kind} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid
+        && kind in ['mobile', 'computer']
+        && request.resource.data.keys().hasOnly(['deviceId', 'name', 'boundAt', 'lastSeen'])
+        && request.resource.data.deviceId is string
+        && request.resource.data.deviceId.size() >= 16 && request.resource.data.deviceId.size() <= 64
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.boundAt == request.time
+        && request.resource.data.lastSeen == request.time;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen'])
+        && request.resource.data.lastSeen == request.time;
+      allow delete: if isAdmin();
+    }
+
     match /users/{uid}/attempts/{id} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || isDirector());
       allow create: if signedIn() && request.auth.uid == uid
@@ -192,6 +211,21 @@ service cloud.firestore {
     // The teacher's instructions and model answers for their subject's tutor.
     match /brain/{key} {
       allow read, write: if isAdmin() || teachesKey(key);
+    }
+
+    // «شروحاتي» (guide v1.11): written explanations the tutor will search.
+    match /brain/{key}/notes/{id} {
+      allow read: if isAdmin() || teachesKey(key);
+      allow create, update: if (isAdmin() || teachesKey(key))
+        && request.resource.data.keys().hasOnly(['title', 'unit', 'body', 'authorUid', 'updatedAt'])
+        && request.resource.data.title is string && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.unit is string && request.resource.data.unit.size() <= 80
+        && request.resource.data.body is string && request.resource.data.body.size() > 0
+        && request.resource.data.body.size() <= 20000
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin() || teachesKey(key);
     }
 
     // Append-only: nobody edits or deletes an entry.

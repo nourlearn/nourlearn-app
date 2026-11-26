@@ -13,7 +13,7 @@ class NoorApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
-      title: 'منصة نور التعليمية',
+      title: 'منصة نون التعليمية',
       debugShowCheckedModeBanner: false,
       routerConfig: ref.watch(routerProvider),
       theme: buildNoorTheme(Brightness.light),
