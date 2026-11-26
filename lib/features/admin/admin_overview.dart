@@ -135,12 +135,15 @@ class AdminOverview extends ConsumerWidget {
               : Column(
                   children: [
                     for (final t in attention)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(t.icon, color: palette.warm),
-                        title: Text(t.text, style: const TextStyle(fontSize: 14.5)),
-                        trailing: Icon(Icons.chevron_left_rounded, color: palette.muted),
-                        onTap: () => onOpen(t.section),
+                      Material(
+                        type: MaterialType.transparency,
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(t.icon, color: palette.warm),
+                          title: Text(t.text, style: const TextStyle(fontSize: 14.5)),
+                          trailing: Icon(Icons.chevron_left_rounded, color: palette.muted),
+                          onTap: () => onOpen(t.section),
+                        ),
                       ),
                   ],
                 ),
