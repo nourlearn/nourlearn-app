@@ -12,7 +12,6 @@ import '../../app/theme.dart';
 import '../../core/digits.dart';
 import '../../domain/billing.dart';
 import '../../domain/content.dart';
-import '../../domain/studio.dart';
 import '../../widgets/brand_mark.dart';
 import '../../widgets/noor_fields.dart';
 import '../../widgets/noor_icon.dart';
