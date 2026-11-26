@@ -13,6 +13,7 @@ import '../../core/digits.dart';
 import '../../domain/billing.dart';
 import '../../domain/content.dart';
 import '../../domain/studio.dart';
+import '../../widgets/brand_mark.dart';
 import '../../widgets/noor_fields.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/segmented.dart';
@@ -21,6 +22,7 @@ import '../billing/subscription_screen.dart';
 import '../studio/studio_screen.dart';
 import '../support/support_screens.dart';
 import 'admin_exams.dart';
+import 'admin_overview.dart';
 import 'admin_team.dart';
 import 'staff_menu.dart';
 
@@ -29,7 +31,50 @@ import 'staff_menu.dart';
 class AdminScreen extends ConsumerStatefulWidget {
   const AdminScreen({super.key});
 
-  static const tabs = ['نظرة عامة', 'الدفعات', 'المحتوى', 'الأكواد', 'الأسعار', 'الاشتراكات', 'الإعلانات', 'الامتحان الشامل', 'المفاضلة', 'الدعم', 'الفريق', 'السجل'];
+  /// The dashboard's sections (guide v1.10), grouped in [groups].
+  static const tabs = [
+    'نظرة عامة',
+    'الطلاب',
+    'الدفعات',
+    'الاشتراكات',
+    'الأكواد',
+    'الأسعار',
+    'المحتوى',
+    'الامتحان الشامل',
+    'المفاضلة',
+    'الإعلانات',
+    'الدعم',
+    'الفريق',
+    'السجل',
+  ];
+
+  static const groups = <(String, List<String>)>[
+    ('', ['نظرة عامة']),
+    ('الطلاب والمال', ['الطلاب', 'الدفعات', 'الاشتراكات', 'الأكواد', 'الأسعار']),
+    ('التعليم', ['المحتوى', 'الامتحان الشامل', 'المفاضلة']),
+    ('التواصل', ['الإعلانات', 'الدعم']),
+    ('الإدارة', ['الفريق', 'السجل']),
+  ];
+
+  static const icons = <String, IconData>{
+    'نظرة عامة': Icons.space_dashboard_rounded,
+    'الطلاب': Icons.groups_rounded,
+    'الدفعات': Icons.account_balance_wallet_rounded,
+    'الاشتراكات': Icons.card_membership_rounded,
+    'الأكواد': Icons.qr_code_2_rounded,
+    'الأسعار': Icons.sell_rounded,
+    'المحتوى': Icons.video_library_rounded,
+    'الامتحان الشامل': Icons.assignment_rounded,
+    'المفاضلة': Icons.leaderboard_rounded,
+    'الإعلانات': Icons.campaign_rounded,
+    'الدعم': Icons.support_agent_rounded,
+    'الفريق': Icons.badge_rounded,
+    'السجل': Icons.history_rounded,
+  };
+
+  /// Computers and the web get a side bar from this width.
+  static const wideFrom = 900.0;
+
   static const approveLabel = 'فعّل';
   static const publishLabel = 'وافق وانشر';
 
@@ -38,50 +83,174 @@ class AdminScreen extends ConsumerStatefulWidget {
 }
 
 class _AdminScreenState extends ConsumerState<AdminScreen> {
-  int _tab = 0;
+  String _tab = AdminScreen.tabs.first;
+
+  void _open(String tab) => setState(() => _tab = tab);
+
+  Widget _body() => switch (_tab) {
+        'الطلاب' => const AdminStudentsTab(),
+        'الدفعات' => const _PaymentsTab(),
+        'الاشتراكات' => const _SubscriptionsTab(),
+        'الأكواد' => const _CodesTab(),
+        'الأسعار' => const _PricesTab(),
+        'المحتوى' => const _ContentTab(),
+        'الامتحان الشامل' => const AdminExamsTab(),
+        'المفاضلة' => const CutoffsTab(),
+        'الإعلانات' => const _AnnouncementsTab(),
+        'الدعم' => const _SupportTab(),
+        'الفريق' => ref.watch(isDemoProvider) ? const TeamTab() : const LiveTeamTab(),
+        'السجل' => const AuditTab(),
+        _ => AdminOverview(onOpen: _open),
+      };
 
   @override
   Widget build(BuildContext context) {
+    // Red counters next to the sections that are waiting for the admin.
+    final badges = <String, int>{
+      'الدفعات': (ref.watch(pendingPaymentsProvider).value ?? const []).length,
+      'المحتوى': (ref.watch(pendingSubmissionsProvider).value ?? const []).length,
+      'الدعم': (ref.watch(allTicketsProvider).value ?? const []).where((t) => !t.closed).length,
+    };
+    final wide = MediaQuery.sizeOf(context).width >= AdminScreen.wideFrom;
+    final header = PageHeader(
+      title: 'لوحة الإدارة',
+      subtitle: _tab == AdminScreen.tabs.first ? null : _tab,
+      trailing: const StaffMenu(),
+    );
+    if (wide) {
+      return Scaffold(
+        body: SafeArea(
+          child: Row(
+            children: [
+              _AdminSideBar(current: _tab, badges: badges, onOpen: _open),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(28, 16, 28, 32),
+                  children: [
+                    header,
+                    const SizedBox(height: 18),
+                    Align(
+                      alignment: AlignmentDirectional.topStart,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1200),
+                        child: KeyedSubtree(key: ValueKey(_tab), child: _body()),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
-            const PageHeader(title: 'لوحة الإدارة', trailing: StaffMenu()),
+            header,
             const SizedBox(height: 14),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  for (var i = 0; i < AdminScreen.tabs.length; i++)
+                  for (final t in AdminScreen.tabs)
                     Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 8),
-                      child: ChoiceChip(
-                        label: Text(AdminScreen.tabs[i]),
-                        selected: i == _tab,
-                        onSelected: (_) => setState(() => _tab = i),
+                      padding: const EdgeInsetsDirectional.only(end: 8, top: 6),
+                      child: Badge(
+                        isLabelVisible: (badges[t] ?? 0) > 0,
+                        label: Text('${badges[t] ?? 0}'),
+                        child: ChoiceChip(
+                          avatar: Icon(AdminScreen.icons[t], size: 18),
+                          label: Text(t),
+                          selected: t == _tab,
+                          onSelected: (_) => _open(t),
+                        ),
                       ),
                     ),
                 ],
               ),
             ),
             const SizedBox(height: 18),
-            switch (_tab) {
-              0 => _Overview(onOpen: (i) => setState(() => _tab = i)),
-              1 => const _PaymentsTab(),
-              2 => const _ContentTab(),
-              3 => const _CodesTab(),
-              4 => const _PricesTab(),
-              5 => const _SubscriptionsTab(),
-              6 => const _AnnouncementsTab(),
-              7 => const AdminExamsTab(),
-              8 => const CutoffsTab(),
-              9 => const _SupportTab(),
-              10 => ref.watch(isDemoProvider) ? const TeamTab() : const LiveTeamTab(),
-              _ => const AuditTab(),
-            },
+            KeyedSubtree(key: ValueKey(_tab), child: _body()),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Computer navigation for the dashboard: the sections in groups, the
+/// current one on a soft blue pill, and a counter on what is waiting.
+class _AdminSideBar extends StatelessWidget {
+  const _AdminSideBar({required this.current, required this.badges, required this.onOpen});
+
+  final String current;
+  final Map<String, int> badges;
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final palette = NoorPalette.of(context);
+    return Container(
+      width: 250,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        border: BorderDirectional(end: BorderSide(color: palette.border)),
+      ),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 22, 14, 22),
+        children: [
+          const Padding(padding: EdgeInsetsDirectional.only(start: 6), child: BrandMark(size: 36)),
+          const SizedBox(height: 18),
+          for (final (group, items) in AdminScreen.groups) ...[
+            if (group.isNotEmpty)
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(10, 16, 10, 6),
+                child: Text(group, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: palette.muted)),
+              ),
+            for (final t in items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Material(
+                  color: t == current ? NoorColors.blue.withValues(alpha: 0.16) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => onOpen(t),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                      child: Row(
+                        children: [
+                          Icon(AdminScreen.icons[t], size: 20, color: t == current ? palette.accentText : palette.muted),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              t,
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: t == current ? FontWeight.w700 : FontWeight.w500,
+                                color: t == current ? palette.accentText : null,
+                              ),
+                            ),
+                          ),
+                          if ((badges[t] ?? 0) > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(color: NoorColors.red, borderRadius: BorderRadius.circular(10)),
+                              child: Text('${badges[t]}',
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ],
       ),
     );
   }
@@ -130,53 +299,6 @@ Widget _empty(BuildContext context, String text) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Text(text, textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: NoorPalette.of(context).muted)),
     );
-
-// ───────────────────────────── Overview ─────────────────────────────
-
-class _Overview extends ConsumerWidget {
-  const _Overview({required this.onOpen});
-
-  final ValueChanged<int> onOpen;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final palette = NoorPalette.of(context);
-    final now = DateTime.now();
-    final pending = ref.watch(pendingPaymentsProvider).value ?? const <PaymentRequest>[];
-    final content = ref.watch(pendingSubmissionsProvider).value ?? const <Submission>[];
-    final subs = ref.watch(allSubscriptionsProvider).value ?? const <Subscription>[];
-    final payments = ref.watch(allPaymentsProvider).value ?? const <PaymentRequest>[];
-    final income = payments
-        .where((p) => p.status == PaymentStatus.approved && p.createdAt.year == now.year && p.createdAt.month == now.month)
-        .fold<int>(0, (a, p) => a + p.amountSyp);
-    Widget tile(String value, String label, int tab) => Expanded(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => onOpen(tab),
-            child: StatTile(value: value, label: label),
-          ),
-        );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(children: [tile('${pending.length}', 'طلب دفع بانتظارك', 1), const SizedBox(width: 10), tile('${content.length}', 'محتوى بانتظار الموافقة', 2)]),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            tile('${subs.where((s) => s.isActive(now)).length}', 'اشتراك فعّال', 5),
-            const SizedBox(width: 10),
-            tile(formatSyp(income), 'دخل هالشهر', 1),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Text(
-          'نسب التوزيع (الأستاذ / المنصة / المعهد) بتنضبط من هون بعد ما يتفق الشركاء (البند ١ من القرارات المفتوحة).',
-          style: TextStyle(fontSize: 13, height: 1.6, color: palette.muted),
-        ),
-      ],
-    );
-  }
-}
 
 // ───────────────────────────── Payments ─────────────────────────────
 

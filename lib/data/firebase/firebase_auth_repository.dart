@@ -102,12 +102,54 @@ class FirestoreProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<void> save(String userId, StudentProfile p) => _doc(userId).set({
-        'fullName': p.fullName,
-        'phone': p.phone,
-        'governorate': p.governorate,
-        'parentPhone': p.parentPhone,
-        'targetSpecialization': p.targetSpecialization,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+  Future<void> save(String userId, StudentProfile p) async {
+    // createdAt once, on the first save: the admin dashboard counts new
+    // students by it (guide v1.10).
+    var first = false;
+    try {
+      first = (await _doc(userId).get()).data()?['createdAt'] == null;
+    } catch (_) {
+      first = false;
+    }
+    await _doc(userId).set({
+      'fullName': p.fullName,
+      'phone': p.phone,
+      'governorate': p.governorate,
+      'parentPhone': p.parentPhone,
+      'targetSpecialization': p.targetSpecialization,
+      'updatedAt': FieldValue.serverTimestamp(),
+      if (first) 'createdAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+}
+
+/// Every student who finished the details step, for the admin dashboard
+/// (guide v1.10). Only the administration and the institute director may
+/// list users (firestore.rules). One read per student, so the dashboard
+/// loads it once and refreshes on demand.
+class FirestoreStudentsDirectory implements StudentsDirectory {
+  FirestoreStudentsDirectory({FirebaseFirestore? db}) : _db = db ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _db;
+
+  @override
+  Future<List<StudentRow>> all() async {
+    final snap = await _db.collection('users').limit(5000).get();
+    DateTime? time(Object? v) => v is Timestamp ? v.toDate() : (v is String ? DateTime.tryParse(v) : null);
+    return [
+      for (final doc in snap.docs)
+        if (doc.data()['fullName'] is String)
+          StudentRow(
+            id: doc.id,
+            profile: StudentProfile(
+              fullName: doc.data()['fullName'] as String,
+              phone: (doc.data()['phone'] as String?) ?? '',
+              governorate: (doc.data()['governorate'] as String?) ?? '',
+              parentPhone: (doc.data()['parentPhone'] as String?) ?? '',
+              targetSpecialization: (doc.data()['targetSpecialization'] as String?) ?? '',
+            ),
+            joinedAt: time(doc.data()['createdAt']) ?? time(doc.data()['updatedAt']),
+          ),
+    ];
+  }
 }

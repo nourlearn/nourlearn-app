@@ -53,3 +53,42 @@ class InMemoryProfileRepository implements ProfileRepository {
     _profiles[userId] = profile;
   }
 }
+
+/// Demo students for the admin dashboard; the first three match the demo
+/// payments, subscriptions and tickets.
+class DemoStudentsDirectory implements StudentsDirectory {
+  DemoStudentsDirectory({DateTime? now}) : _now = now ?? DateTime.now();
+
+  final DateTime _now;
+
+  static const _people = [
+    ('student-rama', 'راما محمد الأحمد', 'دمشق', 'الطب البشري'),
+    ('student-omar', 'عمر خالد الحلبي', 'حلب', 'الهندسة المعلوماتية'),
+    ('student-lana', 'لانا سامر الخطيب', 'حمص', 'الصيدلة'),
+    ('student-yousef', 'يوسف أحمد العلي', 'ريف دمشق', 'طب الأسنان'),
+    ('student-sara', 'سارة ماهر النجار', 'دمشق', 'الطب البشري'),
+    ('student-hadi', 'هادي فراس الشامي', 'اللاذقية', 'الهندسة المدنية'),
+    ('student-maya', 'مايا رامي حداد', 'طرطوس', 'لسا ما قررت'),
+    ('student-karim', 'كريم وائل السيد', 'حماة', 'الهندسة المعمارية'),
+    ('student-noura', 'نورا باسل القاسم', 'دمشق', 'الصيدلة'),
+    ('student-adam', 'آدم جهاد المصري', 'درعا', 'العلوم'),
+    ('student-tala', 'تالا عماد الحسن', 'ريف دمشق', 'الطب البشري'),
+    ('student-ali', 'علي حسن إبراهيم', 'حمص', 'الهندسة الميكانيكية والكهربائية'),
+  ];
+
+  @override
+  Future<List<StudentRow>> all() async => [
+        for (var i = 0; i < _people.length; i++)
+          StudentRow(
+            id: _people[i].$1,
+            profile: StudentProfile(
+              fullName: _people[i].$2,
+              phone: '+96394400${(1000 + i * 37).toString().padLeft(4, '0')}',
+              governorate: _people[i].$3,
+              parentPhone: '+96393300${(2000 + i * 41).toString().padLeft(4, '0')}',
+              targetSpecialization: _people[i].$4,
+            ),
+            joinedAt: _now.subtract(Duration(days: i * 3, hours: i)),
+          ),
+      ];
+}

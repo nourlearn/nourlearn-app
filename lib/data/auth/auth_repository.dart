@@ -35,3 +35,20 @@ class AuthException implements Exception {
   @override
   String toString() => message;
 }
+
+/// A student as the administration sees them in the students list.
+class StudentRow {
+  const StudentRow({required this.id, required this.profile, this.joinedAt});
+
+  /// The account id (users/{id}).
+  final String id;
+  final StudentProfile profile;
+
+  /// When the details were first saved; null for very old accounts.
+  final DateTime? joinedAt;
+}
+
+/// All students, for the admin dashboard (guide v1.10).
+abstract interface class StudentsDirectory {
+  Future<List<StudentRow>> all();
+}
