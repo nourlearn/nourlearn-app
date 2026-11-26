@@ -46,7 +46,7 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    expect(find.text('منصة نور'), findsOneWidget);
+    expect(find.text('منصة نون'), findsOneWidget);
     expect(find.text('أستاذك معك،\nبأي ساعة.', findRichText: true), findsOneWidget);
     expect(find.text(WelcomeScreen.google), findsOneWidget);
     expect(find.text(WelcomeScreen.phone), findsOneWidget);

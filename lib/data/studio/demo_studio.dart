@@ -47,7 +47,7 @@ class DemoStudioRepository implements StudioRepository {
     _announcements.add(
       Announcement(
         id: 'ann-seed-1',
-        title: 'أهلاً بمنصة نور',
+        title: 'أهلاً بمنصة نون',
         body: 'أول درس بكل مادة مجاني. جرّب الاختبارات واسأل المدرس الذكي.',
         audience: Audience.all,
         authorName: 'إدارة المنصة',

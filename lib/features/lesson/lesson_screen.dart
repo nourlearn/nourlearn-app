@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/billing_state.dart';
+import '../../app/device_state.dart';
 import '../../app/learning.dart';
 import '../../app/support_state.dart';
 import '../../app/theme.dart';
 import '../../domain/content.dart';
+import '../../domain/video.dart';
 import '../../widgets/form_page.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/segmented.dart';
@@ -49,6 +51,27 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
   void dispose() {
     _notes.dispose();
     super.dispose();
+  }
+
+  /// Asks for a playback ticket (guide v1.11). Until the server is live the
+  /// answer says why there is no video, in words the student understands.
+  Future<void> _play(LessonRef r, bool subscribed) async {
+    if (!subscribed && !r.lesson.isFree) {
+      _snack(VideoUnavailable.locked.message);
+      return;
+    }
+    final deviceId = await ref.read(deviceIdStoreProvider).id();
+    final answer = await ref.read(videoGateProvider).ticket(
+          lessonId: r.lesson.id,
+          videoId: r.lesson.videoId,
+          deviceId: deviceId,
+        );
+    if (!mounted) return;
+    if (answer.ticket == null) {
+      _snack((answer.reason ?? VideoUnavailable.serverPending).message);
+      return;
+    }
+    _snack('الفيديو جاهز');
   }
 
   void _snack(String text) {
@@ -94,7 +117,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-              _VideoArea(onPlay: () => _snack('الفيديو بيشتغل لما نربط الدروس على Bunny')),
+              _VideoArea(onPlay: () => _play(r, subscribed)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                 child: Column(

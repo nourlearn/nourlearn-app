@@ -6,6 +6,7 @@ import '../features/auth/code_screen.dart';
 import '../features/auth/phone_screen.dart';
 import '../features/auth/profile_setup_screen.dart';
 import '../domain/billing.dart';
+import '../domain/devices.dart';
 import '../domain/studio.dart';
 import '../features/admin/admin_screen.dart';
 import '../features/billing/activate_screen.dart';
@@ -16,6 +17,7 @@ import '../features/exams/big_exam_screen.dart';
 import '../features/exams/placement_screen.dart';
 import '../features/exams/quiz_screen.dart';
 import '../features/home/home_shell.dart';
+import '../features/home/device_blocked_screen.dart';
 import '../features/home/role_loading_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/notifications/notifications_screen.dart';
@@ -31,6 +33,7 @@ import '../features/studio/studio_screen.dart';
 import '../features/subjects/subject_screen.dart';
 import '../features/tutor/tutor_view.dart';
 import '../features/welcome/welcome_screen.dart';
+import 'device_state.dart';
 import 'session.dart';
 import 'studio_state.dart';
 
@@ -41,6 +44,7 @@ abstract final class Routes {
   static const phone = '/auth/phone';
   static const code = '/auth/code';
   static const profile = '/auth/profile';
+  static const device = '/device';
 }
 
 /// Where the session allows the user to be. Signed out: welcome and sign-in
@@ -75,7 +79,7 @@ String? roleHome(UserRole role, bool ready, String location) {
 /// Team members (admin, teacher, institute director) go straight to their
 /// own app and are never asked for the student details; only students go
 /// through the profile step and then the student app.
-String? appRedirect(Session session, UserRole role, bool ready, String location) {
+String? appRedirect(Session session, UserRole role, bool ready, String location, {DeviceCheck? device = DeviceCheck.ok}) {
   if (!session.signedIn) return guard(session, location);
   if (!ready) return location == Routes.loading ? null : Routes.loading;
   if (role != UserRole.student) {
@@ -87,6 +91,14 @@ String? appRedirect(Session session, UserRole role, bool ready, String location)
   final first = guard(session, location);
   if (first != null) return first;
   if (session.needsProfile) return null;
+  // Two devices per student (guide v1.11): wait for the check, and a device
+  // that is not bound stays on the «another device» screen.
+  if (device == null) return location == Routes.loading ? null : Routes.loading;
+  if (device == DeviceCheck.blocked) {
+    // The transfer request goes through support, so that stays open.
+    return location == Routes.device || location.startsWith('/support') ? null : Routes.device;
+  }
+  if (location == Routes.device || location == Routes.loading) return Routes.home;
   return roleHome(role, true, location) ?? roleGuard(role, location);
 }
 
@@ -104,6 +116,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(sessionProvider, (previous, next) => refresh.value++);
   ref.listen(roleProvider, (previous, next) => refresh.value++);
   ref.listen(roleReadyProvider, (previous, next) => refresh.value++);
+  ref.listen(deviceGateProvider, (previous, next) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
@@ -115,11 +128,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         ref.read(roleProvider),
         ref.read(roleReadyProvider),
         state.matchedLocation,
+        device: ref.read(deviceGateProvider),
       );
     },
     routes: [
       GoRoute(path: Routes.home, builder: (context, state) => const HomeShell()),
       GoRoute(path: Routes.loading, builder: (context, state) => const RoleLoadingScreen()),
+      GoRoute(path: Routes.device, builder: (context, state) => const DeviceBlockedScreen()),
       GoRoute(path: Routes.welcome, builder: (context, state) => const WelcomeScreen()),
       GoRoute(path: Routes.phone, builder: (context, state) => const PhoneScreen()),
       GoRoute(

@@ -7,9 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/admin_state.dart';
 import 'app/app.dart';
+import 'app/app_check.dart';
+import 'app/device_state.dart';
 import 'app/assessment_state.dart';
 import 'app/backend.dart';
 import 'app/billing_state.dart';
+import 'app/brain_notes_state.dart';
 import 'app/learning.dart';
 import 'app/session.dart';
 import 'app/exams_state.dart';
@@ -22,10 +25,12 @@ import 'data/tutor/tutor_repository.dart';
 import 'data/firebase/firestore_assessment.dart';
 import 'data/firebase/firestore_billing.dart';
 import 'data/firebase/firestore_content.dart';
+import 'data/firebase/firestore_devices.dart';
 import 'data/firebase/firestore_roles.dart';
 import 'data/firebase/firestore_staff.dart';
 import 'data/firebase/firestore_studio.dart';
 import 'data/firebase/firestore_support.dart';
+import 'data/studio/brain_notes.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -36,12 +41,16 @@ Future<void> main() async {
   }
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await startAppCheck();
   final auth = FirebaseAuthRepository();
   final container = ProviderContainer(
     overrides: [
       authRepositoryProvider.overrideWithValue(auth),
       profileRepositoryProvider.overrideWithValue(FirestoreProfileRepository()),
       studentsDirectoryProvider.overrideWithValue(FirestoreStudentsDirectory()),
+      deviceRegistryProvider.overrideWithValue(FirestoreDeviceRegistry()),
+      deviceIdStoreProvider.overrideWithValue(PrefsDeviceIdStore()),
+      brainNotesRepositoryProvider.overrideWithValue(FirestoreBrainNotes()),
       contentRepositoryProvider.overrideWithValue(FirestoreContentRepository()),
       rolesSourceProvider.overrideWithValue(FirestoreRoles()),
       studioRepositoryProvider.overrideWithValue(FirestoreStudioRepository()),

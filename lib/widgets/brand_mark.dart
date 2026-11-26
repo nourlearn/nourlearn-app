@@ -19,7 +19,7 @@ class NoorLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final letter = onBlue ? NoorColors.blue : Colors.white;
     return Semantics(
-      label: 'شعار منصة نور',
+      label: 'شعار منصة نون',
       image: true,
       child: Container(
         width: size,
@@ -73,7 +73,7 @@ class NoorLogo extends StatelessWidget {
   }
 }
 
-/// The logo next to «منصة نور».
+/// The logo next to «منصة نون».
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 40, this.color});
 
@@ -90,7 +90,7 @@ class BrandMark extends StatelessWidget {
         NoorLogo(size: size),
         SizedBox(width: size * 0.3),
         Text(
-          'منصة نور',
+          'منصة نون',
           style: TextStyle(
             fontSize: size * 0.5,
             fontWeight: FontWeight.w700,

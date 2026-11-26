@@ -70,7 +70,7 @@ void main() {
     addTearDown(c.dispose);
     await c.read(sessionProvider.notifier).signInWithGoogle();
     var notices = await c.read(noticesProvider.future);
-    expect(notices.map((n) => n.title), contains('أهلاً بمنصة نور'));
+    expect(notices.map((n) => n.title), contains('أهلاً بمنصة نون'));
 
     final userId = c.read(sessionProvider).user!.id;
     final studio = c.read(studioRepositoryProvider);

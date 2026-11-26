@@ -96,7 +96,7 @@ class _IntroSceneState extends State<IntroScene> with SingleTickerProviderStateM
                             offset: Offset(0, 16 * (1 - Curves.easeOutCubic.transform(name))),
                             child: Column(
                               children: [
-                                const Text('منصة نور', style: TextStyle(fontSize: 36, fontWeight: FontWeight.w700, color: Colors.white)),
+                                const Text('منصة نون', style: TextStyle(fontSize: 36, fontWeight: FontWeight.w700, color: Colors.white)),
                                 const SizedBox(height: 6),
                                 Text('أستاذك معك، بأي ساعة', style: TextStyle(fontSize: 18, color: Colors.white.withValues(alpha: 0.88))),
                               ],
