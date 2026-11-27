@@ -16,16 +16,16 @@ class DemoAssessmentRepository implements AssessmentRepository {
   final Duration delay;
   final List<ScheduledExam> _exams = [];
 
-  List<Cutoff> _cutoffs = const [
-    Cutoff('الطب البشري', 95),
-    Cutoff('طب الأسنان', 93),
-    Cutoff('الصيدلة', 90),
-    Cutoff('الهندسة المعلوماتية', 86),
-    Cutoff('الهندسة المعمارية', 84),
-    Cutoff('الهندسة المدنية', 80),
-    Cutoff('الهندسة الميكانيكية والكهربائية', 78),
-    Cutoff('العلوم', 62),
-  ];
+  CutoffTable _cutoffs = const CutoffTable(maxTotal: CutoffTable.defaultMaxTotal, items: [
+    Cutoff('الطب البشري', 2280),
+    Cutoff('طب الأسنان', 2232),
+    Cutoff('الصيدلة', 2160),
+    Cutoff('الهندسة المعلوماتية', 2064),
+    Cutoff('الهندسة المعمارية', 2016),
+    Cutoff('الهندسة المدنية', 1920),
+    Cutoff('الهندسة الميكانيكية والكهربائية', 1872),
+    Cutoff('العلوم', 1488),
+  ]);
 
   static List<String> _rotate(List<String> rightFirst, int shift) => [
         ...rightFirst.sublist(rightFirst.length - shift),
@@ -73,21 +73,48 @@ class DemoAssessmentRepository implements AssessmentRepository {
   }
 
   @override
-  Future<List<Cutoff>> cutoffs() async {
+  Future<CutoffTable> cutoffs() async {
     await _wait();
     return _cutoffs;
   }
 
   @override
-  Future<void> saveCutoffs(List<Cutoff> cutoffs) async {
+  Future<void> saveCutoffs(CutoffTable table) async {
     await _wait();
-    _cutoffs = List.unmodifiable(cutoffs);
+    _cutoffs = CutoffTable(maxTotal: table.maxTotal, items: List.unmodifiable(table.items));
+  }
+
+  final _added = <String, List<PlacementQuestion>>{};
+  var _nextPlacement = 0;
+
+  @override
+  Future<List<PlacementQuestion>> placementOf(String subjectKey) async {
+    await _wait();
+    return [...?_added[subjectKey]];
+  }
+
+  @override
+  Future<void> addPlacement(String subjectKey, PlacementQuestion q) async {
+    await _wait();
+    final id = 'tp-${_nextPlacement++}';
+    _added.putIfAbsent(subjectKey, () => []).add(
+          PlacementQuestion(id: id, topic: q.topic, level: q.level, text: q.text, options: q.options, correct: q.correct),
+        );
+  }
+
+  @override
+  Future<void> deletePlacement(String id) async {
+    await _wait();
+    for (final l in _added.values) {
+      l.removeWhere((q) => q.id == id);
+    }
   }
 
   @override
   Future<List<PlacementQuestion>> placementBank() async {
     await _wait();
     return [
+      for (final l in _added.values) ...l,
       for (var i = 0; i < _bank.length; i++)
         PlacementQuestion(
           id: 'pl-$i',

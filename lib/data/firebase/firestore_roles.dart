@@ -22,6 +22,7 @@ class FirestoreRoles {
       if (e.key.toLowerCase() == email) return (UserRole.teacher, '${e.value}');
     }
     if (list('directors').contains(email)) return (UserRole.director, null);
+    if (list('employees').contains(email)) return (UserRole.employee, null);
     return (UserRole.student, null);
   }
 }

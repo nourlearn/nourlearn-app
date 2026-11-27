@@ -6,7 +6,11 @@ enum UserRole {
   student('طالب'),
   director('مدير المعهد'),
   teacher('أستاذ'),
-  admin('إدارة');
+  admin('إدارة'),
+
+  /// Registers students and follows up their problems, nothing else
+  /// (guide v1.13).
+  employee('موظف');
 
   const UserRole(this.label);
   final String label;
@@ -78,6 +82,7 @@ class QuestionDraft {
     required this.options,
     required this.correct,
     this.explanation,
+    this.imageId,
   });
 
   final String unitId;
@@ -86,6 +91,7 @@ class QuestionDraft {
   final List<String> options;
   final int correct;
   final String? explanation;
+  final String? imageId;
 }
 
 @immutable

@@ -12,6 +12,10 @@ service cloud.firestore {
     function roles() { return get(/databases/$(database)/documents/config/roles).data; }
     function isAdmin() { return verified() && myEmail() in roles().admins; }
     function isDirector() { return verified() && myEmail() in roles().directors; }
+    // The employee (guide v1.13): registers students and follows up their
+    // problems. isStaff = the administration or an employee.
+    function isEmployee() { return verified() && myEmail() in roles().get('employees', []); }
+    function isStaff() { return isAdmin() || isEmployee(); }
     function isTeacher() { return verified() && myEmail() in roles().teachers; }
     // subjectId looks like '<track>-<key>', e.g. 'intensive-math'.
     function isTeacherOf(subjectId) {
@@ -25,7 +29,7 @@ service cloud.firestore {
 
     // A student's own details.
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || isDirector());
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff() || isDirector());
       allow create, update: if signedIn() && request.auth.uid == uid;
       allow delete: if isAdmin();
     }
@@ -79,7 +83,7 @@ service cloud.firestore {
     // same batch as txns/{number}; that document can only be created, so a
     // number already used makes the whole request fail.
     match /payments/{id} {
-      allow read: if isAdmin() || isDirector()
+      allow read: if isStaff() || isDirector()
         || (signedIn() && resource.data.userId == request.auth.uid);
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
@@ -89,7 +93,7 @@ service cloud.firestore {
         && request.resource.data.amountSyp is int && request.resource.data.amountSyp > 0
         && request.resource.data.transactionNo is string
         && getAfter(/databases/$(database)/documents/txns/$(request.resource.data.transactionNo)).data.paymentId == id;
-      allow update: if isAdmin();
+      allow update: if isStaff();
       allow delete: if false;
     }
 
@@ -97,7 +101,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && getAfter(/databases/$(database)/documents/payments/$(request.resource.data.paymentId)).data.transactionNo == no;
-      allow delete: if isAdmin();
+      allow delete: if isStaff();
     }
 
     // Subscriptions are written by the administration, except one case: a
@@ -119,18 +123,20 @@ service cloud.firestore {
     }
 
     match /subscriptions/{id} {
-      allow read: if isAdmin() || isDirector()
+      allow read: if isStaff() || isDirector()
         || (signedIn() && resource.data.userId == request.auth.uid);
-      allow create: if isAdmin() || (signedIn() && redeemsCode(id, request.resource.data));
-      allow update, delete: if isAdmin();
+      allow create: if isStaff() || (signedIn() && redeemsCode(id, request.resource.data));
+      allow update: if isStaff();
+      allow delete: if isAdmin();
     }
 
     // Institute codes: a student may look one up by its value, and mark it
     // used by themselves while creating its subscription.
     match /codes/{code} {
       allow get: if signedIn();
-      allow list: if isAdmin() || isDirector();
-      allow create, delete: if isAdmin();
+      allow list: if isStaff() || isDirector();
+      allow create: if isStaff();
+      allow delete: if isAdmin();
       allow update: if isAdmin() || (signedIn()
         && resource.data.get('usedBy', null) == null
         && request.resource.data.usedBy == request.auth.uid
@@ -146,13 +152,14 @@ service cloud.firestore {
 
     // ───────────── Support ─────────────
     match /tickets/{id} {
-      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow read: if isStaff() || (signedIn() && resource.data.userId == request.auth.uid);
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.closed == false
         && request.resource.data.keys().hasOnly(['userId', 'studentName', 'kind', 'message', 'createdAt', 'closed'])
         && request.resource.data.message is string && request.resource.data.message.size() <= 2000;
-      allow update, delete: if isAdmin();
+      allow update: if isStaff();
+      allow delete: if isAdmin();
     }
 
     // Common questions: the administration, or a teacher publishing an
@@ -182,7 +189,7 @@ service cloud.firestore {
     // slot. The student only claims a free slot or refreshes lastSeen on
     // their own; freeing a slot is for the administration.
     match /users/{uid}/devices/{kind} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
       allow create: if signedIn() && request.auth.uid == uid
         && kind in ['mobile', 'computer']
         && request.resource.data.keys().hasOnly(['deviceId', 'name', 'boundAt', 'lastSeen'])
@@ -194,7 +201,7 @@ service cloud.firestore {
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen'])
         && request.resource.data.lastSeen == request.time;
-      allow delete: if isAdmin();
+      allow delete: if isStaff();
     }
 
     match /users/{uid}/attempts/{id} {
@@ -228,10 +235,40 @@ service cloud.firestore {
       allow delete: if isAdmin() || teachesKey(key);
     }
 
+    // Teacher-made placement questions (guide v1.13). Read by anyone signed
+    // in (the right answer moves to the server in phase 3).
+    match /placement/{id} {
+      allow read: if signedIn();
+      allow create: if (isAdmin() || teachesKey(request.resource.data.subjectKey))
+        && request.resource.data.keys().hasOnly(['subjectKey', 'topic', 'level', 'text', 'options', 'correct'])
+        && request.resource.data.level in [1, 2, 3]
+        && request.resource.data.options is list && request.resource.data.options.size() == 4
+        && request.resource.data.correct is int && request.resource.data.correct >= 0 && request.resource.data.correct < 4
+        && request.resource.data.text is string && request.resource.data.text.size() <= 2000
+        && request.resource.data.topic is string && request.resource.data.topic.size() <= 80;
+      allow update: if false;
+      allow delete: if isAdmin() || teachesKey(resource.data.subjectKey);
+    }
+
+    // Question pictures (guide v1.13), until paid Storage: bytes in a
+    // document, written by the team, read by anyone signed in.
+    match /images/{id} {
+      allow read: if signedIn();
+      allow create: if (isAdmin() || isTeacher())
+        && request.resource.data.keys().hasOnly(['data', 'mime', 'uid', 'createdAt'])
+        && request.resource.data.data is bytes
+        && request.resource.data.data.size() <= 614400
+        && request.resource.data.mime in ['image/png', 'image/jpeg', 'image/webp']
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
     // Append-only: nobody edits or deletes an entry.
     match /audit/{id} {
       allow read: if isAdmin();
-      allow create: if isAdmin() && request.resource.data.uid == request.auth.uid;
+      allow create: if isStaff() && request.resource.data.uid == request.auth.uid;
       allow update, delete: if false;
     }
 

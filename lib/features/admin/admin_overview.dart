@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/admin_state.dart';
+import '../../app/billing_state.dart';
 import '../../app/device_state.dart';
 import '../../app/session.dart';
 import '../../app/studio_state.dart';
@@ -61,6 +62,21 @@ class AdminOverview extends ConsumerWidget {
     final thisMonth = income.last;
     final lastMonth = income[income.length - 2];
     final change = lastMonth == 0 ? null : ((thisMonth - lastMonth) * 100 / lastMonth).round();
+
+    // How this month's income splits (guide v1.13).
+    final prices = ref.watch(pricesProvider).value;
+    final monthPaid = payments.where(
+        (p) => p.status == PaymentStatus.approved && p.createdAt.year == now.year && p.createdAt.month == now.month);
+    final split = prices == null
+        ? RevenueSplit.zero
+        : monthPaid.fold<RevenueSplit>(RevenueSplit.zero, (a, p) => a + prices.split(p.amountSyp));
+    final bySubject = <String, int>{};
+    if (prices != null) {
+      for (final p in monthPaid) {
+        final key = p.choice.scope == PlanScope.subject ? (p.choice.subjectTitle ?? 'مادة') : 'الباقات الكاملة (بتتوزّع على أساتذة المسار)';
+        bySubject[key] = (bySubject[key] ?? 0) + prices.split(p.amountSyp).teacher;
+      }
+    }
 
     final hour = now.hour;
     final hello = hour < 12 ? 'صباح الخير' : 'مسا الخير';
@@ -158,6 +174,32 @@ class AdminOverview extends ConsumerWidget {
           child: _IncomeBars(months: months, values: income),
         );
 
+        final splitTotal = split.teacher + split.institute + split.platform;
+        final splitCard = DashCard(
+          title: 'توزيع دخل هالشهر',
+          icon: Icons.account_balance_rounded,
+          action: TextButton(onPressed: () => onOpen('الأسعار والنسب'), child: const Text('عدّل النسب')),
+          child: splitTotal == 0
+              ? dashMuted(context, 'لسا ما في دفعات مقبولة هالشهر.')
+              : Column(
+                  children: [
+                    DashShareBar(label: 'الأساتذة · ${formatSyp(split.teacher)}', value: split.teacher, total: splitTotal, color: NoorColors.blue),
+                    DashShareBar(label: 'المعهد · ${formatSyp(split.institute)}', value: split.institute, total: splitTotal, color: NoorColors.violet),
+                    DashShareBar(label: 'المنصة · ${formatSyp(split.platform)}', value: split.platform, total: splitTotal, color: NoorColors.mint),
+                    for (final e in bySubject.entries)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text(e.key, style: TextStyle(fontSize: 13, color: palette.muted))),
+                            Text(formatSyp(e.value), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+        );
+
         final govCard = DashCard(
           title: 'الطلاب حسب المحافظة',
           icon: Icons.place_rounded,
@@ -213,7 +255,7 @@ class AdminOverview extends ConsumerWidget {
               DashShortcut(icon: Icons.qr_code_2_rounded, label: 'ولّد أكواد للمعهد', onTap: () => onOpen('الأكواد')),
               DashShortcut(icon: Icons.campaign_rounded, label: 'إعلان جديد', onTap: () => context.push('/admin/announce')),
               DashShortcut(icon: Icons.person_add_rounded, label: 'أضف أستاذ أو موظف', onTap: () => onOpen('الفريق')),
-              DashShortcut(icon: Icons.sell_rounded, label: 'عدّل الأسعار', onTap: () => onOpen('الأسعار')),
+              DashShortcut(icon: Icons.sell_rounded, label: 'عدّل الأسعار', onTap: () => onOpen('الأسعار والنسب')),
               DashShortcut(icon: Icons.search_rounded, label: 'دوّر على طالب', onTap: () => onOpen('الطلاب')),
             ],
           ),
@@ -259,7 +301,7 @@ class AdminOverview extends ConsumerWidget {
                 children: [
                   Expanded(
                     flex: 3,
-                    child: Column(children: [incomeCard, const SizedBox(height: gap), activityCard]),
+                    child: Column(children: [incomeCard, const SizedBox(height: gap), splitCard, const SizedBox(height: gap), activityCard]),
                   ),
                   const SizedBox(width: gap),
                   Expanded(
@@ -281,6 +323,8 @@ class AdminOverview extends ConsumerWidget {
               const SizedBox(height: gap),
               incomeCard,
               const SizedBox(height: gap),
+              splitCard,
+              const SizedBox(height: gap),
               govCard,
               const SizedBox(height: gap),
               subsCard,
@@ -289,11 +333,6 @@ class AdminOverview extends ConsumerWidget {
             ],
             const SizedBox(height: gap),
             shortcuts,
-            const SizedBox(height: 10),
-            Text(
-              'نسب التوزيع (الأستاذ / المنصة / المعهد) بتنضبط من هون بعد ما يتفق الشركاء (البند ١ من القرارات المفتوحة).',
-              style: TextStyle(fontSize: 12.5, height: 1.6, color: palette.muted),
-            ),
           ],
         );
       },

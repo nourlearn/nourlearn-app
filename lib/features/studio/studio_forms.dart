@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/learning.dart';
 import '../../app/session.dart';
 import '../../app/studio_state.dart';
 import '../../app/theme.dart';
+import '../../app/images_state.dart';
 import '../../core/digits.dart';
+import '../../data/images/image_store.dart';
 import '../../domain/content.dart';
 import '../../domain/student_profile.dart';
 import '../../domain/studio.dart';
 import '../../widgets/form_page.dart';
 import '../../widgets/math_keys.dart';
+import '../../widgets/math_text.dart';
 import '../../widgets/noor_fields.dart';
 import '../../widgets/noor_icon.dart';
+import '../../widgets/question_image.dart';
 import '../../widgets/segmented.dart';
 import '../billing/billing_widgets.dart';
 
@@ -265,6 +270,38 @@ class _QuestionFormState extends ConsumerState<_QuestionForm> {
   int? _correct;
   String? _error;
   bool _sending = false;
+  String? _imageId;
+  bool _uploading = false;
+
+  /// A picture for the question (guide v1.13), saved at once so the form only
+  /// carries its id.
+  Future<void> _pickImage() async {
+    final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+    final file = picked?.files.single;
+    final bytes = file?.bytes;
+    if (file == null || bytes == null) return;
+    final problem = imageProblem(bytes.length, mimeOf(file.name));
+    if (problem != null) {
+      setState(() => _error = problem);
+      return;
+    }
+    setState(() {
+      _uploading = true;
+      _error = null;
+    });
+    try {
+      final id = await ref.read(imageStoreProvider).save(
+            bytes,
+            mime: mimeOf(file.name),
+            uid: ref.read(sessionProvider).user?.id ?? 'demo',
+          );
+      if (mounted) setState(() => _imageId = id);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'ما انرفعت الصورة، جرّب مرة تانية');
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
 
   /// The field the symbols keyboard writes into: the last one touched.
   late TextEditingController _active = _text;
@@ -277,6 +314,10 @@ class _QuestionFormState extends ConsumerState<_QuestionForm> {
         if (_active != c && c.selection.isValid && mounted) setState(() => _active = c);
       });
     }
+    // The live preview follows the question text.
+    _text.addListener(() {
+      if (mounted) setState(() {});
+    });
   }
 
   Widget _keys() {
@@ -321,6 +362,7 @@ class _QuestionFormState extends ConsumerState<_QuestionForm> {
               options: options,
               correct: _correct!,
               explanation: _explanation.text.trim().isEmpty ? null : _explanation.text.trim(),
+              imageId: _imageId,
             ),
           ),
         );
@@ -352,6 +394,38 @@ class _QuestionFormState extends ConsumerState<_QuestionForm> {
         const SizedBox(height: 12),
         NoorTextField(label: 'نص السؤال', controller: _text, hint: 'اكتب السؤال', maxLines: 4),
         _keys(),
+        const SizedBox(height: 6),
+        Text(
+            r'للمعادلات المعقدة اكتب LaTeX بين علامتين $…$، مثلاً: $\frac{x^2+1}{x-1}$ أو $\begin{pmatrix}1&2\\3&4\end{pmatrix}$',
+            style: TextStyle(fontSize: 12.5, height: 1.6, color: palette.muted)),
+        if (_text.text.trim().isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('معاينة', style: TextStyle(fontSize: 12, color: palette.muted)),
+                const SizedBox(height: 4),
+                MathText(_text.text, style: const TextStyle(fontSize: 17, height: 1.6)),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            OutlinedButton.icon(
+              onPressed: _uploading ? null : _pickImage,
+              icon: const Icon(Icons.image_outlined),
+              label: Text(_uploading ? 'عم ترتفع…' : (_imageId == null ? 'أضف صورة للسؤال' : 'غيّر الصورة')),
+            ),
+            if (_imageId != null) ...[
+              const SizedBox(width: 8),
+              TextButton(onPressed: () => setState(() => _imageId = null), child: const Text('شيل الصورة')),
+            ],
+          ],
+        ),
+        if (_imageId != null) ...[const SizedBox(height: 8), QuestionImage(_imageId!, maxHeight: 200)],
         const SizedBox(height: 6),
         Text('اكتب الخيارات وكبوس على دائرة الجواب الصح.', style: TextStyle(fontSize: 13.5, color: palette.muted)),
         for (var i = 0; i < 4; i++) ...[

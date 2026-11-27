@@ -220,7 +220,9 @@ class BigExamResult extends ConsumerWidget {
     final palette = NoorPalette.of(context);
     final percent = attempt.ratio * 100;
     final target = ref.watch(sessionProvider).profile?.targetSpecialization;
-    final cutoffs = ref.watch(cutoffsProvider).value ?? const <Cutoff>[];
+    final table = ref.watch(cutoffsProvider).value ?? const CutoffTable(maxTotal: CutoffTable.defaultMaxTotal, items: []);
+    final cutoffs = table.items;
+    final total = table.totalOf(percent);
     final targetCutoff = cutoffs.where((c) => c.specialization == target).toList();
     final weak = weakPoints(attempt, paper.unitOf, paper.quiz.questions);
     final reachColors = {
@@ -237,7 +239,7 @@ class BigExamResult extends ConsumerWidget {
         Center(child: ProgressRing(value: attempt.ratio, size: 120)),
         const SizedBox(height: 12),
         Text(
-          'معدّلك المتوقع: ${percent.toStringAsFixed(1)}٪',
+          'مجموعك المتوقع: ${totalLabel(total)} من ${totalLabel(table.maxTotal)}',
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
         ),
@@ -251,10 +253,10 @@ class BigExamResult extends ConsumerWidget {
           Panel(
             highlight: true,
             child: Text(
-              percent >= targetCutoff.first.percent
-                  ? 'هدفك $target: معدّلك بيوصلها 👏'
-                  : 'هدفك $target بدها ${targetCutoff.first.percent.toStringAsFixed(0)}٪، يعني ناقصك '
-                      '${(targetCutoff.first.percent - percent).toStringAsFixed(1)} علامة.',
+              total >= targetCutoff.first.total
+                  ? 'هدفك $target: مجموعك بيوصلها 👏'
+                  : 'هدفك $target بدها ${totalLabel(targetCutoff.first.total)}، يعني ناقصك '
+                      '${totalLabel(targetCutoff.first.total - total)} علامة.',
               style: const TextStyle(fontSize: 15.5, height: 1.6),
             ),
           ),
@@ -271,14 +273,14 @@ class BigExamResult extends ConsumerWidget {
                     style: TextStyle(fontSize: 15, fontWeight: c.specialization == target ? FontWeight.w700 : FontWeight.w500),
                   ),
                 ),
-                Text('${c.percent.toStringAsFixed(0)}٪', style: TextStyle(fontSize: 13.5, color: palette.muted)),
+                Text(totalLabel(c.total), style: TextStyle(fontSize: 13.5, color: palette.muted)),
                 const SizedBox(width: 10),
-                Tag(reachFor(percent, c.percent).label, color: reachColors[reachFor(percent, c.percent)]),
+                Tag(table.reach(total, c.total).label, color: reachColors[table.reach(total, c.total)]),
               ],
             ),
           ),
         Text(
-          'حسب معدّلات القبول للسنة الماضية. تقدير، مو ضمان.',
+          'حسب مجاميع القبول للسنة الماضية. تقدير، مو ضمان.',
           style: TextStyle(fontSize: 12.5, color: palette.muted),
         ),
         const SectionLabel('نقاط الضعف'),

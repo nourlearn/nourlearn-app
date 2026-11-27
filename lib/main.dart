@@ -13,6 +13,7 @@ import 'app/assessment_state.dart';
 import 'app/backend.dart';
 import 'app/billing_state.dart';
 import 'app/brain_notes_state.dart';
+import 'app/images_state.dart';
 import 'app/learning.dart';
 import 'app/session.dart';
 import 'app/exams_state.dart';
@@ -30,6 +31,7 @@ import 'data/firebase/firestore_roles.dart';
 import 'data/firebase/firestore_staff.dart';
 import 'data/firebase/firestore_studio.dart';
 import 'data/firebase/firestore_support.dart';
+import 'data/images/image_store.dart';
 import 'data/studio/brain_notes.dart';
 import 'firebase_options.dart';
 
@@ -51,6 +53,7 @@ Future<void> main() async {
       deviceRegistryProvider.overrideWithValue(FirestoreDeviceRegistry()),
       deviceIdStoreProvider.overrideWithValue(PrefsDeviceIdStore()),
       brainNotesRepositoryProvider.overrideWithValue(FirestoreBrainNotes()),
+      imageStoreProvider.overrideWithValue(FirestoreImageStore()),
       contentRepositoryProvider.overrideWithValue(FirestoreContentRepository()),
       rolesSourceProvider.overrideWithValue(FirestoreRoles()),
       studioRepositoryProvider.overrideWithValue(FirestoreStudioRepository()),

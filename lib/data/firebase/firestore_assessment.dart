@@ -21,14 +21,27 @@ ScheduledExam examFromMap(String id, Map<String, dynamic> d) => ScheduledExam(
       minutes: (d['minutes'] as num?)?.toInt() ?? 60,
     );
 
-List<Cutoff> cutoffsFromMap(Map<String, dynamic>? d) => [
-      for (final e in (d?['items'] as List?) ?? const [])
-        if (e is Map && e['name'] is String) Cutoff(e['name'] as String, (e['percent'] as num?)?.toDouble() ?? 0),
-    ];
+/// config/cutoffs (guide v1.13). Old documents stored percents: they are
+/// turned into totals of the full mark.
+CutoffTable cutoffsFromMap(Map<String, dynamic>? d) {
+  final max = (d?['maxTotal'] as num?)?.toDouble() ?? CutoffTable.defaultMaxTotal;
+  double? valueOf(Map e) {
+    final total = (e['total'] as num?)?.toDouble();
+    if (total != null) return total;
+    final percent = (e['percent'] as num?)?.toDouble();
+    return percent == null ? null : percent * max / 100;
+  }
 
-Map<String, dynamic> cutoffsToMap(List<Cutoff> list) => {
+  return CutoffTable(maxTotal: max, items: [
+    for (final e in (d?['items'] as List?) ?? const [])
+      if (e is Map && e['name'] is String && valueOf(e) != null) Cutoff(e['name'] as String, valueOf(e)!),
+  ]);
+}
+
+Map<String, dynamic> cutoffsToMap(CutoffTable t) => {
+      'maxTotal': t.maxTotal,
       'items': [
-        for (final c in list) {'name': c.specialization, 'percent': c.percent},
+        for (final c in t.items) {'name': c.specialization, 'total': c.total},
       ],
       'updatedAt': DateTime.now().toIso8601String(),
     };
@@ -81,7 +94,7 @@ class FirestoreAssessmentRepository implements AssessmentRepository {
   Future<void> cancel(String examId) => _exams.doc(examId).delete();
 
   @override
-  Future<List<Cutoff>> cutoffs() async {
+  Future<CutoffTable> cutoffs() async {
     final d = (await _cutoffs.get()).data();
     // Sample numbers until the administration enters last year's averages.
     if (d == null) return DemoAssessmentRepository(delay: Duration.zero).cutoffs();
@@ -89,11 +102,48 @@ class FirestoreAssessmentRepository implements AssessmentRepository {
   }
 
   @override
-  Future<void> saveCutoffs(List<Cutoff> cutoffs) => _cutoffs.set(cutoffsToMap(cutoffs));
+  Future<void> saveCutoffs(CutoffTable table) => _cutoffs.set(cutoffsToMap(table));
+
+  /// placement/{id} (guide v1.13): the teachers' bank; the built-in demo
+  /// questions until the first one is written.
+  @override
+  Future<List<PlacementQuestion>> placementBank() async {
+    final snap = await _db.collection('placement').limit(500).get();
+    if (snap.docs.isEmpty) return DemoAssessmentRepository(delay: Duration.zero).placementBank();
+    return [for (final d in snap.docs) placementFromMap(d.id, d.data())];
+  }
 
   @override
-  Future<List<PlacementQuestion>> placementBank() => DemoAssessmentRepository(delay: Duration.zero).placementBank();
+  Future<List<PlacementQuestion>> placementOf(String subjectKey) async {
+    final snap = await _db.collection('placement').where('subjectKey', isEqualTo: subjectKey).get();
+    return [for (final d in snap.docs) placementFromMap(d.id, d.data())];
+  }
+
+  @override
+  Future<void> addPlacement(String subjectKey, PlacementQuestion q) =>
+      _db.collection('placement').add(placementToMap(subjectKey, q));
+
+  @override
+  Future<void> deletePlacement(String id) => _db.collection('placement').doc(id).delete();
 }
+
+PlacementQuestion placementFromMap(String id, Map<String, dynamic> d) => PlacementQuestion(
+      id: id,
+      topic: d['topic'] as String? ?? '',
+      level: (d['level'] as num?)?.toInt() ?? 2,
+      text: d['text'] as String? ?? '',
+      options: [for (final o in (d['options'] as List?) ?? const []) '$o'],
+      correct: (d['correct'] as num?)?.toInt() ?? 0,
+    );
+
+Map<String, dynamic> placementToMap(String subjectKey, PlacementQuestion q) => {
+      'subjectKey': subjectKey,
+      'topic': q.topic,
+      'level': q.level,
+      'text': q.text,
+      'options': q.options,
+      'correct': q.correct,
+    };
 
 /// users/{uid}/attempts: a student's finished quizzes and comprehensive
 /// exams (one per exam: its id is the exam id), plus when they last read

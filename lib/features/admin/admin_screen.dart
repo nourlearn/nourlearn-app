@@ -12,6 +12,7 @@ import '../../app/theme.dart';
 import '../../core/digits.dart';
 import '../../domain/billing.dart';
 import '../../domain/content.dart';
+import '../../domain/studio.dart';
 import '../../widgets/brand_mark.dart';
 import '../../widgets/noor_fields.dart';
 import '../../widgets/noor_icon.dart';
@@ -37,7 +38,7 @@ class AdminScreen extends ConsumerStatefulWidget {
     'الدفعات',
     'الاشتراكات',
     'الأكواد',
-    'الأسعار',
+    'الأسعار والنسب',
     'المحتوى',
     'الامتحان الشامل',
     'المفاضلة',
@@ -49,7 +50,7 @@ class AdminScreen extends ConsumerStatefulWidget {
 
   static const groups = <(String, List<String>)>[
     ('', ['نظرة عامة']),
-    ('الطلاب والمال', ['الطلاب', 'الدفعات', 'الاشتراكات', 'الأكواد', 'الأسعار']),
+    ('الطلاب والمال', ['الطلاب', 'الدفعات', 'الاشتراكات', 'الأكواد', 'الأسعار والنسب']),
     ('التعليم', ['المحتوى', 'الامتحان الشامل', 'المفاضلة']),
     ('التواصل', ['الإعلانات', 'الدعم']),
     ('الإدارة', ['الفريق', 'السجل']),
@@ -61,7 +62,7 @@ class AdminScreen extends ConsumerStatefulWidget {
     'الدفعات': Icons.account_balance_wallet_rounded,
     'الاشتراكات': Icons.card_membership_rounded,
     'الأكواد': Icons.qr_code_2_rounded,
-    'الأسعار': Icons.sell_rounded,
+    'الأسعار والنسب': Icons.sell_rounded,
     'المحتوى': Icons.video_library_rounded,
     'الامتحان الشامل': Icons.assignment_rounded,
     'المفاضلة': Icons.leaderboard_rounded,
@@ -70,6 +71,10 @@ class AdminScreen extends ConsumerStatefulWidget {
     'الفريق': Icons.badge_rounded,
     'السجل': Icons.history_rounded,
   };
+
+  /// The employee registers students and follows up their problems, nothing
+  /// else (guide v1.13).
+  static const employeeTabs = ['الطلاب', 'الدفعات', 'الاشتراكات', 'الأكواد', 'الدعم'];
 
   /// Computers and the web get a side bar from this width.
   static const wideFrom = 900.0;
@@ -82,16 +87,17 @@ class AdminScreen extends ConsumerStatefulWidget {
 }
 
 class _AdminScreenState extends ConsumerState<AdminScreen> {
+  String? _picked;
   String _tab = AdminScreen.tabs.first;
 
-  void _open(String tab) => setState(() => _tab = tab);
+  void _open(String tab) => setState(() => _picked = tab);
 
   Widget _body() => switch (_tab) {
         'الطلاب' => const AdminStudentsTab(),
         'الدفعات' => const _PaymentsTab(),
         'الاشتراكات' => const _SubscriptionsTab(),
         'الأكواد' => const _CodesTab(),
-        'الأسعار' => const _PricesTab(),
+        'الأسعار والنسب' => const _PricesTab(),
         'المحتوى' => const _ContentTab(),
         'الامتحان الشامل' => const AdminExamsTab(),
         'المفاضلة' => const CutoffsTab(),
@@ -104,16 +110,23 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final employee = ref.watch(roleProvider) == UserRole.employee;
+    final tabs = employee ? AdminScreen.employeeTabs : AdminScreen.tabs;
+    _tab = _picked != null && tabs.contains(_picked) ? _picked! : tabs.first;
+    final groups = [
+      for (final (g, items) in AdminScreen.groups)
+        if (items.any(tabs.contains)) (g, [for (final t in items) if (tabs.contains(t)) t]),
+    ];
     // Red counters next to the sections that are waiting for the admin.
     final badges = <String, int>{
       'الدفعات': (ref.watch(pendingPaymentsProvider).value ?? const []).length,
-      'المحتوى': (ref.watch(pendingSubmissionsProvider).value ?? const []).length,
+      if (!employee) 'المحتوى': (ref.watch(pendingSubmissionsProvider).value ?? const []).length,
       'الدعم': (ref.watch(allTicketsProvider).value ?? const []).where((t) => !t.closed).length,
     };
     final wide = MediaQuery.sizeOf(context).width >= AdminScreen.wideFrom;
     final header = PageHeader(
-      title: 'لوحة الإدارة',
-      subtitle: _tab == AdminScreen.tabs.first ? null : _tab,
+      title: employee ? 'لوحة الموظف' : 'لوحة الإدارة',
+      subtitle: _tab == tabs.first ? null : _tab,
       trailing: const StaffMenu(),
     );
     if (wide) {
@@ -121,7 +134,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
         body: SafeArea(
           child: Row(
             children: [
-              _AdminSideBar(current: _tab, badges: badges, onOpen: _open),
+              _AdminSideBar(current: _tab, badges: badges, onOpen: _open, groups: groups),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(28, 16, 28, 32),
@@ -154,7 +167,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  for (final t in AdminScreen.tabs)
+                  for (final t in tabs)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(end: 8, top: 6),
                       child: Badge(
@@ -183,8 +196,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
 /// Computer navigation for the dashboard: the sections in groups, the
 /// current one on a soft blue pill, and a counter on what is waiting.
 class _AdminSideBar extends StatelessWidget {
-  const _AdminSideBar({required this.current, required this.badges, required this.onOpen});
+  const _AdminSideBar({required this.current, required this.badges, required this.onOpen, required this.groups});
 
+  final List<(String, List<String>)> groups;
   final String current;
   final Map<String, int> badges;
   final ValueChanged<String> onOpen;
@@ -204,7 +218,7 @@ class _AdminSideBar extends StatelessWidget {
         children: [
           const Padding(padding: EdgeInsetsDirectional.only(start: 6), child: BrandMark(size: 36)),
           const SizedBox(height: 18),
-          for (final (group, items) in AdminScreen.groups) ...[
+          for (final (group, items) in groups) ...[
             if (group.isNotEmpty)
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(10, 16, 10, 6),
@@ -679,6 +693,18 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
     ('foundation-premium', 'التأسيس · مميّزة'),
   ];
 
+  /// Whole numbers (guide v1.13): limits, discounts and shares.
+  static const _intFields = [
+    ('q-standard', 'أسئلة المدرس الذكي باليوم · عادية'),
+    ('q-premium', 'أسئلة المدرس الذكي باليوم · مميّزة'),
+    ('ph-standard', 'صور المسائل باليوم · عادية'),
+    ('ph-premium', 'صور المسائل باليوم · مميّزة'),
+    ('d-quarter', 'خصم ٣ أشهر (٪)'),
+    ('d-season', 'خصم لآخر السنة (٪)'),
+    ('share-teacher', 'نسبة الأستاذ من اشتراك مادته (٪)'),
+    ('share-institute', 'نسبة المعهد من الدخل (٪)'),
+  ];
+
   @override
   void dispose() {
     for (final c in _c.values) {
@@ -705,6 +731,19 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
     for (final m in PaymentMethod.values) {
       _c['account-${m.name}'] = TextEditingController(text: p.accounts[m] ?? '');
     }
+    final ints = {
+      'q-standard': p.tutorQuestionsOf(PlanTier.standard),
+      'q-premium': p.tutorQuestionsOf(PlanTier.premium),
+      'ph-standard': p.photosOf(PlanTier.standard),
+      'ph-premium': p.photosOf(PlanTier.premium),
+      'd-quarter': p.discountOf(PlanPeriod.quarter),
+      'd-season': p.discountOf(PlanPeriod.season),
+      'share-teacher': p.teacherShare,
+      'share-institute': p.instituteShare,
+    };
+    for (final (key, _) in _intFields) {
+      _c[key] = TextEditingController(text: '${ints[key]}');
+    }
     _loaded = true;
   }
 
@@ -717,6 +756,23 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
         return;
       }
       values[key] = v;
+    }
+    final n = <String, int>{};
+    for (final (key, label) in _intFields) {
+      final v = int.tryParse(normalizeDigits(_c[key]!.text.trim()));
+      if (v == null || v < 0) {
+        setState(() => _error = '«$label» لازم يكون رقم صحيح');
+        return;
+      }
+      n[key] = v;
+    }
+    if (n['d-quarter']! > 90 || n['d-season']! > 90) {
+      setState(() => _error = 'الخصم ما بيصير أكتر من 90٪');
+      return;
+    }
+    if (n['share-teacher']! + n['share-institute']! > 100) {
+      setState(() => _error = 'نسبة الأستاذ والمعهد مع بعض ما لازم تزيد عن 100٪');
+      return;
     }
     setState(() {
       _error = null;
@@ -735,6 +791,11 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
               for (final m in PaymentMethod.values)
                 if (_c['account-${m.name}']!.text.trim().isNotEmpty) m: _c['account-${m.name}']!.text.trim(),
             },
+            tutorQuestions: {PlanTier.standard: n['q-standard']!, PlanTier.premium: n['q-premium']!},
+            photos: {PlanTier.standard: n['ph-standard']!, PlanTier.premium: n['ph-premium']!},
+            discounts: {PlanPeriod.month: 0, PlanPeriod.quarter: n['d-quarter']!, PlanPeriod.season: n['d-season']!},
+            teacherShare: n['share-teacher'],
+            instituteShare: n['share-institute'],
           ),
         );
     ref.invalidate(pricesProvider);
@@ -770,6 +831,22 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
                     textAlign: TextAlign.right,
                   ),
                 ],
+                const SectionLabel('الحدود والخصومات والنسب'),
+                Text(
+                  'نسبة المنصة بتنحسب لحالها: ${100 - (int.tryParse(normalizeDigits(_c['share-teacher']?.text ?? '')) ?? prices.teacherShare) - (int.tryParse(normalizeDigits(_c['share-institute']?.text ?? '')) ?? prices.instituteShare)}٪.',
+                  style: TextStyle(fontSize: 14, height: 1.6, color: palette.muted),
+                ),
+                for (final (key, label) in _intFields) ...[
+                  const SizedBox(height: 10),
+                  NoorTextField(
+                    label: label,
+                    controller: _c[key],
+                    keyboardType: TextInputType.number,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.right,
+                    onChanged: key.startsWith('share') ? (_) => setState(() {}) : null,
+                  ),
+                ],
                 const SizedBox(height: 18),
                 Text(
                   'حسابات الاستلام: بتنعرض للطالب لينسخها ويحوّل عليها.',
@@ -789,7 +866,7 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
                   Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ],
                 const SizedBox(height: 14),
-                FilledButton(onPressed: _saving ? null : () => _save(prices), child: const Text('احفظ الأسعار والحسابات')),
+                FilledButton(onPressed: _saving ? null : () => _save(prices), child: const Text('احفظ الأسعار والنسب')),
               ],
             );
           },

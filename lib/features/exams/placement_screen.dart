@@ -6,6 +6,7 @@ import '../../app/assessment_state.dart';
 import '../../app/learning.dart';
 import '../../app/theme.dart';
 import '../../domain/placement.dart';
+import '../../widgets/math_text.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/segmented.dart';
 import '../billing/billing_widgets.dart';
@@ -136,7 +137,7 @@ class _PlacementRunnerState extends ConsumerState<_PlacementRunner> {
         const SizedBox(height: 8),
         NoorLinearSteps(total: _session.length, done: n),
         const SizedBox(height: 22),
-        Text(q.text, textDirection: TextDirection.rtl, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, height: 1.6)),
+        MathText(q.text, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, height: 1.6)),
         const SizedBox(height: 18),
         for (var i = 0; i < q.options.length; i++)
           Padding(

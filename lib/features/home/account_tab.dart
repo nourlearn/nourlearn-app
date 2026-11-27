@@ -21,6 +21,7 @@ class AccountTab extends ConsumerWidget {
   static const studioLabel = 'لوحة الأستاذ';
   static const adminLabel = 'لوحة الإدارة';
   static const directorLabel = 'شاشة مدير المعهد';
+  static const employeeLabel = 'لوحة الموظف';
 
   /// Demo only: try the team's apps. In real builds each team member lands
   /// straight in their own app and never sees the student one (guide v1.9).
@@ -30,6 +31,7 @@ class AccountTab extends ConsumerWidget {
       (UserRole.teacher, studioLabel, '/studio'),
       (UserRole.admin, adminLabel, '/admin'),
       (UserRole.director, directorLabel, '/director'),
+      (UserRole.employee, employeeLabel, '/admin'),
     ];
   }
 
