@@ -276,10 +276,9 @@ class _QuestionFormState extends ConsumerState<_QuestionForm> {
   /// A picture for the question (guide v1.13), saved at once so the form only
   /// carries its id.
   Future<void> _pickImage() async {
-    final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
-    final file = picked?.files.single;
-    final bytes = file?.bytes;
-    if (file == null || bytes == null) return;
+    final file = await FilePicker.pickFile(type: FileType.image);
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
     final problem = imageProblem(bytes.length, mimeOf(file.name));
     if (problem != null) {
       setState(() => _error = problem);
