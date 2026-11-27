@@ -178,6 +178,10 @@ jobs:
             TAG="v${VERSION}-dev.${GITHUB_RUN_NUMBER}"; NAME="نسخة تجريبية ${VERSION} (بناء ${GITHUB_RUN_NUMBER})"; PRE=true
           fi
           { echo "tag=${TAG}"; echo "name=${NAME}"; echo "pre=${PRE}"; } >> "$GITHUB_OUTPUT"
+      # Web first: dart2js needs a lot of memory, and after the APKs the
+      # Gradle daemon still holds most of it (the runner was being killed).
+      - name: Build web
+        run: flutter build web --release --dart-define=FLAVOR=web
       - name: Build Android
         run: |
           set -euo pipefail
@@ -186,8 +190,8 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk "out/nourlearn-${{ steps.prep.outputs.tag }}.apk"
           flutter build apk --release --dart-define=FLAVOR=apk --dart-define=DEMO=true
           cp build/app/outputs/flutter-apk/app-release.apk "out/nourlearn-demo-${{ steps.prep.outputs.tag }}.apk"
-      - name: Build web
-        run: flutter build web --release --dart-define=FLAVOR=web
+      - name: Free the Gradle daemon's memory
+        run: (cd android && ./gradlew --stop) || true
       - name: Deploy web and rules (Firebase)
         if: env.HAS_SA == 'true'
         env:
