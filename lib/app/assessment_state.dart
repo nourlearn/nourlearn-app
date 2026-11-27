@@ -16,7 +16,7 @@ final scheduledExamsProvider = FutureProvider<List<ScheduledExam>>(
   (ref) => ref.watch(assessmentRepositoryProvider).scheduled(),
 );
 
-final cutoffsProvider = FutureProvider<List<Cutoff>>((ref) => ref.watch(assessmentRepositoryProvider).cutoffs());
+final cutoffsProvider = FutureProvider<CutoffTable>((ref) => ref.watch(assessmentRepositoryProvider).cutoffs());
 
 final placementBankProvider = FutureProvider<List<PlacementQuestion>>(
   (ref) => ref.watch(assessmentRepositoryProvider).placementBank(),
@@ -85,3 +85,8 @@ final bigExamPaperProvider = FutureProvider.family<BigExamPaper?, String>((ref, 
     ),
   );
 });
+
+/// One subject's teacher-made placement questions (guide v1.13).
+final placementOfProvider = FutureProvider.family<List<PlacementQuestion>, String>(
+  (ref, subjectKey) => ref.watch(assessmentRepositoryProvider).placementOf(subjectKey),
+);

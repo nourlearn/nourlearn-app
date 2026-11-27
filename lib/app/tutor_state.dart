@@ -12,7 +12,10 @@ final tutorRepositoryProvider = Provider<TutorRepository>((ref) => DemoTutorRepo
 /// Questions allowed today: the best active tier, or the free trial.
 final tutorDailyLimitProvider = Provider<int>((ref) {
   final billing = ref.watch(billingProvider).value;
-  return billing?.bestTier(DateTime.now())?.tutorQuestions ?? trialTutorQuestions;
+  final tier = billing?.bestTier(DateTime.now());
+  if (tier == null) return trialTutorQuestions;
+  // The administration sets the limits (guide v1.13).
+  return ref.watch(pricesProvider).value?.tutorQuestionsOf(tier) ?? tier.tutorQuestions;
 });
 
 class TutorLimitReached implements Exception {

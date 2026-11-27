@@ -164,6 +164,8 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                                     ),
                                   ),
                                   sypPerUsd: prices.sypPerUsd,
+                                  tutorQuestions: prices.tutorQuestionsOf(tier),
+                                  photos: prices.photosOf(tier),
                                   selected: tier == _tier,
                                   onTap: () => setState(() => _tier = tier),
                                 ),
@@ -188,7 +190,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                                   Expanded(
                                     child: Text(p.label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                                   ),
-                                  if (p.discount > 0) Tag('وفّر ${p.discount}٪'),
+                                  if (prices.discountOf(p) > 0) Tag('وفّر ${prices.discountOf(p)}٪'),
                                   const SizedBox(width: 10),
                                   Text(
                                     formatSyp(prices.totalSyp(
@@ -232,10 +234,14 @@ class _TierCard extends StatelessWidget {
     required this.tier,
     required this.monthlyUsd,
     required this.sypPerUsd,
+    required this.tutorQuestions,
+    required this.photos,
     required this.selected,
     required this.onTap,
   });
 
+  final int tutorQuestions;
+  final int photos;
   final PlanTier tier;
   final double monthlyUsd;
   final double sypPerUsd;
@@ -276,8 +282,8 @@ class _TierCard extends StatelessWidget {
           Text(formatSyp(monthlySyp), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: palette.accentText)),
           Text('بالشهر · ${formatUsd(monthlyUsd)}', style: TextStyle(fontSize: 12, color: palette.muted)),
           line('كل الدروس والملفات والاختبارات'),
-          line('${tier.tutorQuestions} سؤال للمدرس الذكي باليوم'),
-          line('${tier.photos} صور مسائل باليوم'),
+          line('$tutorQuestions سؤال للمدرس الذكي باليوم'),
+          line('$photos صور مسائل باليوم'),
         ],
       ),
     );

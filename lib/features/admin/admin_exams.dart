@@ -178,33 +178,58 @@ class CutoffsTab extends ConsumerStatefulWidget {
 
 class _CutoffsTabState extends ConsumerState<CutoffsTab> {
   final Map<String, TextEditingController> _c = {};
+  final _max = TextEditingController();
+  final _newName = TextEditingController();
   List<String> _names = const [];
+  bool _loaded = false;
   String? _error;
 
   @override
   void dispose() {
-    for (final c in _c.values) {
+    for (final c in [..._c.values, _max, _newName]) {
       c.dispose();
     }
     super.dispose();
   }
 
+  void _add() {
+    final n = _newName.text.trim();
+    if (n.isEmpty || _names.contains(n)) return;
+    setState(() {
+      _names = [..._names, n];
+      _c[n] = TextEditingController();
+      _newName.clear();
+    });
+  }
+
+  void _remove(String n) => setState(() {
+        _names = [..._names]..remove(n);
+        _c.remove(n)?.dispose();
+      });
+
   Future<void> _save() async {
+    final max = double.tryParse(normalizeDigits(_max.text.trim()));
+    if (max == null || max <= 0) {
+      setState(() => _error = 'اكتب المجموع الكامل (مثلاً 2400)');
+      return;
+    }
     final list = <Cutoff>[];
     for (final n in _names) {
       final v = double.tryParse(normalizeDigits(_c[n]!.text.trim()));
-      if (v == null || v <= 0 || v > 100) {
-        setState(() => _error = 'كل معدل لازم يكون بين 0 و 100');
+      if (v == null || v <= 0 || v > max) {
+        setState(() => _error = 'مجموع «$n» لازم يكون بين 0 و ${totalLabel(max)}');
         return;
       }
       list.add(Cutoff(n, v));
     }
-    await ref.read(assessmentRepositoryProvider).saveCutoffs(list);
+    await ref.read(assessmentRepositoryProvider).saveCutoffs(CutoffTable(maxTotal: max, items: list));
     ref.invalidate(cutoffsProvider);
     if (!mounted) return;
     setState(() => _error = null);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انحفظت معدّلات القبول')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انحفظت المفاضلة')));
   }
+
+  String _num(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
   @override
   Widget build(BuildContext context) {
@@ -212,30 +237,56 @@ class _CutoffsTabState extends ConsumerState<CutoffsTab> {
     return ref.watch(cutoffsProvider).when(
           loading: () => const AsyncStateView(),
           error: (e, _) => AsyncStateView(error: e),
-          data: (cutoffs) {
-            if (_names.isEmpty) {
-              _names = [for (final c in cutoffs) c.specialization];
-              for (final c in cutoffs) {
-                _c[c.specialization] = TextEditingController(text: c.percent.toStringAsFixed(c.percent % 1 == 0 ? 0 : 1));
+          data: (table) {
+            if (!_loaded) {
+              _loaded = true;
+              _max.text = _num(table.maxTotal);
+              _names = [for (final c in table.items) c.specialization];
+              for (final c in table.items) {
+                _c[c.specialization] = TextEditingController(text: _num(c.total));
               }
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'معدّلات القبول للسنة الماضية بالنسبة المئوية. الأرقام الحالية تجريبية، لازم تنكتب الأرقام الحقيقية.',
+                  'مجاميع القبول للسنة الماضية. الطلاب بيشوفوا مجموعهم المتوقع جنبها. الأرقام الحالية تجريبية، لازم تنكتب الأرقام الحقيقية.',
                   style: TextStyle(fontSize: 14, height: 1.6, color: palette.muted),
                 ),
-                for (final n in _names) ...[
-                  const SizedBox(height: 10),
-                  NoorTextField(
-                    label: n,
-                    controller: _c[n],
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    textDirection: TextDirection.ltr,
-                    textAlign: TextAlign.right,
+                const SizedBox(height: 12),
+                NoorTextField(
+                  label: 'المجموع الكامل للفرع العلمي',
+                  controller: _max,
+                  keyboardType: TextInputType.number,
+                  textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.right,
+                ),
+                const SectionLabel('التخصصات ومجموع القبول'),
+                for (final n in _names)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: NoorTextField(
+                            label: n,
+                            controller: _c[n],
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            textDirection: TextDirection.ltr,
+                            textAlign: TextAlign.right,
+                          ),
+                        ),
+                        IconButton(tooltip: 'حذف التخصص', onPressed: () => _remove(n), icon: const Icon(Icons.delete_outline_rounded)),
+                      ],
+                    ),
                   ),
-                ],
+                Row(
+                  children: [
+                    Expanded(child: NoorTextField(label: 'تخصص جديد', controller: _newName, hint: 'مثلاً: الهندسة الكيميائية')),
+                    const SizedBox(width: 8),
+                    OutlinedButton(onPressed: _add, child: const Text('أضف')),
+                  ],
+                ),
                 if (_error != null) ...[
                   const SizedBox(height: 10),
                   Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),

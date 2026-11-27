@@ -39,7 +39,7 @@ class Quiz {
 /// (guide, phase 4).
 @immutable
 class Question {
-  const Question({required this.id, required this.text, required this.options, required this.correct, this.explanation});
+  const Question({required this.id, required this.text, required this.options, required this.correct, this.explanation, this.imageId});
 
   final String id;
   final String text;
@@ -49,6 +49,9 @@ class Question {
   /// server and grading happens there (guide, phase 2: protected answer keys).
   final int correct;
   final String? explanation;
+
+  /// A picture for the question (guide v1.13): images/{imageId}.
+  final String? imageId;
 }
 
 /// One finished try.

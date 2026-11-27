@@ -30,6 +30,7 @@ class StaffMenu extends ConsumerWidget {
       UserRole.teacher => 'أستاذ',
       UserRole.director => 'مدير المعهد',
       UserRole.student => 'طالب',
+      UserRole.employee => 'موظف',
     };
     return Row(
       mainAxisSize: MainAxisSize.min,

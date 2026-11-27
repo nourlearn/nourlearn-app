@@ -75,6 +75,11 @@ class PriceList {
     required this.sypPerUsd,
     this.updatedAt,
     this.accounts = const {},
+    this.tutorQuestions = const {},
+    this.photos = const {},
+    this.discounts = const {},
+    this.teacherShare = 50,
+    this.instituteShare = 10,
   });
 
   /// Monthly, per tier.
@@ -87,6 +92,30 @@ class PriceList {
   /// The platform's receiving wallet for each method, set by the admin.
   final Map<PaymentMethod, String> accounts;
 
+  /// Daily limits per tier and discounts per period, set by the admin
+  /// (guide v1.13). Missing entries fall back to the built-in defaults.
+  final Map<PlanTier, int> tutorQuestions;
+  final Map<PlanTier, int> photos;
+  final Map<PlanPeriod, int> discounts;
+
+  /// Revenue shares in percent (guide v1.13): the subject's teacher, and the
+  /// institute (of all paid revenue). The platform keeps the rest.
+  final int teacherShare;
+  final int instituteShare;
+
+  int get platformShare => 100 - teacherShare - instituteShare;
+
+  int tutorQuestionsOf(PlanTier t) => tutorQuestions[t] ?? t.tutorQuestions;
+  int photosOf(PlanTier t) => photos[t] ?? t.photos;
+  int discountOf(PlanPeriod p) => discounts[p] ?? p.discount;
+
+  /// How one paid amount splits (pure, tested).
+  RevenueSplit split(int amountSyp) {
+    final teacher = (amountSyp * teacherShare / 100).round();
+    final institute = (amountSyp * instituteShare / 100).round();
+    return RevenueSplit(teacher: teacher, institute: institute, platform: amountSyp - teacher - institute);
+  }
+
   double monthlyUsd(PlanChoice c) {
     if (c.scope == PlanScope.subject) return subjectUsd[c.tier]!;
     return (c.trackId == 'foundation' ? foundationBundleUsd : bundleUsd)[c.tier]!;
@@ -94,7 +123,7 @@ class PriceList {
 
   double totalUsd(PlanChoice c, {int promoPercent = 0}) {
     final gross = monthlyUsd(c) * c.period.months;
-    final off = math.min(c.period.discount + promoPercent, 90);
+    final off = math.min(discountOf(c.period) + promoPercent, 90);
     return gross * (100 - off) / 100;
   }
 
@@ -111,6 +140,11 @@ class PriceList {
     double? sypPerUsd,
     DateTime? updatedAt,
     Map<PaymentMethod, String>? accounts,
+    Map<PlanTier, int>? tutorQuestions,
+    Map<PlanTier, int>? photos,
+    Map<PlanPeriod, int>? discounts,
+    int? teacherShare,
+    int? instituteShare,
   }) =>
       PriceList(
         subjectUsd: subjectUsd ?? this.subjectUsd,
@@ -119,7 +153,27 @@ class PriceList {
         sypPerUsd: sypPerUsd ?? this.sypPerUsd,
         updatedAt: updatedAt ?? this.updatedAt,
         accounts: accounts ?? this.accounts,
+        tutorQuestions: tutorQuestions ?? this.tutorQuestions,
+        photos: photos ?? this.photos,
+        discounts: discounts ?? this.discounts,
+        teacherShare: teacherShare ?? this.teacherShare,
+        instituteShare: instituteShare ?? this.instituteShare,
       );
+}
+
+/// One amount, split between the teacher(s), the institute and the platform.
+@immutable
+class RevenueSplit {
+  const RevenueSplit({required this.teacher, required this.institute, required this.platform});
+
+  final int teacher;
+  final int institute;
+  final int platform;
+
+  RevenueSplit operator +(RevenueSplit o) =>
+      RevenueSplit(teacher: teacher + o.teacher, institute: institute + o.institute, platform: platform + o.platform);
+
+  static const zero = RevenueSplit(teacher: 0, institute: 0, platform: 0);
 }
 
 /// What the student picked on the plans screen.

@@ -9,7 +9,9 @@ import '../../domain/exams.dart';
 import '../../core/digits.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/noor_icon.dart';
+import '../../widgets/math_text.dart';
 import '../../widgets/progress.dart';
+import '../../widgets/question_image.dart';
 import '../../widgets/segmented.dart';
 
 const _letters = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
@@ -209,7 +211,8 @@ class _QuizRunnerState extends ConsumerState<QuizRunner> {
                 ],
               ),
               const SizedBox(height: 22),
-              Text(question.text, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, height: 1.6)),
+              if (question.imageId != null) ...[QuestionImage(question.imageId!), const SizedBox(height: 14)],
+              MathText(question.text, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, height: 1.6)),
               const SizedBox(height: 18),
               for (var i = 0; i < question.options.length; i++)
                 Padding(
@@ -298,7 +301,7 @@ class _OptionTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
+                  child: MathText(
                     text,
                     style: TextStyle(fontSize: 17, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
                   ),
@@ -391,7 +394,8 @@ class _ResultView extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Text(q.text, style: const TextStyle(fontSize: 16, height: 1.6, fontWeight: FontWeight.w700)),
+                    if (q.imageId != null) ...[QuestionImage(q.imageId!, maxHeight: 180), const SizedBox(height: 8)],
+                    MathText(q.text, style: const TextStyle(fontSize: 16, height: 1.6, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),
                     if (!ok)
                       Text(

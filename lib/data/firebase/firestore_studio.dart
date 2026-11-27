@@ -71,6 +71,7 @@ class FirestoreStudioRepository implements StudioRepository {
             'options': s.question!.options,
             'correct': s.question!.correct,
             if (s.question!.explanation != null) 'explanation': s.question!.explanation,
+            if (s.question!.imageId != null) 'imageId': s.question!.imageId,
           },
         if (s.announcement != null) 'announcement': _announcementToMap(s.announcement!),
       };
@@ -108,6 +109,7 @@ class FirestoreStudioRepository implements StudioRepository {
               options: [for (final o in (q['options'] as List?) ?? const []) '$o'],
               correct: (q['correct'] as num?)?.toInt() ?? 0,
               explanation: q['explanation'] as String?,
+              imageId: q['imageId'] as String?,
             ),
       announcement: a == null ? null : _announcementFromMap(id, a),
     );
@@ -180,6 +182,7 @@ class FirestoreStudioRepository implements StudioRepository {
               options: d.options,
               correct: d.correct,
               explanation: d.explanation,
+              imageId: d.imageId,
             );
             tx.set(
               _db.collection('banks').doc(s.subjectId),
@@ -313,6 +316,8 @@ class FirestoreTeamRepository {
         StaffMember(id: e.key, name: name(e.key), contact: e.key, role: StaffRole.teacher, permissions: const {}, subjectKey: '${e.value}'),
       for (final e in (d['directors'] as List?) ?? const [])
         StaffMember(id: '$e', name: name('$e'), contact: '$e', role: StaffRole.director, permissions: StaffRole.director.defaults),
+      for (final e in (d['employees'] as List?) ?? const [])
+        StaffMember(id: '$e', name: name('$e'), contact: '$e', role: StaffRole.employee, permissions: StaffRole.employee.defaults),
     ];
   }
 
@@ -322,6 +327,7 @@ class FirestoreTeamRepository {
       'names': {e: name},
       if (role == StaffRole.admin) 'admins': FieldValue.arrayUnion([e]),
       if (role == StaffRole.director) 'directors': FieldValue.arrayUnion([e]),
+      if (role == StaffRole.employee) 'employees': FieldValue.arrayUnion([e]),
       if (role == StaffRole.teacher) 'teachers': {e: subjectKey},
     }, SetOptions(merge: true));
   }
@@ -330,6 +336,7 @@ class FirestoreTeamRepository {
   Future<void> remove(StaffMember m) => _ref.update(<Object, Object?>{
         if (m.role == StaffRole.admin) 'admins': FieldValue.arrayRemove([m.contact]),
         if (m.role == StaffRole.director) 'directors': FieldValue.arrayRemove([m.contact]),
+        if (m.role == StaffRole.employee) 'employees': FieldValue.arrayRemove([m.contact]),
         if (m.role == StaffRole.teacher) FieldPath(['teachers', m.contact]): FieldValue.delete(),
       });
 }

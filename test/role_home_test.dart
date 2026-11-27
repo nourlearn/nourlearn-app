@@ -70,4 +70,13 @@ void main() {
       expect(appRedirect(const Session(), UserRole.student, false, Routes.welcome), isNull);
     });
   });
+
+  test('the employee lands on the dashboard and stays in it (guide v1.13)', () {
+    expect(roleHome(UserRole.employee, true, Routes.loading), '/admin');
+    expect(roleGuard(UserRole.employee, '/admin'), isNull);
+    expect(roleGuard(UserRole.employee, '/admin/announce'), Routes.home);
+    expect(roleGuard(UserRole.employee, '/studio'), Routes.home);
+    expect(roleGuard(UserRole.employee, '/director'), Routes.home);
+    expect(roleGuard(UserRole.employee, '/settings'), isNull);
+  });
 }

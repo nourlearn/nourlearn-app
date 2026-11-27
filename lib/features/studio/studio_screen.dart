@@ -20,6 +20,7 @@ import '../../widgets/brand_mark.dart';
 import '../billing/billing_widgets.dart';
 import '../admin/staff_menu.dart';
 import 'brain_screen.dart';
+import 'placement_bank_tab.dart';
 import 'studio_overview.dart';
 
 /// Guide section 12, teacher: my subject's content, question bank, the
@@ -37,6 +38,7 @@ class StudioScreen extends ConsumerStatefulWidget {
     'الرئيسية',
     'الدروس والهيكل',
     'الأسئلة والاختبارات',
+    'تحديد المستوى',
     'شروحاتي',
     'ملفاتي',
     'أسلوبي',
@@ -49,7 +51,7 @@ class StudioScreen extends ConsumerStatefulWidget {
 
   static const groups = <(String, List<String>)>[
     ('', ['الرئيسية']),
-    ('مادتي', ['الدروس والهيكل', 'الأسئلة والاختبارات']),
+    ('مادتي', ['الدروس والهيكل', 'الأسئلة والاختبارات', 'تحديد المستوى']),
     ('المدرس الذكي', ['شروحاتي', 'ملفاتي', 'أسلوبي', 'صوتي', 'تمارين مولّدة']),
     ('طلابي', ['أسئلة الطلاب', 'الإعلانات']),
     ('', ['أرقامي']),
@@ -59,6 +61,7 @@ class StudioScreen extends ConsumerStatefulWidget {
     'الرئيسية': Icons.space_dashboard_rounded,
     'الدروس والهيكل': Icons.video_library_rounded,
     'الأسئلة والاختبارات': Icons.quiz_rounded,
+    'تحديد المستوى': Icons.stairs_rounded,
     'شروحاتي': Icons.auto_stories_rounded,
     'ملفاتي': Icons.folder_rounded,
     'أسلوبي': Icons.record_voice_over_rounded,
@@ -83,6 +86,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
   Widget _body(Subject subject, String subjectId) => switch (_tab) {
         'الدروس والهيكل' => _ContentTab(subject: subject),
         'الأسئلة والاختبارات' => _QuestionsTab(subject: subject),
+        'تحديد المستوى' => PlacementBankTab(subjectKey: subjectKeyOf(subjectId)),
         'شروحاتي' => const BrainScreen(section: 1),
         'ملفاتي' => const BrainScreen(section: 0),
         'أسلوبي' => const BrainScreen(section: 2),

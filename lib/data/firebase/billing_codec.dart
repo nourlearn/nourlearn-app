@@ -39,7 +39,18 @@ Map<String, dynamic> pricesToMap(PriceList p) => {
       'foundationBundleUsd': _tiersToMap(p.foundationBundleUsd),
       'sypPerUsd': p.sypPerUsd,
       'accounts': {for (final e in p.accounts.entries) e.key.name: e.value},
+      'tutorQuestions': {for (final t in PlanTier.values) t.name: p.tutorQuestionsOf(t)},
+      'photos': {for (final t in PlanTier.values) t.name: p.photosOf(t)},
+      'discounts': {for (final d in PlanPeriod.values) d.name: p.discountOf(d)},
+      'teacherShare': p.teacherShare,
+      'instituteShare': p.instituteShare,
       'updatedAt': DateTime.now().toIso8601String(),
+    };
+
+Map<K, int> _ints<K extends Enum>(Object? raw, List<K> keys) => {
+      if (raw is Map)
+        for (final k in keys)
+          if (raw[k.name] is num) k: (raw[k.name] as num).toInt(),
     };
 
 PriceList pricesFromMap(Map<String, dynamic>? d) {
@@ -55,6 +66,11 @@ PriceList pricesFromMap(Map<String, dynamic>? d) {
       for (final m in PaymentMethod.values)
         if (accounts[m.name] is String && (accounts[m.name] as String).trim().isNotEmpty) m: (accounts[m.name] as String).trim(),
     },
+    tutorQuestions: _ints(d['tutorQuestions'], PlanTier.values),
+    photos: _ints(d['photos'], PlanTier.values),
+    discounts: _ints(d['discounts'], PlanPeriod.values),
+    teacherShare: (d['teacherShare'] as num?)?.toInt() ?? defaultPrices.teacherShare,
+    instituteShare: (d['instituteShare'] as num?)?.toInt() ?? defaultPrices.instituteShare,
   );
 }
 

@@ -15,9 +15,10 @@ import 'package:nourlearn/features/exams/big_exam_screen.dart';
 
 void main() {
   test('reach: at or above the cutoff, within five points, or far', () {
-    expect(reachFor(90, 90), Reach.reachable);
-    expect(reachFor(86, 90), Reach.close);
-    expect(reachFor(80, 90), Reach.far);
+    expect(reachFor(2160, 2160, 2400), Reach.reachable);
+    expect(reachFor(2140, 2160, 2400), Reach.close);
+    expect(reachFor(2100, 2160, 2400), Reach.far);
+    expect(totalLabel(2184), '2,184');
   });
 
   test('every student gets the same questions in their own stable order', () {
@@ -112,7 +113,7 @@ void main() {
     await tester.tap(find.text('اطلع'));
     await tester.pumpAndSettle();
     expect(find.text('نتيجة الامتحان الشامل'), findsOneWidget);
-    expect(find.text('معدّلك المتوقع: 0.0٪'), findsOneWidget);
+    expect(find.text('مجموعك المتوقع: 0 من 2,400'), findsOneWidget);
     expect(find.text('بعيدة'), findsWidgets);
     expect(find.text('نقاط الضعف'), findsOneWidget);
     expect(find.text('راجعها مع المدرس'), findsWidgets);

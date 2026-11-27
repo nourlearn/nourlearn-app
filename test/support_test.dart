@@ -80,7 +80,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_host(const CalculatorScreen(), DemoSupportRepository(delay: Duration.zero)));
     await tester.pumpAndSettle();
-    expect(find.text('معدّلك: 75.0٪'), findsOneWidget);
+    expect(find.text('مجموعك المتوقع: 1,800'), findsOneWidget);
     expect(find.text('بتوصلها'), findsOneWidget);
     expect(find.text('بعيدة'), findsWidgets);
   });

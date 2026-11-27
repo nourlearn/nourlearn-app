@@ -67,6 +67,7 @@ String? roleHome(UserRole role, bool ready, String location) {
     UserRole.admin => '/admin',
     UserRole.teacher => '/studio',
     UserRole.director => '/director',
+    UserRole.employee => '/admin',
     UserRole.student => Routes.home,
   };
   if (location == Routes.loading) return home;
@@ -105,7 +106,12 @@ String? appRedirect(Session session, UserRole role, bool ready, String location,
 /// Team screens: the teacher dashboard for teachers and admins, the admin
 /// dashboard for admins only. The server checks the role again on every write.
 String? roleGuard(UserRole role, String location) {
-  if (location.startsWith('/admin') && role != UserRole.admin) return Routes.home;
+  // The employee has the dashboard's student and support parts only; its
+  // other pages (announcements, exams…) are the administration's.
+  if (location.startsWith('/admin') && role != UserRole.admin && !(role == UserRole.employee && location == '/admin')) {
+    return Routes.home;
+  }
+  if (role == UserRole.employee && (location.startsWith('/studio') || location.startsWith('/director'))) return Routes.home;
   if (location.startsWith('/studio') && role != UserRole.teacher && role != UserRole.admin) return Routes.home;
   if (location.startsWith('/director') && role != UserRole.director && role != UserRole.admin) return Routes.home;
   return null;

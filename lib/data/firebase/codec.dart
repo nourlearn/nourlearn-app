@@ -103,6 +103,7 @@ Question questionFromMap(Map<String, dynamic> d) => Question(
       options: [for (final o in (d['options'] as List?) ?? const []) '$o'],
       correct: (d['correct'] as num?)?.toInt() ?? 0,
       explanation: d['explanation'] as String?,
+      imageId: d['imageId'] as String?,
     );
 
 Map<String, dynamic> questionToMap(Question q) => {
@@ -111,6 +112,7 @@ Map<String, dynamic> questionToMap(Question q) => {
       'options': q.options,
       'correct': q.correct,
       if (q.explanation != null) 'explanation': q.explanation,
+      if (q.imageId != null) 'imageId': q.imageId,
     };
 
 /// banks/{subjectId} = {units: {unitId: {title, questions: [...]}}} → one quiz

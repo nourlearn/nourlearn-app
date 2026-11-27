@@ -7,7 +7,12 @@ abstract interface class AssessmentRepository {
   Future<List<ScheduledExam>> scheduled();
   Future<void> schedule(ScheduledExam exam);
   Future<void> cancel(String examId);
-  Future<List<Cutoff>> cutoffs();
-  Future<void> saveCutoffs(List<Cutoff> cutoffs);
+  Future<CutoffTable> cutoffs();
+  Future<void> saveCutoffs(CutoffTable table);
   Future<List<PlacementQuestion>> placementBank();
+
+  /// Teacher-made placement questions (guide v1.13), per subject.
+  Future<List<PlacementQuestion>> placementOf(String subjectKey);
+  Future<void> addPlacement(String subjectKey, PlacementQuestion q);
+  Future<void> deletePlacement(String id);
 }

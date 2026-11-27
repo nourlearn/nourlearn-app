@@ -62,6 +62,8 @@ jobs:
         run: echo "::warning::ANDROID_SIGNING is not set; this APK is signed with a temporary debug key."
       - run: flutter build apk --release --dart-define=FLAVOR=apk
       - run: cp build/app/outputs/flutter-apk/app-release.apk nourlearn.apk
+      - name: Free the Gradle daemon's memory
+        run: (cd android && ./gradlew --stop) || true
       # Demo copy: every repository in memory, for trying screens safely.
       - run: flutter build apk --release --dart-define=FLAVOR=apk --dart-define=DEMO=true
       - run: cp build/app/outputs/flutter-apk/app-release.apk nourlearn-demo.apk
@@ -188,6 +190,8 @@ jobs:
           mkdir -p out
           flutter build apk --release --dart-define=FLAVOR=apk
           cp build/app/outputs/flutter-apk/app-release.apk "out/nourlearn-${{ steps.prep.outputs.tag }}.apk"
+          # Free the first build's Gradle daemon before the second (runner memory).
+          (cd android && ./gradlew --stop) || true
           flutter build apk --release --dart-define=FLAVOR=apk --dart-define=DEMO=true
           cp build/app/outputs/flutter-apk/app-release.apk "out/nourlearn-demo-${{ steps.prep.outputs.tag }}.apk"
       - name: Free the Gradle daemon's memory

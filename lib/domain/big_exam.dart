@@ -36,14 +36,31 @@ class ScheduledExam {
       ScheduledExam(id: id, title: title, trackId: trackId, startsAt: startsAt ?? this.startsAt, minutes: minutes);
 }
 
-/// Last year's admission average for a specialization (المفاضلة), entered by
-/// the administration every year.
+/// Last year's admission total for a specialization (المفاضلة), entered by
+/// the administration every year (guide v1.13: by total, not percent).
 @immutable
 class Cutoff {
-  const Cutoff(this.specialization, this.percent);
+  const Cutoff(this.specialization, this.total);
 
   final String specialization;
-  final double percent;
+  final double total;
+}
+
+/// The admission table: the full mark the administration sets (2400…) and
+/// each specialization's total.
+@immutable
+class CutoffTable {
+  const CutoffTable({required this.maxTotal, required this.items});
+
+  static const defaultMaxTotal = 2400.0;
+
+  final double maxTotal;
+  final List<Cutoff> items;
+
+  /// A score in percent (a quiz, the comprehensive exam) as a total.
+  double totalOf(double percent) => percent * maxTotal / 100;
+
+  Reach reach(double myTotal, double cutoff) => reachFor(myTotal, cutoff, maxTotal);
 }
 
 enum Reach {
@@ -55,10 +72,21 @@ enum Reach {
   final String label;
 }
 
-/// Within five points counts as close.
-Reach reachFor(double myPercent, double cutoff) {
-  if (myPercent >= cutoff) return Reach.reachable;
-  return cutoff - myPercent <= 5 ? Reach.close : Reach.far;
+/// Within 1% of the full mark counts as close (24 marks out of 2400).
+Reach reachFor(double myTotal, double cutoff, double maxTotal) {
+  if (myTotal >= cutoff) return Reach.reachable;
+  return cutoff - myTotal <= maxTotal * 0.01 ? Reach.close : Reach.far;
+}
+
+/// «2,184» style for totals.
+String totalLabel(double v) {
+  final s = v.round().toString();
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  return b.toString();
 }
 
 /// The same questions in a different order for every student, stable for

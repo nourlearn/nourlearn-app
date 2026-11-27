@@ -13,11 +13,14 @@ void main() {
   });
 
   test('cutoffs: round trip, bad rows skipped', () {
-    final m = cutoffsToMap(const [Cutoff('الطب البشري', 95.5), Cutoff('العلوم', 62)]);
-    final back = cutoffsFromMap(m);
+    final m = cutoffsToMap(const CutoffTable(maxTotal: 2400, items: [Cutoff('الطب البشري', 2292), Cutoff('العلوم', 1488)]));
+    final back = cutoffsFromMap(m).items;
     expect(back.map((c) => c.specialization), ['الطب البشري', 'العلوم']);
-    expect(back.first.percent, 95.5);
-    expect(cutoffsFromMap({'items': [{'percent': 3}]}), isEmpty);
+    expect(back.first.total, 2292);
+    expect(cutoffsFromMap({'items': [{'percent': 3}]}).items, isEmpty);
+    // Old documents in percent become totals (guide v1.13).
+    expect(cutoffsFromMap({'items': [{'name': 'العلوم', 'percent': 50}]}).items.single.total, 1200);
+    expect(cutoffsFromMap({'maxTotal': 2600, 'items': []}).maxTotal, 2600);
   });
 
   test('attempt: only the keys the rules allow, round trip', () {

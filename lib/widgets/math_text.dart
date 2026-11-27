@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 
 /// Shows text with maths written the way a textbook prints it (guide v1.8):
 /// what the student types with the math keyboard in a linear form
@@ -23,11 +24,55 @@ class MathText extends StatelessWidget {
   final bool selectable;
 
   /// True when [text] has something MathText draws differently from plain text.
-  static bool hasMath(String text) => RegExp(r'\^|_\(|_[a-zA-Z0-9]|√|∛|\)/\(|lim\(|∫').hasMatch(text);
+  static bool hasMath(String text) =>
+      RegExp(r'\^|_\(|_[a-zA-Z0-9]|√|∛|\)/\(|lim\(|∫').hasMatch(text) || latexParts(text).length > 1;
+
+  /// Splits on `$…$` (guide v1.13): odd parts are LaTeX. An unmatched `$`
+  /// stays plain text (pure, tested).
+  static List<String> latexParts(String text) {
+    final parts = <String>[];
+    var rest = text;
+    while (true) {
+      final a = rest.indexOf(r'$');
+      if (a < 0) break;
+      final b = rest.indexOf(r'$', a + 1);
+      if (b < 0) break;
+      parts
+        ..add(rest.substring(0, a))
+        ..add(rest.substring(a + 1, b));
+      rest = rest.substring(b + 1);
+    }
+    parts.add(rest);
+    return parts;
+  }
 
   @override
   Widget build(BuildContext context) {
     final base = DefaultTextStyle.of(context).style.merge(style);
+    final parts = latexParts(text);
+    if (parts.length > 1) {
+      // Real LaTeX between dollars; the linear notation still works around it.
+      return Text.rich(
+        TextSpan(style: base, children: [
+          for (var i = 0; i < parts.length; i++)
+            if (i.isEven)
+              TextSpan(children: _spans(_Parser(parts[i]).parse(), base))
+            else
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Math.tex(
+                    parts[i],
+                    textStyle: base,
+                    onErrorFallback: (_) => Text('\$${parts[i]}\$', style: base),
+                  ),
+                ),
+              ),
+        ]),
+        textAlign: textAlign,
+      );
+    }
     final nodes = _Parser(text).parse();
     final span = TextSpan(style: base, children: _spans(nodes, base));
     if (selectable && !hasMath(text)) return SelectableText(text, style: base, textAlign: textAlign);

@@ -276,12 +276,14 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
   Widget build(BuildContext context) {
     final palette = NoorPalette.of(context);
     final subjects = ref.watch(subjectsProvider('full')).value ?? const <Subject>[];
-    final cutoffs = ref.watch(cutoffsProvider).value ?? const <Cutoff>[];
+    final table = ref.watch(cutoffsProvider).value ?? const CutoffTable(maxTotal: CutoffTable.defaultMaxTotal, items: []);
+    final cutoffs = table.items;
     final target = ref.watch(sessionProvider).profile?.targetSpecialization;
     for (final s in subjects) {
       _marks.putIfAbsent(subjectKeyOfId(s.id), () => 75);
     }
     final average = _marks.isEmpty ? 0.0 : _marks.values.reduce((a, b) => a + b) / _marks.length;
+    final total = table.totalOf(average);
 
     return Scaffold(
       body: SafeArea(
@@ -303,13 +305,14 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('معدّلك: ${average.toStringAsFixed(1)}٪', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                        Text('مجموعك المتوقع: ${totalLabel(total)}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                        Text('من ${totalLabel(table.maxTotal)} · ${average.toStringAsFixed(1)}٪', style: TextStyle(fontSize: 13, color: palette.muted)),
                         if (target != null)
                           ...cutoffs.where((c) => c.specialization == target).map(
                                 (c) => Text(
-                                  average >= c.percent
+                                  total >= c.total
                                       ? 'بتوصل $target 👏'
-                                      : 'ناقصك ${(c.percent - average).toStringAsFixed(1)} لـ $target',
+                                      : 'ناقصك ${totalLabel(c.total - total)} علامة لـ $target',
                                   style: TextStyle(fontSize: 14, color: palette.accentText),
                                 ),
                               ),
@@ -349,15 +352,15 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
                 child: Row(
                   children: [
                     Expanded(child: Text(c.specialization, style: const TextStyle(fontSize: 15))),
-                    Text('${c.percent.toStringAsFixed(0)}٪', style: TextStyle(fontSize: 13.5, color: palette.muted)),
+                    Text(totalLabel(c.total), style: TextStyle(fontSize: 13.5, color: palette.muted)),
                     const SizedBox(width: 10),
-                    Tag(reachFor(average, c.percent).label),
+                    Tag(table.reach(total, c.total).label),
                   ],
                 ),
               ),
             const SizedBox(height: 8),
             Text(
-              'حسب معدّلات القبول للسنة الماضية، والمواد بنفس الوزن لحد ما نعتمد طريقة الوزارة. تقدير، مو ضمان.',
+              'حسب مجاميع القبول للسنة الماضية، والمواد بنفس الوزن لحد ما نعتمد طريقة الوزارة. تقدير، مو ضمان.',
               style: TextStyle(fontSize: 12.5, height: 1.6, color: palette.muted),
             ),
           ],

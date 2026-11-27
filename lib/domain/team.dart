@@ -108,7 +108,7 @@ enum StaffRole {
 
   Set<Permission> get defaults => switch (this) {
         StaffRole.admin => Permission.values.toSet(),
-        StaffRole.employee => const {Permission.payments, Permission.support, Permission.students},
+        StaffRole.employee => const {Permission.payments, Permission.support, Permission.students, Permission.codes},
         StaffRole.teacher => const {},
         StaffRole.director => const {Permission.reports},
       };

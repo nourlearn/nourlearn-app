@@ -233,7 +233,7 @@ class _LiveTeamTabState extends ConsumerState<LiveTeamTab> {
   Widget build(BuildContext context) {
     final palette = NoorPalette.of(context);
     final me = ref.watch(sessionProvider).user?.email?.toLowerCase();
-    final roles = const [StaffRole.teacher, StaffRole.admin, StaffRole.director];
+    final roles = const [StaffRole.teacher, StaffRole.employee, StaffRole.admin, StaffRole.director];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

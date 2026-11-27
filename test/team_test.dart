@@ -36,9 +36,9 @@ void main() {
     staff.add(name: 'سامر', contact: 'samer@gmail.com', role: StaffRole.employee);
     var samer = c.read(staffProvider).last;
     expect(samer.permissions, StaffRole.employee.defaults);
-    staff.toggle(samer.id, Permission.codes);
+    staff.toggle(samer.id, Permission.prices);
     samer = c.read(staffProvider).last;
-    expect(samer.permissions.contains(Permission.codes), isTrue);
+    expect(samer.permissions.contains(Permission.prices), isTrue);
     staff.toggle(samer.id, Permission.payments);
     expect(c.read(staffProvider).last.permissions.contains(Permission.payments), isFalse);
     staff.remove(samer.id);

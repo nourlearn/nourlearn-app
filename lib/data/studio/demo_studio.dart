@@ -150,6 +150,7 @@ class DemoStudioRepository implements StudioRepository {
             options: d.options,
             correct: d.correct,
             explanation: d.explanation,
+            imageId: d.imageId,
           ),
         );
       case SubmissionKind.announcement:
