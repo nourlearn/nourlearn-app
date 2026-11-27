@@ -12,13 +12,15 @@ import '../../domain/billing.dart';
 import '../../domain/content.dart';
 import '../../domain/studio.dart';
 import '../../domain/support.dart';
-import '../../widgets/action_card.dart';
 import '../../widgets/math_keys.dart';
 import '../../widgets/noor_fields.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/segmented.dart';
+import '../../widgets/brand_mark.dart';
 import '../billing/billing_widgets.dart';
 import '../admin/staff_menu.dart';
+import 'brain_screen.dart';
+import 'studio_overview.dart';
 
 /// Guide section 12, teacher: my subject's content, question bank, the
 /// questions students forwarded, announcements and my numbers.
@@ -30,12 +32,67 @@ class StudioScreen extends ConsumerStatefulWidget {
   static const newSectionLabel = 'قسم جديد';
   static const newUnitLabel = 'وحدة';
 
+  /// The dashboard's sections (guide v1.12), grouped in [groups].
+  static const tabs = [
+    'الرئيسية',
+    'الدروس والهيكل',
+    'الأسئلة والاختبارات',
+    'شروحاتي',
+    'ملفاتي',
+    'أسلوبي',
+    'صوتي',
+    'تمارين مولّدة',
+    'أسئلة الطلاب',
+    'الإعلانات',
+    'أرقامي',
+  ];
+
+  static const groups = <(String, List<String>)>[
+    ('', ['الرئيسية']),
+    ('مادتي', ['الدروس والهيكل', 'الأسئلة والاختبارات']),
+    ('المدرس الذكي', ['شروحاتي', 'ملفاتي', 'أسلوبي', 'صوتي', 'تمارين مولّدة']),
+    ('طلابي', ['أسئلة الطلاب', 'الإعلانات']),
+    ('', ['أرقامي']),
+  ];
+
+  static const icons = <String, IconData>{
+    'الرئيسية': Icons.space_dashboard_rounded,
+    'الدروس والهيكل': Icons.video_library_rounded,
+    'الأسئلة والاختبارات': Icons.quiz_rounded,
+    'شروحاتي': Icons.auto_stories_rounded,
+    'ملفاتي': Icons.folder_rounded,
+    'أسلوبي': Icons.record_voice_over_rounded,
+    'صوتي': Icons.mic_rounded,
+    'تمارين مولّدة': Icons.auto_awesome_rounded,
+    'أسئلة الطلاب': Icons.forum_rounded,
+    'الإعلانات': Icons.campaign_rounded,
+    'أرقامي': Icons.insights_rounded,
+  };
+
+  static const wideFrom = 900.0;
+
   @override
   ConsumerState<StudioScreen> createState() => _StudioScreenState();
 }
 
 class _StudioScreenState extends ConsumerState<StudioScreen> {
-  int _tab = 0;
+  String _tab = StudioScreen.tabs.first;
+
+  void _open(String tab) => setState(() => _tab = tab);
+
+  Widget _body(Subject subject, String subjectId) => switch (_tab) {
+        'الدروس والهيكل' => _ContentTab(subject: subject),
+        'الأسئلة والاختبارات' => _QuestionsTab(subject: subject),
+        'شروحاتي' => const BrainScreen(section: 1),
+        'ملفاتي' => const BrainScreen(section: 0),
+        'أسلوبي' => const BrainScreen(section: 2),
+        'صوتي' => const BrainScreen(section: 3),
+        'تمارين مولّدة' => const BrainScreen(section: 4),
+        'أسئلة الطلاب' => _ForwardedTab(subject: subject),
+        'الإعلانات' => _AnnouncementsTab(subject: subject),
+        'أرقامي' => _StatsTab(subjectKey: subjectKeyOf(subjectId)),
+        _ => TeacherOverview(subject: subject, onOpen: _open),
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -49,71 +106,212 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
     final subjects = teacherKey == null ? all : all.where((s) => subjectKeyOf(s.id) == teacherKey).toList();
     final tracks = ref.watch(tracksProvider).value ?? const <Track>[];
     final subject = subjects.where((s) => s.id == subjectId).toList();
+    final key = subjectKeyOf(subjectId);
+    final badges = <String, int>{
+      'أسئلة الطلاب': (ref.watch(forwardedForSubjectProvider(key)).value ?? const <ForwardedQuestion>[]).where((q) => !q.answered).length,
+      'الدروس والهيكل': (ref.watch(submissionsForSubjectProvider(subjectId)).value ?? const <Submission>[])
+          .where((s) => s.status == ReviewStatus.rejected)
+          .length,
+    };
 
+    // Which subject and track: on top of the side bar (computer) or the page.
+    final picker = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final t in tracks)
+              ChoiceChip(
+                label: Text(t.title),
+                selected: t.id == trackId,
+                onSelected: (_) => ref.read(studioSubjectProvider.notifier).set('${t.id}-${subjectKeyOf(subjectId)}'),
+              ),
+          ],
+        ),
+        if (subjects.length > 1) ...[
+          const SizedBox(height: 10),
+          NoorSelectField(
+            label: demo ? 'المادة (تجربة: بتختار أي مادة)' : 'المادة',
+            hint: 'اختار المادة',
+            icon: NoorIcons.books,
+            options: [for (final s in subjects) s.title],
+            value: subject.isEmpty ? null : subject.first.title,
+            onSelected: (t) => ref.read(studioSubjectProvider.notifier).set(subjects.firstWhere((s) => s.title == t).id),
+          ),
+        ],
+      ],
+    );
+
+    final Widget content;
+    if (subject.isEmpty && loaded.hasValue) {
+      content = Text(
+        'هالمادة مو موجودة بهالمسار. اختار مسار تاني.',
+        style: TextStyle(fontSize: 14.5, color: NoorPalette.of(context).muted),
+      );
+    } else if (subject.isEmpty) {
+      content = const AsyncStateView();
+    } else {
+      content = KeyedSubtree(key: ValueKey('$_tab/$subjectId'), child: _body(subject.first, subjectId));
+    }
+
+    final header = PageHeader(
+      title: 'لوحة الأستاذ',
+      subtitle: _tab == StudioScreen.tabs.first ? 'كل شي بتضيفه بيوصل للإدارة، وبينزل للطلاب بعد الموافقة.' : 'القسم: $_tab',
+      trailing: const StaffMenu(),
+    );
+
+    if (MediaQuery.sizeOf(context).width >= StudioScreen.wideFrom) {
+      return Scaffold(
+        body: SafeArea(
+          child: Row(
+            children: [
+              _StudioSideBar(
+                current: _tab,
+                badges: badges,
+                onOpen: _open,
+                top: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(subject.isEmpty ? '' : subject.first.title,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 8),
+                    picker,
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(28, 16, 28, 32),
+                  children: [
+                    header,
+                    const SizedBox(height: 18),
+                    Align(
+                      alignment: AlignmentDirectional.topStart,
+                      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1100), child: content),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
-            const PageHeader(title: 'لوحة الأستاذ', subtitle: 'كل شي بتضيفه بيوصل للإدارة، وبينزل للطلاب بعد الموافقة.', trailing: StaffMenu()),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final t in tracks)
-                  ChoiceChip(
-                    label: Text(t.title),
-                    selected: t.id == trackId,
-                    onSelected: (_) => ref.read(studioSubjectProvider.notifier).set('${t.id}-${subjectKeyOf(subjectId)}'),
-                  ),
-              ],
+            header,
+            const SizedBox(height: 14),
+            picker,
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final t in StudioScreen.tabs)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8, top: 6),
+                      child: Badge(
+                        isLabelVisible: (badges[t] ?? 0) > 0,
+                        label: Text('${badges[t] ?? 0}'),
+                        child: ChoiceChip(
+                          avatar: Icon(StudioScreen.icons[t], size: 18),
+                          label: Text(t),
+                          selected: t == _tab,
+                          onSelected: (_) => _open(t),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
-            if (subjects.length > 1) NoorSelectField(
-              label: demo ? 'المادة (تجربة: بتختار أي مادة)' : 'المادة',
-              hint: 'اختار المادة',
-              icon: NoorIcons.books,
-              options: [for (final s in subjects) s.title],
-              value: subject.isEmpty ? null : subject.first.title,
-              onSelected: (t) => ref.read(studioSubjectProvider.notifier).set(subjects.firstWhere((s) => s.title == t).id),
-            ),
-            const SizedBox(height: 12),
-            ActionCard(
-              icon: NoorIcons.tutor,
-              title: 'عقل المدرس',
-              subtitle: 'ملفاتك وأسلوبك والتمارين المولّدة',
-              highlight: true,
-              onTap: () => context.push('/studio/brain'),
-            ),
-            const SizedBox(height: 16),
-            NoorSegmented(
-              items: const [
-                SegmentItem('المحتوى'),
-                SegmentItem('الأسئلة'),
-                SegmentItem('الطلاب'),
-                SegmentItem('أرقامي'),
-              ],
-              index: _tab,
-              onChanged: (i) => setState(() => _tab = i),
-            ),
-            const SizedBox(height: 16),
-            if (subject.isEmpty && loaded.hasValue)
-              Text(
-                'هالمادة مو موجودة بهالمسار. اختار مسار تاني من فوق.',
-                style: TextStyle(fontSize: 14.5, color: NoorPalette.of(context).muted),
-              )
-            else if (subject.isEmpty)
-              const AsyncStateView()
-            else
-              switch (_tab) {
-                0 => _ContentTab(subject: subject.first),
-                1 => _QuestionsTab(subject: subject.first),
-                2 => _StudentsTab(subject: subject.first),
-                _ => _StatsTab(subjectKey: subjectKeyOf(subjectId)),
-              },
+            const SizedBox(height: 18),
+            content,
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Computer navigation for the teacher dashboard, like the admin's.
+class _StudioSideBar extends StatelessWidget {
+  const _StudioSideBar({required this.current, required this.badges, required this.onOpen, required this.top});
+
+  final String current;
+  final Map<String, int> badges;
+  final ValueChanged<String> onOpen;
+  final Widget top;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final palette = NoorPalette.of(context);
+    return Container(
+      width: 260,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        border: BorderDirectional(end: BorderSide(color: palette.border)),
+      ),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 22, 14, 22),
+        children: [
+          const Padding(padding: EdgeInsetsDirectional.only(start: 6), child: BrandMark(size: 36)),
+          const SizedBox(height: 16),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: top),
+          const SizedBox(height: 6),
+          for (final (group, items) in StudioScreen.groups) ...[
+            if (group.isNotEmpty)
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(10, 16, 10, 6),
+                child: Text(group, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: palette.muted)),
+              )
+            else
+              const SizedBox(height: 10),
+            for (final t in items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Material(
+                  color: t == current ? NoorColors.blue.withValues(alpha: 0.16) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => onOpen(t),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                      child: Row(
+                        children: [
+                          Icon(StudioScreen.icons[t], size: 20, color: t == current ? palette.accentText : palette.muted),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              t,
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: t == current ? FontWeight.w700 : FontWeight.w500,
+                                color: t == current ? palette.accentText : null,
+                              ),
+                            ),
+                          ),
+                          if ((badges[t] ?? 0) > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(color: NoorColors.red, borderRadius: BorderRadius.circular(10)),
+                              child: Text('${badges[t]}',
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ],
       ),
     );
   }
@@ -358,8 +556,8 @@ class _QuestionsTab extends ConsumerWidget {
   }
 }
 
-class _StudentsTab extends ConsumerWidget {
-  const _StudentsTab({required this.subject});
+class _ForwardedTab extends ConsumerWidget {
+  const _ForwardedTab({required this.subject});
 
   final Subject subject;
 
@@ -381,25 +579,38 @@ class _StudentsTab extends ConsumerWidget {
                   ? Text('ما في أسئلة محوّلة.', style: TextStyle(fontSize: 14, color: palette.muted))
                   : Column(
                       children: [
-                        for (final q in questions)
+                        for (final q in [...questions.where((q) => !q.answered), ...questions.where((q) => q.answered)])
                           Padding(padding: const EdgeInsets.only(bottom: 10), child: ForwardedTile(question: q)),
                       ],
                     ),
             ),
-        const SectionLabel('الإعلانات'),
-        OutlinedButton.icon(
+      ],
+    );
+  }
+}
+
+class _AnnouncementsTab extends ConsumerWidget {
+  const _AnnouncementsTab({required this.subject});
+
+  final Subject subject;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.icon(
           onPressed: () => context.push('/studio/announce/${subject.id}'),
-          icon: NoorIcon(NoorIcons.bell, size: 18, color: palette.accentText),
+          icon: const Icon(Icons.campaign_rounded),
           label: const Text('إعلان لطلاب المادة'),
         ),
-        const SizedBox(height: 12),
+        const SectionLabel('إعلاناتي'),
         _MySubmissions(subjectId: subject.id, kind: SubmissionKind.announcement, empty: 'ما في إعلانات.'),
       ],
     );
   }
 }
 
-/// A forwarded question with an inline reply box until it is answered.
 class ForwardedTile extends ConsumerStatefulWidget {
   const ForwardedTile({super.key, required this.question});
 

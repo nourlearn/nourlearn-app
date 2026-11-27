@@ -19,6 +19,7 @@ import '../../domain/studio.dart';
 import '../../domain/support.dart';
 import '../../domain/team.dart';
 import '../billing/billing_widgets.dart';
+import 'dashboard_widgets.dart';
 
 /// The admin dashboard's first page (guide v1.10): the numbers that matter
 /// at a glance, what needs the admin now, the income of the last months,
@@ -65,10 +66,10 @@ class AdminOverview extends ConsumerWidget {
     final hello = hour < 12 ? 'صباح الخير' : 'مسا الخير';
 
     final kpis = [
-      _KpiData('${students.length}', 'طالب مسجّل', Icons.groups_rounded, NoorColors.blue, 'الطلاب'),
-      _KpiData('$newThisWeek', 'طالب جديد هالأسبوع', Icons.person_add_alt_1_rounded, NoorColors.mint, 'الطلاب'),
-      _KpiData('$activeStudents', 'طالب مشترك حالياً', Icons.verified_rounded, NoorColors.violet, 'الاشتراكات'),
-      _KpiData(
+      DashKpi('${students.length}', 'طالب مسجّل', Icons.groups_rounded, NoorColors.blue, 'الطلاب'),
+      DashKpi('$newThisWeek', 'طالب جديد هالأسبوع', Icons.person_add_alt_1_rounded, NoorColors.mint, 'الطلاب'),
+      DashKpi('$activeStudents', 'طالب مشترك حالياً', Icons.verified_rounded, NoorColors.violet, 'الاشتراكات'),
+      DashKpi(
         formatSyp(thisMonth),
         'دخل هالشهر',
         Icons.payments_rounded,
@@ -77,13 +78,13 @@ class AdminOverview extends ConsumerWidget {
         note: change == null ? null : '${change >= 0 ? '▲' : '▼'} ${change.abs()}% عن الشهر الماضي',
         noteGood: change == null ? null : change >= 0,
       ),
-      _KpiData('${pending.length}', 'طلب دفع بانتظارك', Icons.hourglass_top_rounded, NoorColors.orange, 'الدفعات',
+      DashKpi('${pending.length}', 'طلب دفع بانتظارك', Icons.hourglass_top_rounded, NoorColors.orange, 'الدفعات',
           alert: pending.isNotEmpty),
-      _KpiData('${content.length}', 'محتوى بانتظار الموافقة', Icons.fact_check_rounded, NoorColors.sky, 'المحتوى',
+      DashKpi('${content.length}', 'محتوى بانتظار الموافقة', Icons.fact_check_rounded, NoorColors.sky, 'المحتوى',
           alert: content.isNotEmpty),
-      _KpiData('$openTickets', 'رسالة دعم مفتوحة', Icons.support_agent_rounded, NoorColors.red, 'الدعم',
+      DashKpi('$openTickets', 'رسالة دعم مفتوحة', Icons.support_agent_rounded, NoorColors.red, 'الدعم',
           alert: openTickets > 0),
-      _KpiData('$endingSoon', 'اشتراك بيخلص خلال ٧ أيام', Icons.event_busy_rounded, NoorColors.orange, 'الاشتراكات'),
+      DashKpi('$endingSoon', 'اشتراك بيخلص خلال ٧ أيام', Icons.event_busy_rounded, NoorColors.orange, 'الاشتراكات'),
     ];
 
     final attention = <_Todo>[
@@ -116,11 +117,11 @@ class AdminOverview extends ConsumerWidget {
           spacing: gap,
           runSpacing: gap,
           children: [
-            for (final k in kpis) SizedBox(width: tileWidth, child: _KpiTile(data: k, onTap: () => onOpen(k.section))),
+            for (final k in kpis) SizedBox(width: tileWidth, child: DashKpiTile(data: k, onTap: () => onOpen(k.section))),
           ],
         );
 
-        final attentionCard = _Card(
+        final attentionCard = DashCard(
           title: 'بحاجة لانتباهك',
           icon: Icons.notifications_active_rounded,
           child: attention.isEmpty
@@ -151,34 +152,34 @@ class AdminOverview extends ConsumerWidget {
                 ),
         );
 
-        final incomeCard = _Card(
+        final incomeCard = DashCard(
           title: 'الدخل آخر ٦ أشهر',
           icon: Icons.bar_chart_rounded,
           child: _IncomeBars(months: months, values: income),
         );
 
-        final govCard = _Card(
+        final govCard = DashCard(
           title: 'الطلاب حسب المحافظة',
           icon: Icons.place_rounded,
           child: govs.isEmpty
-              ? _muted(context, 'لسا ما في طلاب مسجلين.')
+              ? dashMuted(context, 'لسا ما في طلاب مسجلين.')
               : Column(
                   children: [
                     for (final g in govs.take(6))
-                      _ShareBar(label: g.key, value: g.value, total: students.length, color: NoorColors.blue),
+                      DashShareBar(label: g.key, value: g.value, total: students.length, color: NoorColors.blue),
                   ],
                 ),
         );
 
-        final subsCard = _Card(
+        final subsCard = DashCard(
           title: 'الاشتراكات الفعّالة حسب النوع',
           icon: Icons.pie_chart_rounded,
           child: active.isEmpty
-              ? _muted(context, 'ما في اشتراكات فعّالة هلق.')
+              ? dashMuted(context, 'ما في اشتراكات فعّالة هلق.')
               : Column(
                   children: [
                     for (final e in bySource.entries)
-                      _ShareBar(
+                      DashShareBar(
                         label: e.key.label,
                         value: e.value,
                         total: active.length,
@@ -193,27 +194,27 @@ class AdminOverview extends ConsumerWidget {
                 ),
         );
 
-        final activityCard = _Card(
+        final activityCard = DashCard(
           title: 'آخر النشاطات',
           icon: Icons.history_rounded,
           action: TextButton(onPressed: () => onOpen('السجل'), child: const Text('كل السجل')),
           child: audit.isEmpty
-              ? _muted(context, 'لسا ما في عمليات مسجلة.')
+              ? dashMuted(context, 'لسا ما في عمليات مسجلة.')
               : Column(children: [for (final a in audit.take(6)) _ActivityRow(entry: a, now: now)]),
         );
 
-        final shortcuts = _Card(
+        final shortcuts = DashCard(
           title: 'اختصارات',
           icon: Icons.bolt_rounded,
           child: Wrap(
             spacing: 10,
             runSpacing: 10,
             children: [
-              _Shortcut(icon: Icons.qr_code_2_rounded, label: 'ولّد أكواد للمعهد', onTap: () => onOpen('الأكواد')),
-              _Shortcut(icon: Icons.campaign_rounded, label: 'إعلان جديد', onTap: () => context.push('/admin/announce')),
-              _Shortcut(icon: Icons.person_add_rounded, label: 'أضف أستاذ أو موظف', onTap: () => onOpen('الفريق')),
-              _Shortcut(icon: Icons.sell_rounded, label: 'عدّل الأسعار', onTap: () => onOpen('الأسعار')),
-              _Shortcut(icon: Icons.search_rounded, label: 'دوّر على طالب', onTap: () => onOpen('الطلاب')),
+              DashShortcut(icon: Icons.qr_code_2_rounded, label: 'ولّد أكواد للمعهد', onTap: () => onOpen('الأكواد')),
+              DashShortcut(icon: Icons.campaign_rounded, label: 'إعلان جديد', onTap: () => context.push('/admin/announce')),
+              DashShortcut(icon: Icons.person_add_rounded, label: 'أضف أستاذ أو موظف', onTap: () => onOpen('الفريق')),
+              DashShortcut(icon: Icons.sell_rounded, label: 'عدّل الأسعار', onTap: () => onOpen('الأسعار')),
+              DashShortcut(icon: Icons.search_rounded, label: 'دوّر على طالب', onTap: () => onOpen('الطلاب')),
             ],
           ),
         );
@@ -305,119 +306,12 @@ String _weekday(DateTime d) =>
 
 const _monthNames = ['كانون٢', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين١', 'تشرين٢', 'كانون١'];
 
-Widget _muted(BuildContext context, String text) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Text(text, style: TextStyle(fontSize: 14, color: NoorPalette.of(context).muted)),
-    );
-
-class _KpiData {
-  const _KpiData(this.value, this.label, this.icon, this.color, this.section, {this.note, this.noteGood, this.alert = false});
-
-  final String value;
-  final String label;
-  final IconData icon;
-  final Color color;
-  final String section;
-  final String? note;
-  final bool? noteGood;
-  final bool alert;
-}
-
-class _KpiTile extends StatelessWidget {
-  const _KpiTile({required this.data, required this.onTap});
-
-  final _KpiData data;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final palette = NoorPalette.of(context);
-    return Material(
-      color: scheme.surfaceContainer,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: data.alert ? data.color.withValues(alpha: 0.7) : palette.border, width: data.alert ? 1.4 : 1),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(color: data.color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
-                child: Icon(data.icon, color: data.color, size: 22),
-              ),
-              const SizedBox(height: 12),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(data.value, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w700)),
-              ),
-              const SizedBox(height: 2),
-              Text(data.label, maxLines: 2, style: TextStyle(fontSize: 13, color: palette.muted)),
-              if (data.note != null) ...[
-                const SizedBox(height: 6),
-                Text(
-                  data.note!,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: data.noteGood == false ? scheme.error : palette.success,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _Todo {
   const _Todo(this.text, this.icon, this.section);
 
   final String text;
   final IconData icon;
   final String section;
-}
-
-/// A titled card on the overview.
-class _Card extends StatelessWidget {
-  const _Card({required this.title, required this.icon, required this.child, this.action});
-
-  final String title;
-  final IconData icon;
-  final Widget child;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = NoorPalette.of(context);
-    return Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 20, color: palette.accentText),
-              const SizedBox(width: 8),
-              Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-              if (action != null) action!,
-            ],
-          ),
-          const SizedBox(height: 8),
-          child,
-        ],
-      ),
-    );
-  }
 }
 
 class _IncomeBars extends StatelessWidget {
@@ -430,7 +324,7 @@ class _IncomeBars extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = NoorPalette.of(context);
     final top = values.fold<int>(0, math.max);
-    if (top == 0) return _muted(context, 'لسا ما في دخل مسجّل بهالفترة.');
+    if (top == 0) return dashMuted(context, 'لسا ما في دخل مسجّل بهالفترة.');
     const height = 150.0;
     return SizedBox(
       height: height + 48,
@@ -482,45 +376,6 @@ class _IncomeBars extends StatelessWidget {
   }
 }
 
-class _ShareBar extends StatelessWidget {
-  const _ShareBar({required this.label, required this.value, required this.total, required this.color});
-
-  final String label;
-  final int value;
-  final int total;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = NoorPalette.of(context);
-    final f = total == 0 ? 0.0 : value / total;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
-              Text('$value · ${(f * 100).round()}%', style: TextStyle(fontSize: 12.5, color: palette.muted)),
-            ],
-          ),
-          const SizedBox(height: 5),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: f,
-              minHeight: 8,
-              color: color,
-              backgroundColor: color.withValues(alpha: 0.14),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _ActivityRow extends StatelessWidget {
   const _ActivityRow({required this.entry, required this.now});
 
@@ -565,17 +420,6 @@ class _ActivityRow extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Shortcut extends StatelessWidget {
-  const _Shortcut({required this.icon, required this.label, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => OutlinedButton.icon(onPressed: onTap, icon: Icon(icon, size: 19), label: Text(label));
 }
 
 // ───────────────────────────── Students ─────────────────────────────
@@ -717,7 +561,7 @@ class _AdminStudentsTabState extends ConsumerState<AdminStudentsTab> {
                 Text('${list.length} طالب', style: TextStyle(fontSize: 13.5, color: palette.muted)),
                 const SizedBox(height: 8),
                 if (list.isEmpty)
-                  _muted(context, 'ما في طلاب بهالبحث.')
+                  dashMuted(context, 'ما في طلاب بهالبحث.')
                 else
                   for (final s in list.take(_shown))
                     Padding(
@@ -931,7 +775,7 @@ class _StudentDetails extends ConsumerWidget {
         ),
         const SectionLabel('الاشتراكات'),
         if (subs.isEmpty)
-          _muted(context, 'ما عندو اشتراكات.')
+          dashMuted(context, 'ما عندو اشتراكات.')
         else
           for (final s in subs)
             ListTile(
@@ -942,7 +786,7 @@ class _StudentDetails extends ConsumerWidget {
             ),
         const SectionLabel('الدفعات'),
         if (payments.isEmpty)
-          _muted(context, 'ما في دفعات.')
+          dashMuted(context, 'ما في دفعات.')
         else
           for (final pay in payments)
             ListTile(

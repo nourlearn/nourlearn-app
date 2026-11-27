@@ -110,6 +110,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('الدروس والهيكل'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(StudioScreen.newSectionLabel));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'قسم تجريبي');

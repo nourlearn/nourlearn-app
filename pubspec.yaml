@@ -2,7 +2,7 @@ name: nourlearn
 description: "منصة نون التعليمية — أستاذك معك، بأي ساعة"
 publish_to: "none"
 
-version: 0.23.0+24
+version: 0.24.0+25
 
 environment:
   sdk: ^3.5.0

@@ -19,7 +19,11 @@ import '../billing/billing_widgets.dart';
 /// «عقل المدرس»: the teacher's files, style, voice, and exercises the tutor
 /// generated that wait for the teacher's approval.
 class BrainScreen extends ConsumerStatefulWidget {
-  const BrainScreen({super.key});
+  const BrainScreen({super.key, this.section});
+
+  /// Inside the teacher dashboard (guide v1.12): show only this part
+  /// (0 files, 1 notes, 2 style, 3 voice, 4 generated), without the page.
+  final int? section;
 
   @override
   ConsumerState<BrainScreen> createState() => _BrainScreenState();
@@ -55,6 +59,7 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
       _examples = style.examples;
       _styleLoaded = true;
     }
+    if (widget.section != null) return _part(widget.section!, key, subjectId);
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -71,18 +76,20 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
               onChanged: (i) => setState(() => _tab = i),
             ),
             const SizedBox(height: 16),
-            switch (_tab) {
-              0 => _files(key),
-              1 => _NotesTab(subjectKey: key),
-              2 => _style(key),
-              3 => _voice(),
-              _ => _generated(subjectId),
-            },
+            _part(_tab, key, subjectId),
           ],
         ),
       ),
     );
   }
+
+  Widget _part(int i, String key, String subjectId) => switch (i) {
+        0 => _files(key),
+        1 => _NotesTab(subjectKey: key),
+        2 => _style(key),
+        3 => _voice(),
+        _ => _generated(subjectId),
+      };
 
   Widget _files(String key) {
     final palette = NoorPalette.of(context);
