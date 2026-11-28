@@ -52,7 +52,7 @@ class HomeTab extends ConsumerWidget {
   /// Switches the bottom bar tab (1 subjects, 2 quizzes, 3 tutor…).
   final ValueChanged<int> onOpenTab;
 
-  static String greeting(DateTime now) => now.hour < 12 ? 'صباح الخير' : 'مسا الخير';
+  static String greeting(DateTime now) => now.hour < 12 ? 'صباح الخير' : 'مساء الخير';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,7 +70,7 @@ class HomeTab extends ConsumerWidget {
       _SubjectStrip(subjects: subjects),
     ];
     final side = [
-      const _SectionTitle('عالق بمسألة؟'),
+      const _SectionTitle('عالق في مسألة؟'),
       FadeSlideIn(delay: const Duration(milliseconds: 260), child: _TutorCard(onTap: () => onOpenTab(3))),
       const _ExamBlock(),
       const _SectionTitle('تحدي اليوم'),
@@ -201,7 +201,7 @@ class _StreakChipState extends State<_StreakChip> {
   @override
   Widget build(BuildContext context) {
     return Pressable(
-      semanticLabel: '${widget.days} أيام دراسة ورا بعض',
+      semanticLabel: '${widget.days} أيام دراسة متتالية',
       onTap: () => setState(() => _bumps++),
       child: TweenAnimationBuilder<double>(
         key: ValueKey(_bumps),
@@ -268,9 +268,9 @@ class _HeroCard extends ConsumerWidget {
         ? null
         : ref.watch(subjectProvider(subjectId)).value?.refOf(progress.lastLessonId ?? '');
 
-    final title = last == null ? 'لسا ما بلّشت بأي درس' : '${last.unit.title} · الدرس ${arabicDigits('${last.index}')}';
-    final tag = last == null ? 'أول خطوة' : 'كمّل من وين وقفت · ${last.subject.title}';
-    final button = last == null ? 'اختار مادة' : 'كمّل الدرس';
+    final title = last == null ? 'لم تبدأ أي درس بعد' : '${last.unit.title} · الدرس ${arabicDigits('${last.index}')}';
+    final tag = last == null ? 'أول خطوة' : 'تابع من حيث توقفت · ${last.subject.title}';
+    final button = last == null ? 'اختر مادة' : 'أكمل الدرس';
 
     return Pressable(
       scale: 0.98,
@@ -313,7 +313,7 @@ class _HeroCard extends ConsumerWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                        'أول ما تفتح درس، رح يطلع هون لتكمّل من وين وقفت.',
+                        'عندما تفتح درساً، سيظهر هنا لتتابع من حيث توقفت.',
                         style: TextStyle(fontSize: 14, height: 1.6, color: Colors.white.withValues(alpha: 0.85)),
                       ),
                     ),
@@ -457,7 +457,7 @@ class _SubjectCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(subject.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-            Text('${arabicDigits('${subject.lessonCount}')} درس', style: TextStyle(fontSize: 12.5, color: palette.muted)),
+            Text('${arabicDigits('${subject.lessonCount}')} درساً', style: TextStyle(fontSize: 12.5, color: palette.muted)),
             const SizedBox(height: 10),
             AnimatedBar(value: ratio, color: color, delay: Duration(milliseconds: 300 + index * 80)),
           ],
@@ -504,7 +504,7 @@ class _TutorCard extends StatelessWidget {
                   SizedBox(height: 3),
                   Row(
                     children: [
-                      Flexible(child: Text('أستاذك معك، بأي ساعة ', style: TextStyle(fontSize: 13, color: Color(0xFF9AA3D6)))),
+                      Flexible(child: Text('أستاذك معك، في أي ساعة ', style: TextStyle(fontSize: 13, color: Color(0xFF9AA3D6)))),
                       TypingDots(color: Color(0xFF9AA3D6), size: 5),
                     ],
                   ),
@@ -550,7 +550,7 @@ class _ExamBlock extends ConsumerWidget {
               runSpacing: 10,
               spacing: 10,
               children: [
-                Text(open ? 'الامتحان شغّال هلق' : 'بيبلّش بعد', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                Text(open ? 'الامتحان جارٍ الآن' : 'يبدأ بعد', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                 if (!open) LiveCountdown(target: exam.startsAt),
               ],
             ),
@@ -592,9 +592,9 @@ class _ChallengeCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('جرّب اختبار سريع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+                  Text('جرّب اختباراً سريعاً', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
                   SizedBox(height: 3),
-                  Text('كل يوم اختبار، وسلسلة أيامك بتكبر', style: TextStyle(fontSize: 13, color: Colors.white)),
+                  Text('كل يوم اختبار، وسلسلة أيامك تكبر', style: TextStyle(fontSize: 13, color: Colors.white)),
                 ],
               ),
             ),

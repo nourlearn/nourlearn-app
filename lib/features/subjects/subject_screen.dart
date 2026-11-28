@@ -89,10 +89,10 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('تقدّمك بالمادة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    const Text('تقدّمك في المادة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 6),
                     Text(
-                      '${subject.lessonCount} درس · ${subject.fileCount} ملف',
+                      '${subject.lessonCount} درساً · ${subject.fileCount} ملفاً',
                       style: TextStyle(fontSize: 13, color: palette.muted),
                     ),
                   ],
@@ -281,7 +281,7 @@ class _LessonRow extends StatelessWidget {
       trailing = Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(color: scheme.primary.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(8)),
-        child: Text('كمّل', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: palette.accentText)),
+        child: Text('أكمل', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: palette.accentText)),
       );
     } else if (lesson.isFree && locked == false && !done) {
       trailing = Text('مجاني', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: palette.accentText));

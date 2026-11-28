@@ -58,7 +58,7 @@ class LessonFormScreen extends StatelessWidget {
   /// Opened from a unit (guide v1.13): that unit is already chosen.
   final String? unitId;
 
-  static const submitLabel = 'أرسل للموافقة';
+  static const submitLabel = 'إرسال للموافقة';
 
   @override
   Widget build(BuildContext context) =>
@@ -108,7 +108,7 @@ class _LessonFormState extends ConsumerState<_LessonForm> {
 
   Future<void> _submit() async {
     final unit = _unit;
-    final error = unit == null ? 'اختار الوحدة' : validateLessonDraft(title: _title.text, minutes: _minutes.text);
+    final error = unit == null ? 'اختر الوحدة' : validateLessonDraft(title: _title.text, minutes: _minutes.text);
     setState(() => _error = error);
     if (error != null || unit == null) return;
     setState(() => _sending = true);
@@ -134,7 +134,7 @@ class _LessonFormState extends ConsumerState<_LessonForm> {
         );
     ref.invalidate(submissionsForSubjectProvider);
     ref.invalidate(pendingSubmissionsProvider);
-    if (mounted) _sent(context, 'وصل الدرس للإدارة. بينزل للطلاب بعد الموافقة.');
+    if (mounted) _sent(context, 'وصل الدرس إلى الإدارة. يُنشر للطلاب بعد الموافقة.');
   }
 
   @override
@@ -150,14 +150,14 @@ class _LessonFormState extends ConsumerState<_LessonForm> {
         const SizedBox(height: 18),
         NoorSelectField(
           label: 'الوحدة',
-          hint: 'اختار الوحدة',
+          hint: 'اختر الوحدة',
           icon: NoorIcons.books,
           options: [for (final u in units) u.title],
           value: _unit?.title,
           onSelected: (t) => setState(() => _unit = units.firstWhere((u) => u.title == t)),
         ),
         const SizedBox(height: 12),
-        NoorTextField(label: 'عنوان الدرس', controller: _title, hint: 'مثلاً: الاشتقاق، الجزء الأول'),
+        NoorTextField(label: 'عنوان الدرس', controller: _title, hint: 'مثال: الاشتقاق، الجزء الأول'),
         const SizedBox(height: 12),
         NoorTextField(
           label: 'مدة الفيديو (دقيقة)',
@@ -171,7 +171,7 @@ class _LessonFormState extends ConsumerState<_LessonForm> {
         NoorTextField(
           label: 'رقم الفيديو على Bunny',
           controller: _video,
-          hint: 'بيتعبّى لحاله لما يصير الرفع من هون',
+          hint: 'يُملأ تلقائياً عند تفعيل الرفع من هنا',
           icon: NoorIcons.camera,
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.right,
@@ -192,7 +192,7 @@ class _LessonFormState extends ConsumerState<_LessonForm> {
                     if (name.isNotEmpty) _files.add(name);
                     _file.clear();
                   }),
-                  child: const Text('ضيف'),
+                  child: const Text('إضافة'),
                 ),
               ),
             ),
@@ -214,7 +214,7 @@ class _LessonFormState extends ConsumerState<_LessonForm> {
           onChanged: (v) => setState(() => _free = v),
           contentPadding: EdgeInsets.zero,
           title: const Text('درس مجاني للتجربة'),
-          subtitle: Text('بيقدر يشوفه أي طالب بدون اشتراك', style: TextStyle(color: palette.muted)),
+          subtitle: Text('يستطيع أي طالب مشاهدته دون اشتراك', style: TextStyle(color: palette.muted)),
         ),
         const SizedBox(height: 4),
         NoorSegmented(
@@ -230,7 +230,7 @@ class _LessonFormState extends ConsumerState<_LessonForm> {
         ),
         if (_publishAt != null) ...[
           const SizedBox(height: 8),
-          Text('بينزل يوم ${shortDate(_publishAt!)}', style: TextStyle(fontSize: 14, color: palette.accentText)),
+          Text('يُنشر يوم ${shortDate(_publishAt!)}', style: TextStyle(fontSize: 14, color: palette.accentText)),
         ],
         _formError(context, _error),
       ],
@@ -308,7 +308,7 @@ class _QuestionFormState extends ConsumerState<_QuestionForm> {
     final unit = _unit;
     final options = [for (final c in _options) c.text.trim()];
     final error = unit == null
-        ? 'اختار الوحدة'
+        ? 'اختر الوحدة'
         : validateQuestionDraft(text: _text.text, options: options, correct: _correct);
     setState(() => _error = error);
     if (error != null || unit == null) return;
@@ -332,7 +332,7 @@ class _QuestionFormState extends ConsumerState<_QuestionForm> {
         );
     ref.invalidate(submissionsForSubjectProvider);
     ref.invalidate(pendingSubmissionsProvider);
-    if (mounted) _sent(context, 'وصل السؤال للإدارة. بينضاف لاختبار الوحدة بعد الموافقة.');
+    if (mounted) _sent(context, 'وصل السؤال إلى الإدارة. يُضاف إلى اختبار الوحدة بعد الموافقة.');
   }
 
   @override
@@ -349,7 +349,7 @@ class _QuestionFormState extends ConsumerState<_QuestionForm> {
         const SizedBox(height: 18),
         NoorSelectField(
           label: 'الوحدة',
-          hint: 'اختار الوحدة',
+          hint: 'اختر الوحدة',
           icon: NoorIcons.books,
           options: [for (final u in units) u.title],
           value: _unit?.title,
@@ -359,7 +359,7 @@ class _QuestionFormState extends ConsumerState<_QuestionForm> {
         NoorTextField(label: 'نص السؤال', controller: _text, hint: 'اكتب السؤال', maxLines: 4),
         _keys(),
         const SizedBox(height: 6),
-        Text('اكتب الخيارات وكبوس على دائرة الجواب الصح.', style: TextStyle(fontSize: 13.5, color: palette.muted)),
+        Text('اكتب الخيارات واضغط على دائرة الإجابة الصحيحة.', style: TextStyle(fontSize: 13.5, color: palette.muted)),
         for (var i = 0; i < 4; i++) ...[
           const SizedBox(height: 10),
           Row(
@@ -370,7 +370,7 @@ class _QuestionFormState extends ConsumerState<_QuestionForm> {
               Padding(
                 padding: const EdgeInsets.only(top: 28),
                 child: IconButton(
-                  tooltip: 'الجواب الصح',
+                  tooltip: 'الإجابة الصحيحة',
                   onPressed: () => setState(() => _correct = i),
                   icon: Icon(
                     _correct == i ? Icons.check_circle_rounded : Icons.radio_button_off_rounded,
@@ -384,9 +384,9 @@ class _QuestionFormState extends ConsumerState<_QuestionForm> {
         ],
         const SizedBox(height: 12),
         NoorTextField(
-          label: 'الشرح (بيشوفه الطالب بعد التسليم)',
+          label: 'الشرح (يراه الطالب بعد التسليم)',
           controller: _explanation,
-          hint: 'اختياري بس بيفرق كتير',
+          hint: 'اختياري لكنه يُحدث فرقاً كبيراً',
           maxLines: 4,
         ),
         _keys(),
@@ -432,7 +432,7 @@ class _AnnounceFormScreenState extends ConsumerState<AnnounceFormScreen> {
     String? error;
     if (_title.text.trim().length < 3) error = 'اكتب عنوان الإعلان';
     if (error == null && _body.text.trim().length < 5) error = 'اكتب نص الإعلان';
-    if (error == null && _admin && _audience != Audience.all && _target == null) error = 'حدّد لمين الإعلان';
+    if (error == null && _admin && _audience != Audience.all && _target == null) error = 'حدّد لمن الإعلان';
     setState(() => _error = error);
     if (error != null) return;
     setState(() => _sending = true);
@@ -450,7 +450,7 @@ class _AnnounceFormScreenState extends ConsumerState<AnnounceFormScreen> {
     if (_admin) {
       await repo.publishAnnouncement(announcement);
       ref.invalidate(announcementsProvider);
-      if (mounted) _sent(context, 'انتشر الإعلان');
+      if (mounted) _sent(context, 'نُشر الإعلان');
     } else {
       await repo.submit(
         Submission(
@@ -464,7 +464,7 @@ class _AnnounceFormScreenState extends ConsumerState<AnnounceFormScreen> {
       );
       ref.invalidate(submissionsForSubjectProvider);
       ref.invalidate(pendingSubmissionsProvider);
-      if (mounted) _sent(context, 'وصل الإعلان للإدارة للموافقة');
+      if (mounted) _sent(context, 'وصل الإعلان إلى الإدارة للموافقة');
     }
   }
 
@@ -478,7 +478,7 @@ class _AnnounceFormScreenState extends ConsumerState<AnnounceFormScreen> {
         const Text('إعلان جديد', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         Text(
-          _admin ? 'بيوصل كإشعار للطلاب اللي بتختارهن.' : 'بيوصل لطلاب مادتك بعد موافقة الإدارة.',
+          _admin ? 'يصل كإشعار للطلاب الذين تختارهم.' : 'يصل إلى طلاب مادتك بعد موافقة الإدارة.',
           style: TextStyle(fontSize: 14.5, color: palette.muted),
         ),
         const SizedBox(height: 18),
@@ -495,7 +495,7 @@ class _AnnounceFormScreenState extends ConsumerState<AnnounceFormScreen> {
             const SizedBox(height: 12),
             NoorSelectField(
               label: 'المادة',
-              hint: 'اختار المادة',
+              hint: 'اختر المادة',
               icon: NoorIcons.books,
               options: [for (final s in subjects) s.title],
               value: subjects.where((s) => s.id == _target).map((s) => s.title).firstOrNullSafe,
@@ -506,7 +506,7 @@ class _AnnounceFormScreenState extends ConsumerState<AnnounceFormScreen> {
             const SizedBox(height: 12),
             NoorSelectField(
               label: 'المحافظة',
-              hint: 'اختار المحافظة',
+              hint: 'اختر المحافظة',
               icon: NoorIcons.mapPin,
               options: StudentProfile.governorates,
               value: _target,
@@ -522,7 +522,7 @@ class _AnnounceFormScreenState extends ConsumerState<AnnounceFormScreen> {
       ],
       actions: [
         LoadingButton(
-          label: _admin ? 'انشر' : LessonFormScreen.submitLabel,
+          label: _admin ? 'نشر' : LessonFormScreen.submitLabel,
           loading: _sending,
           onPressed: () => _submit(subjects),
         ),

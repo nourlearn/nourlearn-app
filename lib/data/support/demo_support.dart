@@ -9,7 +9,7 @@ class DemoSupportRepository implements SupportRepository {
         userId: 'student-omar',
         studentName: 'عمر الحلبي',
         kind: TicketKind.device,
-        message: 'غيّرت موبايلي وبدي انقل حسابي عليه.',
+        message: 'غيّرت هاتفي وأريد نقل حسابي إليه.',
         createdAt: DateTime.now().subtract(const Duration(hours: 4)),
       ),
     );
@@ -20,11 +20,11 @@ class DemoSupportRepository implements SupportRepository {
   int _seq = 0;
 
   final List<FaqEntry> _faqs = [
-    const FaqEntry(question: 'كيف بشترك؟', answer: 'من «حسابي» ← «اشتراكي» ← «اشتراك جديد». بتحوّل بشام كاش أو سيريتل كاش وبتكتب رقم العملية، وبيتفعّل اشتراكك خلال ساعات.'),
-    const FaqEntry(question: 'أنا طالب بالمعهد، كيف بفعّل حسابي؟', answer: 'اطلب كود التفعيل من إدارة المعهد، وفوت من «حسابي» ← «اشتراكي» ← «كود المعهد».'),
-    const FaqEntry(question: 'على كم جهاز بقدر افتح حسابي؟', answer: 'موبايل وكمبيوتر (الويب بينحسب كمبيوتر). إذا بدك تنقل لجهاز جديد ابعت طلب «نقل الجهاز» من الدعم.'),
-    const FaqEntry(question: 'شو بيصير لما يخلص اشتراكي؟', answer: 'الفيديوهات المنزّلة بتتسكّر، بس ملاحظاتك ونتائجك بتضل محفوظة لما تجدّد.'),
-    const FaqEntry(question: 'ليش المدرس الذكي مسكّر؟', answer: 'بيتسكّر وقت الامتحان الشامل والتجريبي، أو إذا خلصت أسئلتك لليوم. بيرجع بعد الامتحان أو تاني يوم.'),
+    const FaqEntry(question: 'كيف أشترك؟', answer: 'من «حسابي» ← «اشتراكي» ← «اشتراك جديد». تحوّل بشام كاش أو سيريتل كاش وتكتب رقم العملية، ويُفعَّل اشتراكك خلال ساعات.'),
+    const FaqEntry(question: 'أنا طالب في المعهد، كيف أفعّل حسابي؟', answer: 'اطلب كود التفعيل من إدارة المعهد، وأدخله من «حسابي» ← «اشتراكي» ← «كود المعهد».'),
+    const FaqEntry(question: 'على كم جهاز أستطيع فتح حسابي؟', answer: 'هاتف وحاسوب (الويب يُحسب حاسوباً). إذا أردت النقل إلى جهاز جديد أرسل طلب «نقل الجهاز» من الدعم.'),
+    const FaqEntry(question: 'ماذا يحدث عندما ينتهي اشتراكي؟', answer: 'تُقفل الفيديوهات المنزّلة، لكن ملاحظاتك ونتائجك تبقى محفوظة حتى تجدّد.'),
+    const FaqEntry(question: 'لماذا المدرس الذكي مغلق؟', answer: 'يُغلق أثناء الامتحان الشامل والتجريبي، أو إذا انتهت أسئلتك لليوم. يعود بعد الامتحان أو في اليوم التالي.'),
   ];
 
   Future<void> _wait() => Future<void>.delayed(delay);

@@ -11,7 +11,7 @@ const db = getFirestore();
 const tracks = [
   { id: 'intensive', kind: 'intensive', title: 'المكثّفات', subtitle: 'مراجعة مركّزة قبل امتحانات ٢٠٢٧', order: 1 },
   { id: 'full', kind: 'fullCourse', title: 'المنهاج الكامل', subtitle: 'شرح كامل لكل الدروس', order: 2 },
-  { id: 'foundation', kind: 'foundation', title: 'التأسيس', subtitle: 'قواعد من السنين الماضية', order: 3 },
+  { id: 'foundation', kind: 'foundation', title: 'التأسيس', subtitle: 'قواعد من السنوات الماضية', order: 3 },
 ];
 
 // Mathematics follows the demo outline until the math teacher corrects it.

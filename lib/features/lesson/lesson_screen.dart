@@ -21,10 +21,10 @@ class LessonScreen extends ConsumerStatefulWidget {
   final String subjectId;
   final String lessonId;
 
-  static const doneLabel = 'خلصت الدرس';
-  static const favoriteLabel = 'ضيف للمفضّلة';
-  static const downloadLabel = 'نزّل الفيديو للمشاهدة بلا نت';
-  static const askLabel = 'ما فهمت هالجزء؟ اسأل المدرس الذكي';
+  static const doneLabel = 'أنهيت الدرس';
+  static const favoriteLabel = 'إضافة إلى المفضّلة';
+  static const downloadLabel = 'تنزيل الفيديو للمشاهدة دون إنترنت';
+  static const askLabel = 'لم تفهم هذا الجزء؟ اسأل المدرس الذكي';
   static const nextLabel = 'الدرس التالي';
 
   @override
@@ -138,7 +138,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                           ),
                         ),
                         IconButton(
-                          tooltip: favorite ? 'شيل من المفضّلة' : LessonScreen.favoriteLabel,
+                          tooltip: favorite ? 'إزالة من المفضّلة' : LessonScreen.favoriteLabel,
                           onPressed: () => ref.read(favoritesProvider.notifier).toggle(r.lesson.id),
                           icon: NoorIcon(
                             NoorIcons.star,
@@ -170,7 +170,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                     if (_tab == 1) ..._notesTab(r, scheme, palette),
                     if (_tab == 2) ...[
                       Text(
-                        'اسأل عن أي شي ما فهمته بهالدرس، وبيجاوبك المدرس الذكي بأسلوب أستاذك.',
+                        'اسأل عن أي شيء لم تفهمه في هذا الدرس، ويجيبك المدرس الذكي بأسلوب أستاذك.',
                         style: TextStyle(fontSize: 15, height: 1.7, color: palette.muted),
                       ),
                       const SizedBox(height: 12),
@@ -210,7 +210,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                     color: done ? palette.accentText : palette.muted,
                     fillOpacity: done ? 0.45 : 0,
                   ),
-                  label: Text(done ? 'خلص ✓' : LessonScreen.doneLabel, style: const TextStyle(fontSize: 15)),
+                  label: Text(done ? 'انتهى ✓' : LessonScreen.doneLabel, style: const TextStyle(fontSize: 15)),
                 ),
               ),
               const SizedBox(width: 10),
@@ -248,15 +248,15 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
             d.remove(r.lesson.id);
           } else {
             d.download(r.lesson.id, r.lesson.minutes);
-            _snack('تنزّل الفيديو (تجريبي). بتلاقيه بالإعدادات ← التنزيلات');
+            _snack('نُزّل الفيديو (تجريبي). تجده في الإعدادات ← التنزيلات');
           }
         },
         icon: NoorIcon(NoorIcons.download, size: 19, color: downloaded ? palette.accentText : null),
-        label: Text(downloaded ? 'منزّل ✓ · اكبس لتمسحه' : '${LessonScreen.downloadLabel} (${r.lesson.minutes * 9} ميغا)'),
+        label: Text(downloaded ? 'منزّل ✓ · اضغط لحذفه' : '${LessonScreen.downloadLabel} (${r.lesson.minutes * 9} ميغا)'),
       ),
     );
     if (r.lesson.attachments.isEmpty) {
-      return [download, Text('ما في ملفات لهالدرس.', style: TextStyle(color: palette.muted))];
+      return [download, Text('لا توجد ملفات لهذا الدرس.', style: TextStyle(color: palette.muted))];
     }
     return [
       download,
@@ -278,7 +278,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
               title: Text(a.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               subtitle: Text('PDF · ${a.sizeLabel}', style: TextStyle(fontSize: 12.5, color: palette.muted)),
               trailing: NoorIcon(NoorIcons.download, size: 21, color: palette.muted, semanticLabel: 'تنزيل'),
-              onTap: () => _snack('فتح الملفات وتنزيلها بيشتغل لما نربط التخزين'),
+              onTap: () => _snack('يعمل فتح الملفات وتنزيلها عند ربط التخزين'),
             ),
           ),
         ),
@@ -300,7 +300,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
           maxLines: 10,
           style: const TextStyle(fontSize: 15.5, height: 1.6),
           decoration: InputDecoration.collapsed(
-            hintText: 'اكتب ملاحظاتك على هالدرس…',
+            hintText: 'اكتب ملاحظاتك على هذا الدرس…',
             hintStyle: TextStyle(color: palette.muted.withValues(alpha: 0.7)),
           ),
         ),
@@ -312,7 +312,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
           onPressed: () {
             ref.read(progressProvider.notifier).saveNote(r.lesson.id, _notes.text);
             FocusScope.of(context).unfocus();
-            _snack('انحفظت الملاحظات');
+            _snack('حُفظت الملاحظات');
           },
           child: Text('حفظ', style: TextStyle(fontWeight: FontWeight.w700, color: palette.accentText)),
         ),

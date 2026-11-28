@@ -47,7 +47,7 @@ class Cutoff {
 }
 
 enum Reach {
-  reachable('بتوصلها'),
+  reachable('تصل إليها'),
   close('قريبة'),
   far('بعيدة');
 

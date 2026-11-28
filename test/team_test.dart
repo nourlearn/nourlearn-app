@@ -48,8 +48,8 @@ void main() {
   test('audit log keeps the newest first', () {
     final c = ProviderContainer();
     addTearDown(c.dispose);
-    c.read(auditProvider.notifier).add('فعّل دفعة', 'راما');
-    expect(c.read(auditProvider).first.action, 'فعّل دفعة');
+    c.read(auditProvider.notifier).add('تفعيل دفعة', 'راما');
+    expect(c.read(auditProvider).first.action, 'تفعيل دفعة');
     expect(c.read(auditProvider).first.actor, 'الإدارة');
   });
 
@@ -118,7 +118,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('احفظ الشرح'));
     await tester.pumpAndSettle();
-    expect(find.text('اكتب عنوان للشرح'), findsOneWidget);
+    expect(find.text('اكتب عنواناً للشرح'), findsOneWidget);
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'التكامل بالتجزئة');
     await tester.enterText(fields.at(2), 'منختار u وdv بحيث يصير التكامل أسهل.');

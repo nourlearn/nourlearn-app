@@ -32,7 +32,7 @@ class BrainController extends Notifier<List<BrainFile>> {
         kind: BrainFileKind.handwritten,
         addedAt: now.subtract(const Duration(days: 1)),
         status: BrainFileStatus.problem,
-        problem: 'صورتين مو واضحين، صوّرهن من جديد بضو منيح',
+        problem: 'صورتان غير واضحتين، صوّرهما من جديد بإضاءة جيدة',
       ),
     ];
   }
@@ -68,8 +68,8 @@ class StyleController extends Notifier<Map<String, TutorStyle>> {
 
   static const _demo = {
         'math': TutorStyle(
-          instructions: 'بحب ابلّش بالقاعدة وبعدين مثال. بقول للطالب «يا بطل». ما بعطي الجواب النهائي قبل ما يجرّب.',
-          examples: [('كيف بحسب نهاية 0/0؟', 'يا بطل، أول شي منحلّل البسط والمقام، منختصر، وبعدين منعوّض.')],
+          instructions: 'أبدأ بالقاعدة ثم المثال. أنادي الطالب «يا بطل». لا أعطي الإجابة النهائية قبل أن يحاول.',
+          examples: [('كيف أحسب نهاية من الشكل 0/0؟', 'يا بطل، أولاً نحلّل البسط والمقام، ثم نختصر، ثم نعوّض.')],
         ),
       };
 
@@ -94,7 +94,7 @@ class GeneratedController extends Notifier<List<GeneratedExercise>> {
           text: 'النهاية lim (x→3) (x² − 9)/(x − 3) تساوي:',
           options: ['6', '0', '3', '9'],
           correct: 0,
-          explanation: '(x − 3)(x + 3)/(x − 3) = x + 3، ولما x → 3 بتطلع 6.',
+          explanation: '(x − 3)(x + 3)/(x − 3) = x + 3، وعندما x → 3 تكون النتيجة 6.',
         ),
         GeneratedExercise(
           id: 'g2',
@@ -104,7 +104,7 @@ class GeneratedController extends Notifier<List<GeneratedExercise>> {
           text: 'إذا f(x) = 3x² − 2x فإنّ f′(1) تساوي:',
           options: ['4', '1', '6', '−2'],
           correct: 0,
-          explanation: 'f′(x) = 6x − 2، ومنعوّض x = 1 فبتطلع 4.',
+          explanation: 'f′(x) = 6x − 2، ونعوّض x = 1 فتكون النتيجة 4.',
         ),
       ];
 

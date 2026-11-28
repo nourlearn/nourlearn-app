@@ -17,11 +17,11 @@ abstract final class SyrianPhone {
   /// An Arabic error message for the student, or null when the number is valid.
   static String? validate(String input) {
     final d = normalizeDigits(input).replaceAll(RegExp(r'[^0-9]'), '');
-    if (d.isEmpty) return 'اكتب رقم الموبايل';
+    if (d.isEmpty) return 'اكتب رقم الهاتف';
     if (nationalDigits(input) != null) return null;
     final local = d.startsWith('0') ? d.substring(1) : d;
-    if (local.isNotEmpty && !local.startsWith('9')) return 'رقم الموبايل لازم يبلّش بـ 09';
-    return 'الرقم لازم يكون ١٠ أرقام، متل 0944123456';
+    if (local.isNotEmpty && !local.startsWith('9')) return 'يجب أن يبدأ رقم الهاتف بـ 09';
+    return 'يجب أن يتكون الرقم من ١٠ أرقام، مثل 0944123456';
   }
 
   /// +9639XXXXXXXX. Call only after [validate] returned null.

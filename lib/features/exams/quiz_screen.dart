@@ -107,8 +107,8 @@ class _QuizRunnerState extends ConsumerState<QuizRunner> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('في أسئلة ما جاوبتها'),
-          content: Text('باقي $missing من ${widget.quiz.questions.length}. بدك تسلّم هيك؟'),
+          title: const Text('توجد أسئلة لم تُجب عنها'),
+          content: Text('بقي $missing من ${widget.quiz.questions.length}. هل تريد التسليم هكذا؟'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('رجوع')),
             FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text(QuizScreen.submitLabel)),
@@ -151,8 +151,8 @@ class _QuizRunnerState extends ConsumerState<QuizRunner> {
                           builder: (context) => AlertDialog(
                             content: Text(warning),
                             actions: [
-                              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('كمّل')),
-                              FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('اطلع')),
+                              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('متابعة')),
+                              FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('خروج')),
                             ],
                           ),
                         );
@@ -324,9 +324,9 @@ class _ResultView extends StatelessWidget {
   String get _verdict {
     final p = attempt.percent;
     if (p >= 90) return 'ممتاز!';
-    if (p >= 70) return 'منيح كتير';
-    if (p >= 50) return 'منيح، بدك شوية مراجعة';
-    return 'لازم ترجع تراجع الوحدة';
+    if (p >= 70) return 'جيد جداً';
+    if (p >= 50) return 'جيد، تحتاج إلى بعض المراجعة';
+    return 'عليك مراجعة الوحدة من جديد';
   }
 
   @override
@@ -343,7 +343,7 @@ class _ResultView extends StatelessWidget {
         Text(_verdict, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         Text(
-          '${attempt.correctCount} صح من ${attempt.total} · الوقت ${_clock(attempt.seconds)}',
+          '${attempt.correctCount} صحيحة من ${attempt.total} · الوقت ${_clock(attempt.seconds)}',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 15, color: palette.muted),
         ),
@@ -358,7 +358,7 @@ class _ResultView extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 26),
-        const Text('مراجعة الأجوبة', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        const Text('مراجعة الإجابات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 12),
         for (var i = 0; i < quiz.questions.length; i++)
           Builder(
@@ -395,10 +395,10 @@ class _ResultView extends StatelessWidget {
                     const SizedBox(height: 8),
                     if (!ok)
                       Text(
-                        chosen == null ? 'ما جاوبت' : 'جوابك: ${q.options[chosen]}',
+                        chosen == null ? 'لم تُجب' : 'إجابتك: ${q.options[chosen]}',
                         style: TextStyle(fontSize: 14.5, color: scheme.error),
                       ),
-                    Text('الجواب الصح: ${q.options[q.correct]}', style: TextStyle(fontSize: 14.5, color: right)),
+                    Text('الإجابة الصحيحة: ${q.options[q.correct]}', style: TextStyle(fontSize: 14.5, color: right)),
                     if (q.explanation != null) ...[
                       const SizedBox(height: 8),
                       Text(q.explanation!, style: TextStyle(fontSize: 14, height: 1.7, color: palette.muted)),

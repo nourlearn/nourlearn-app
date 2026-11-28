@@ -21,13 +21,13 @@ DeviceKind thisDeviceKind() {
 
 /// What the student sees for this device.
 String thisDeviceName() {
-  if (kIsWeb) return thisDeviceKind() == DeviceKind.mobile ? 'متصفح موبايل' : 'متصفح كمبيوتر';
+  if (kIsWeb) return thisDeviceKind() == DeviceKind.mobile ? 'متصفح هاتف' : 'متصفح حاسوب';
   return switch (defaultTargetPlatform) {
-    TargetPlatform.android => 'موبايل أندرويد',
+    TargetPlatform.android => 'هاتف أندرويد',
     TargetPlatform.iOS => 'آيفون',
-    TargetPlatform.windows => 'كمبيوتر ويندوز',
+    TargetPlatform.windows => 'حاسوب ويندوز',
     TargetPlatform.macOS => 'ماك',
-    _ => 'كمبيوتر',
+    _ => 'حاسوب',
   };
 }
 

@@ -35,7 +35,7 @@ class FirebaseAuthRepository implements AuthRepository {
         return _toAppUser(cred.user);
       }
       if (!supportsGoogle) {
-        throw const AuthException('على الكمبيوتر، افتح المنصة من المتصفح وادخل بحساب Google من هناك.');
+        throw const AuthException('على الحاسوب، افتح المنصة من المتصفح وادخل بحساب Google من هناك.');
       }
       final google = GoogleSignIn.instance;
       if (!_googleReady) {
@@ -44,26 +44,26 @@ class FirebaseAuthRepository implements AuthRepository {
       }
       final account = await google.authenticate();
       final idToken = account.authentication.idToken;
-      if (idToken == null) throw const AuthException('ما قدرنا نكمّل الدخول بـGoogle، جرّب كمان مرة');
+      if (idToken == null) throw const AuthException('تعذّر إكمال الدخول بـGoogle، حاول مرة أخرى');
       final cred = await _auth.signInWithCredential(GoogleAuthProvider.credential(idToken: idToken));
       return _toAppUser(cred.user);
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) return null;
-      throw AuthException('ما زبط الدخول بـGoogle. تأكّد من النت وجرّب كمان مرة (${e.code.name})');
+      throw AuthException('تعذّر الدخول بـGoogle. تأكّد من الاتصال بالإنترنت وحاول مرة أخرى (${e.code.name})');
     } on FirebaseAuthException catch (e) {
       if (e.code == 'popup-closed-by-user' || e.code == 'cancelled-popup-request') return null;
-      if (e.code == 'network-request-failed') throw const AuthException('ما في اتصال بالنت');
-      throw AuthException('ما زبط الدخول (${e.code})');
+      if (e.code == 'network-request-failed') throw const AuthException('لا يوجد اتصال بالإنترنت');
+      throw AuthException('تعذّر الدخول (${e.code})');
     }
   }
 
   @override
   Future<String> sendCode(String phoneE164) async =>
-      throw const AuthException('الدخول برقم الموبايل بيتفعّل قريباً. هلق ادخل بحساب Google.');
+      throw const AuthException('يتفعّل الدخول برقم الهاتف قريباً. ادخل الآن بحساب Google.');
 
   @override
   Future<AppUser> verifyCode({required String verificationId, required String code}) async =>
-      throw const AuthException('الدخول برقم الموبايل بيتفعّل قريباً.');
+      throw const AuthException('يتفعّل الدخول برقم الهاتف قريباً.');
 
   @override
   Future<void> signOut() async {

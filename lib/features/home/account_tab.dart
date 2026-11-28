@@ -143,7 +143,7 @@ class AccountTab extends ConsumerWidget {
               Divider(indent: 14, endIndent: 14, color: palette.border),
               row(
                 NoorIcons.theme,
-                isDark ? 'الوضع الفاتح' : 'الوضع الرمادي',
+                isDark ? 'الوضع الفاتح' : 'الوضع الليلي',
                 null,
                 onTap: () => ref.read(themeModeProvider.notifier).toggle(theme.brightness),
               ),
@@ -153,7 +153,7 @@ class AccountTab extends ConsumerWidget {
         if (teamRows(ref).isNotEmpty) ...[
           const SizedBox(height: 18),
           Text(
-            'واجهات الفريق (تجربة)',
+            'واجهات الفريق (تجريبي)',
             style: TextStyle(fontSize: 14, color: palette.muted),
           ),
           const SizedBox(height: 8),

@@ -16,8 +16,8 @@ abstract interface class TutorRepository {
 class PendingTutorRepository implements TutorRepository {
   const PendingTutorRepository();
 
-  static const message = 'المدرس الذكي لسا عم يتعلّم من ملفات أساتذتك، وبيشتغل قريباً.\n'
-      'هلق فيك تكبس «حوّل للأستاذ» تحت سؤالك، وبيوصلك جواب أستاذك بالإشعارات.';
+  static const message = 'ما زال المدرس الذكي يتعلّم من ملفات أساتذتك، وسيعمل قريباً.\n'
+      'يمكنك الآن الضغط على «تحويل إلى الأستاذ» تحت سؤالك، وستصلك إجابة أستاذك في الإشعارات.';
 
   @override
   bool get isDemo => false;

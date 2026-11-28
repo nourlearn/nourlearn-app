@@ -52,7 +52,7 @@ void main() {
     await tester.tap(find.text('المدرس الذكي'));
     await tester.pumpAndSettle();
     // The group's sections as a row of buttons.
-    expect(find.byType(ChoiceChip), findsNWidgets(5));
+    expect(find.widgetWithText(ChoiceChip, 'المعرفة'), findsOneWidget);
     await tester.tap(find.widgetWithText(ChoiceChip, 'الشروحات'));
     await tester.pumpAndSettle();
     expect(find.text('احفظ الشرح'), findsOneWidget);

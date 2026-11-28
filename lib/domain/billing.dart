@@ -22,7 +22,7 @@ enum PlanTier {
 enum PlanPeriod {
   month('شهر', months: 1, discount: 0),
   quarter('٣ أشهر', months: 3, discount: 10),
-  season('لآخر السنة', months: 7, discount: 20);
+  season('حتى نهاية العام', months: 7, discount: 20);
 
   const PlanPeriod(this.label, {required this.months, required this.discount});
 
@@ -323,7 +323,7 @@ class BillingState {
 String? validateTransactionNo(String raw) {
   final v = raw.trim();
   if (v.isEmpty) return 'اكتب رقم العملية من إشعار التحويل';
-  if (v.length < 6 || !RegExp(r'^[A-Za-z0-9-]+$').hasMatch(v)) return 'رقم العملية لازم يكون ٦ خانات أو أكتر، أرقام وأحرف إنكليزية';
+  if (v.length < 6 || !RegExp(r'^[A-Za-z0-9-]+$').hasMatch(v)) return 'يجب أن يكون رقم العملية ٦ خانات أو أكثر، أرقاماً وأحرفاً إنكليزية';
   return null;
 }
 

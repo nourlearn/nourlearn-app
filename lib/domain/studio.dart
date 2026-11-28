@@ -155,7 +155,7 @@ class Submission {
         SubmissionKind.lesson =>
           '${lesson!.unitTitle} · ${lesson!.minutes} دقيقة${lesson!.isFree ? ' · مجاني' : ''}'
               '${lesson!.attachments.isEmpty ? '' : ' · ${lesson!.attachments.length} ملفات'}',
-        SubmissionKind.question => '${question!.unitTitle} · الجواب: ${question!.options[question!.correct]}',
+        SubmissionKind.question => '${question!.unitTitle} · الإجابة: ${question!.options[question!.correct]}',
         SubmissionKind.announcement => announcement!.body,
       };
 
@@ -250,14 +250,14 @@ String subjectKeyOf(String subjectId) => subjectId.substring(subjectId.indexOf('
 String? validateLessonDraft({required String title, required String minutes}) {
   if (title.trim().length < 3) return 'اكتب عنوان الدرس';
   final m = int.tryParse(minutes.trim());
-  if (m == null || m < 1 || m > 300) return 'مدة الفيديو بالدقايق، بين 1 و 300';
+  if (m == null || m < 1 || m > 300) return 'مدة الفيديو بالدقائق، بين 1 و 300';
   return null;
 }
 
 String? validateQuestionDraft({required String text, required List<String> options, required int? correct}) {
   if (text.trim().length < 5) return 'اكتب نص السؤال';
-  if (options.any((o) => o.trim().isEmpty)) return 'عبّي الخيارات الأربعة';
-  if (options.map((o) => o.trim()).toSet().length != options.length) return 'في خيارين متشابهين';
-  if (correct == null) return 'حدّد الجواب الصح';
+  if (options.any((o) => o.trim().isEmpty)) return 'املأ الخيارات الأربعة';
+  if (options.map((o) => o.trim()).toSet().length != options.length) return 'يوجد خياران متشابهان';
+  if (correct == null) return 'حدّد الإجابة الصحيحة';
   return null;
 }

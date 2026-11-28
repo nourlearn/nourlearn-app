@@ -32,7 +32,7 @@ class QuizList extends ConsumerWidget {
               ? Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(
-                    'أستاذ المادة لسا ما أضاف أسئلة. الاختبارات نازلة قريباً.',
+                    'لم يُضف أستاذ المادة أسئلة بعد. تُنشر الاختبارات قريباً.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 15, height: 1.7, color: palette.muted),
                   ),
@@ -139,7 +139,7 @@ class ExamsTab extends ConsumerWidget {
         const Text('الاختبارات', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         Text(
-          'اختبار لكل وحدة، ونماذج امتحانية على شكل البكالوريا.',
+          'اختبار لكل وحدة، ونماذج امتحانية على شكل امتحان البكالوريا.',
           style: TextStyle(fontSize: 14, color: palette.muted),
         ),
         const SizedBox(height: 18),
@@ -150,9 +150,9 @@ class ExamsTab extends ConsumerWidget {
               icon: NoorIcons.calendar,
               title: 'الامتحان الشامل',
               subtitle: exam == null
-                  ? 'ما في موعد محدد هلق'
+                  ? 'لا يوجد موعد محدد الآن'
                   : exam.phase(DateTime.now()) == ExamPhase.open
-                      ? 'بلّش هلق! فوت قبل ما يخلص الوقت'
+                      ? 'بدأ الآن! ادخل قبل انتهاء الوقت'
                       : 'يوم ${shortDate(exam.startsAt)} الساعة ${exam.startsAt.hour}:${exam.startsAt.minute.toString().padLeft(2, '0')}',
               highlight: exam != null,
               onTap: () => context.push('/big-exam'),

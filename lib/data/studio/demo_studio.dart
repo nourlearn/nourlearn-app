@@ -36,7 +36,7 @@ class DemoStudioRepository implements StudioRepository {
         announcement: Announcement(
           id: 'ann-seed-2',
           title: 'جلسة أسئلة يوم الخميس',
-          body: 'رح جاوب على أكتر الأسئلة اللي وصلتني من المدرس الذكي بدرس جديد.',
+          body: 'سأجيب في درس جديد عن أكثر الأسئلة التي وصلتني من المدرس الذكي.',
           audience: Audience.subject,
           target: 'intensive-chemistry',
           authorName: 'أستاذ الكيمياء',
@@ -48,7 +48,7 @@ class DemoStudioRepository implements StudioRepository {
       Announcement(
         id: 'ann-seed-1',
         title: 'أهلاً بمنصة نون',
-        body: 'أول درس بكل مادة مجاني. جرّب الاختبارات واسأل المدرس الذكي.',
+        body: 'أول درس في كل مادة مجاني. جرّب الاختبارات واسأل المدرس الذكي.',
         audience: Audience.all,
         authorName: 'إدارة المنصة',
         createdAt: now.subtract(const Duration(days: 1)),
@@ -60,7 +60,7 @@ class DemoStudioRepository implements StudioRepository {
         subjectId: 'intensive-math',
         studentId: 'student-rama',
         studentName: 'راما الأحمد',
-        text: 'ليش بالنهايات منحلّل البسط قبل ما نعوّض؟',
+        text: 'لماذا نحلّل البسط في النهايات قبل التعويض؟',
         askedAt: now.subtract(const Duration(hours: 7)),
       ),
       ForwardedQuestion(
@@ -68,7 +68,7 @@ class DemoStudioRepository implements StudioRepository {
         subjectId: 'intensive-math',
         studentId: 'student-omar',
         studentName: 'عمر الحلبي',
-        text: 'كيف بعرف إذا النقطة انعطاف أو لا؟',
+        text: 'كيف أعرف إن كانت النقطة نقطة انعطاف أم لا؟',
         askedAt: now.subtract(const Duration(hours: 2)),
       ),
     ]);
@@ -218,7 +218,7 @@ class DemoStudioRepository implements StudioRepository {
       averageQuizPercent: 60 + seed % 25,
       monthIncomeSyp: (40 + seed % 60) * 900 * 40 ~/ 100,
       sharePercent: 40,
-      topQuestions: const ['كيف منعرف نوع النقطة الحرجة؟', 'شو الفرق بين النهاية والقيمة؟', 'متى منستعمل التكامل بالتجزئة؟'],
+      topQuestions: const ['كيف نعرف نوع النقطة الحرجة؟', 'ما الفرق بين النهاية والقيمة؟', 'متى نستخدم التكامل بالتجزئة؟'],
     );
   }
 }

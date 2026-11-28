@@ -79,7 +79,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'صار خطأ. تأكّد من النت وجرّب مرة تانية');
+      if (mounted) setState(() => _error = 'حدث خطأ. تأكّد من الاتصال بالإنترنت وحاول مرة أخرى');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -118,7 +118,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
         const SizedBox(height: 8),
         Text.rich(
           TextSpan(
-            text: 'بعتنالك رمز من ٦ أرقام على ',
+            text: 'أرسلنا إليك رمزاً من ٦ أرقام على ',
             children: [
               TextSpan(
                 text: '\u2066${SyrianPhone.display(widget.args.phone)}\u2069',
@@ -163,7 +163,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
           ),
         Row(
           children: [
-            Expanded(child: Text('ما وصلك؟', style: TextStyle(fontSize: 14, color: palette.muted))),
+            Expanded(child: Text('لم يصلك؟', style: TextStyle(fontSize: 14, color: palette.muted))),
             if (_secondsLeft > 0)
               Flexible(
                 child: Text(
@@ -197,7 +197,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'نسخة تجريبية: ما في رسائل حقيقية لسا. الرمز هو ${DemoAuthRepository.code}',
+                    'نسخة تجريبية: لا توجد رسائل حقيقية بعد. الرمز هو ${DemoAuthRepository.code}',
                     style: const TextStyle(fontSize: 13.5, height: 1.5),
                   ),
                 ),

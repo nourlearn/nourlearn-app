@@ -52,15 +52,15 @@ class StudentProfile {
     'الهندسة المعمارية',
     'الهندسة الميكانيكية والكهربائية',
     'العلوم',
-    'تخصص تاني',
-    'لسا ما قررت',
+    'تخصص آخر',
+    'لم أقرر بعد',
   ];
 
   /// An Arabic error message, or null when the name has at least three parts.
   static String? validateFullName(String input) {
     final parts = input.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty) return 'اكتب اسمك الثلاثي';
-    if (parts.length < 3) return 'اكتب الاسم الثلاثي: اسمك واسم أبوك والكنية';
+    if (parts.length < 3) return 'اكتب الاسم الثلاثي: اسمك واسم والدك والكنية';
     return null;
   }
 }

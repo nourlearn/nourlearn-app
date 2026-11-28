@@ -19,12 +19,12 @@ class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
 
   static const google = 'المتابعة بحساب Google';
-  static const phone = 'الدخول برقم الموبايل';
+  static const phone = 'الدخول برقم الهاتف';
 
   static const _features = [
     'شرح كامل للمنهاج العلمي، بكل المواد',
     'اختبارات ونماذج امتحانية مع تصحيح فوري',
-    'مدرّس ذكي بيجاوبك بأسلوب أستاذك',
+    'مدرّس ذكي يجيبك بأسلوب أستاذك',
   ];
 
   @override
@@ -41,7 +41,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     } on AuthException catch (e) {
       _snack(e.message);
     } catch (_) {
-      _snack('ما قدرنا نفوت بحساب Google. تأكّد من النت وجرّب مرة تانية');
+      _snack('تعذّر الدخول بحساب Google. تأكّد من الاتصال بالإنترنت وحاول مرة أخرى');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -84,7 +84,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
           child: Text.rich(
             const TextSpan(
               text: 'أستاذك معك،\n',
-              children: [TextSpan(text: 'بأي ساعة.', style: TextStyle(color: NoorColors.sun))],
+              children: [TextSpan(text: 'في أي ساعة.', style: TextStyle(color: NoorColors.sun))],
             ),
             style: theme.textTheme.displaySmall?.copyWith(fontSize: 42, height: 1.3, fontWeight: FontWeight.w700, color: onBlue),
           ),
@@ -150,7 +150,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
         const SizedBox(height: 16),
         Text(
           isDemo
-              ? 'نسخة تجريبية · ${AppFlavor.current.label} · الدخول تجريبي، والمعلومات بتنمسح عند الإغلاق'
+              ? 'نسخة تجريبية · ${AppFlavor.current.label} · الدخول تجريبي، والمعلومات تُحذف عند الإغلاق'
               : 'نسخة ${AppFlavor.current.label}',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall?.copyWith(color: soft, height: 1.5),
@@ -238,17 +238,17 @@ class _WelcomeShowcase extends StatelessWidget {
             PositionedDirectional(
               top: 40,
               start: 0,
-              child: FadeSlideIn(delay: const Duration(milliseconds: 500), child: _Bob(child: card('كمّل الدرس', 'الاشتقاق · ٦٠٪', Icons.play_arrow_rounded, NoorColors.blue))),
+              child: FadeSlideIn(delay: const Duration(milliseconds: 500), child: _Bob(child: card('أكمل الدرس', 'الاشتقاق · ٦٠٪', Icons.play_arrow_rounded, NoorColors.blue))),
             ),
             PositionedDirectional(
               top: 210,
               end: 0,
-              child: FadeSlideIn(delay: const Duration(milliseconds: 750), child: _Bob(phase: 1.2, child: card('صح يا بطل!', '+٢٠ نقطة', Icons.check_rounded, NoorColors.mint))),
+              child: FadeSlideIn(delay: const Duration(milliseconds: 750), child: _Bob(phase: 1.2, child: card('أحسنت يا بطل!', '+٢٠ نقطة', Icons.check_rounded, NoorColors.mint))),
             ),
             PositionedDirectional(
               bottom: 40,
               start: 30,
-              child: FadeSlideIn(delay: const Duration(milliseconds: 1000), child: _Bob(phase: 2.4, child: card('المدرس الذكي', 'بيجاوبك بصوت أستاذك', Icons.chat_bubble_outline_rounded, NoorColors.violet))),
+              child: FadeSlideIn(delay: const Duration(milliseconds: 1000), child: _Bob(phase: 2.4, child: card('المدرس الذكي', 'يجيبك بصوت أستاذك', Icons.chat_bubble_outline_rounded, NoorColors.violet))),
             ),
           ],
         ),

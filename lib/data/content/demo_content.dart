@@ -13,7 +13,7 @@ class DemoContentRepository implements ContentRepository {
   static const _tracks = [
     Track(id: 'intensive', kind: TrackKind.intensive, title: 'المكثّفات', subtitle: 'مراجعة مركّزة قبل امتحانات ٢٠٢٧'),
     Track(id: 'full', kind: TrackKind.fullCourse, title: 'المنهاج الكامل', subtitle: 'شرح كامل لكل الدروس'),
-    Track(id: 'foundation', kind: TrackKind.foundation, title: 'التأسيس', subtitle: 'قواعد من السنين الماضية'),
+    Track(id: 'foundation', kind: TrackKind.foundation, title: 'التأسيس', subtitle: 'قواعد من السنوات الماضية'),
   ];
 
   static final Map<String, List<Subject>> _byTrack = {

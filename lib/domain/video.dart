@@ -13,13 +13,13 @@ class VideoTicket {
 /// Why there is no ticket.
 enum VideoUnavailable {
   /// The teacher has not attached a Bunny video to this lesson yet.
-  noVideo('الأستاذ لسا ما رفع فيديو هالدرس'),
+  noVideo('لم يرفع الأستاذ فيديو هذا الدرس بعد'),
 
   /// The server that signs tickets is not live yet.
-  serverPending('تشغيل الفيديوهات بيتفعّل مع ربط Bunny والسيرفر'),
+  serverPending('يتفعّل تشغيل الفيديوهات مع ربط Bunny والخادم'),
 
   /// The student has no access to this lesson.
-  locked('هالدرس للمشتركين');
+  locked('هذا الدرس للمشتركين');
 
   const VideoUnavailable(this.message);
   final String message;

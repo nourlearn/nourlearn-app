@@ -17,7 +17,7 @@ import '../../widgets/noor_icon.dart';
 class ProfileSetupScreen extends ConsumerStatefulWidget {
   const ProfileSetupScreen({super.key});
 
-  static const submitLabel = 'يلا نبلّش';
+  static const submitLabel = 'لنبدأ';
 
   @override
   ConsumerState<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
@@ -53,14 +53,14 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     final staff = ref.read(roleProvider) != UserRole.student;
     var parentError = staff ? null : SyrianPhone.validate(_parentPhone.text);
     if (parentError == null && !staff && ownPhone != null && SyrianPhone.toE164(_parentPhone.text) == ownPhone) {
-      parentError = 'هاد رقمك إنت. اكتب رقم أبوك أو أمك';
+      parentError = 'هذا رقمك أنت. اكتب رقم والدك أو والدتك';
     }
     setState(() {
       _nameError = StudentProfile.validateFullName(_name.text);
       _phoneError = phoneError;
-      _governorateError = !staff && _governorate == null ? 'اختار محافظتك' : null;
+      _governorateError = !staff && _governorate == null ? 'اختر محافظتك' : null;
       _parentError = parentError;
-      _specializationError = !staff && _specialization == null ? 'اختار التخصص اللي حابب تدخله' : null;
+      _specializationError = !staff && _specialization == null ? 'اختر التخصص الذي تريد دخوله' : null;
       _saveError = null;
     });
     if (_nameError != null ||
@@ -82,7 +82,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             ),
           );
     } catch (e) {
-      if (mounted) setState(() => _saveError = 'ما انحفظت المعلومات. تأكّد من النت وجرّب كمان مرة');
+      if (mounted) setState(() => _saveError = 'لم تُحفظ المعلومات. تأكّد من الاتصال بالإنترنت وحاول مرة أخرى');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -100,17 +100,17 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       showBack: false,
       children: [
         const SizedBox(height: 24),
-        Text(staff ? 'أهلاً بفريق المنصة' : 'خلّينا نتعرّف عليك', style: theme.textTheme.headlineMedium?.copyWith(fontSize: 28)),
+        Text(staff ? 'أهلاً بفريق المنصة' : 'لنتعرّف عليك', style: theme.textTheme.headlineMedium?.copyWith(fontSize: 28)),
         const SizedBox(height: 8),
         Text(
-          staff ? 'اسمك ورقمك بس، مرة وحدة.' : 'معلومات بسيطة، مرة وحدة بس، لنرتّبلك الدراسة على قدّك.',
+          staff ? 'اسمك ورقمك فقط، لمرة واحدة.' : 'معلومات بسيطة، لمرة واحدة فقط، لننظّم لك الدراسة بما يناسبك.',
           style: TextStyle(fontSize: 16, height: 1.7, color: palette.muted),
         ),
         const SizedBox(height: 26),
         NoorTextField(
           label: 'الاسم الثلاثي',
           controller: _name,
-          hint: 'اسمك واسم أبوك والكنية',
+          hint: 'اسمك واسم والدك والكنية',
           icon: NoorIcons.user,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.name],
@@ -121,7 +121,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         if (needsPhone) ...[
           const SizedBox(height: 18),
           NoorTextField(
-            label: 'رقم موبايلك',
+            label: 'رقم هاتفك',
             controller: _phone,
             hint: '09XX XXX XXX',
             icon: NoorIcons.phone,
@@ -132,7 +132,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             inputFormatters: const [DigitsOnlyFormatter(maxLength: 10)],
             autofillHints: const [AutofillHints.telephoneNumberNational],
             errorText: _phoneError,
-            helperText: 'نفس الرقم اللي رح تدفع منه بشام كاش',
+            helperText: 'الرقم نفسه الذي ستدفع منه بشام كاش',
             valid: SyrianPhone.nationalDigits(_phone.text) != null,
             onChanged: (_) => setState(() => _phoneError = null),
           ),
@@ -141,7 +141,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           const SizedBox(height: 18),
           NoorSelectField(
             label: 'المحافظة',
-            hint: 'اختار محافظتك',
+            hint: 'اختر محافظتك',
             icon: NoorIcons.mapPin,
             options: StudentProfile.governorates,
             value: _governorate,
@@ -163,14 +163,14 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             textAlign: TextAlign.right,
             inputFormatters: const [DigitsOnlyFormatter(maxLength: 10)],
             errorText: _parentError,
-            helperText: 'رقم أبوك أو أمك',
+            helperText: 'رقم والدك أو والدتك',
             valid: SyrianPhone.nationalDigits(_parentPhone.text) != null,
             onChanged: (_) => setState(() => _parentError = null),
           ),
           const SizedBox(height: 18),
           NoorSelectField(
             label: 'التخصص الهدف',
-            hint: 'شو حابب تدرس بالجامعة؟',
+            hint: 'ماذا تريد أن تدرس في الجامعة؟',
             icon: NoorIcons.target,
             options: StudentProfile.specializations,
             value: _specialization,

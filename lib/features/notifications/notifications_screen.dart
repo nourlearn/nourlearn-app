@@ -47,7 +47,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     if (notices.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 40),
-                        child: Text('ما في إشعارات لسا.', textAlign: TextAlign.center, style: TextStyle(color: palette.muted)),
+                        child: Text('لا توجد إشعارات بعد.', textAlign: TextAlign.center, style: TextStyle(color: palette.muted)),
                       ),
                     for (final n in notices)
                       Padding(

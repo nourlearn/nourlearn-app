@@ -29,15 +29,15 @@ class DeviceBlockedScreen extends ConsumerWidget {
                 const Center(child: NoorLogo(size: 64)),
                 const SizedBox(height: 22),
                 const Text(
-                  'حسابك مربوط بجهاز تاني',
+                  'حسابك مربوط بجهاز آخر',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'كل حساب بيشتغل على ${DeviceKind.mobile.label} واحد و${DeviceKind.computer.label} واحد بس. '
-                  'خانة الـ${kind.label} بحسابك محجوزة لجهاز تاني.\n'
-                  'إذا غيّرت جهازك أو مسحت بيانات التطبيق، ابعتلنا طلب نقل ومنحرّرلك الخانة.',
+                  'يعمل كل حساب على ${DeviceKind.mobile.label} واحد و${DeviceKind.computer.label} واحد فقط. '
+                  'خانة الـ${kind.label} في حسابك محجوزة لجهاز آخر.\n'
+                  'إذا غيّرت جهازك أو حذفت بيانات التطبيق، أرسل إلينا طلب نقل وسنحرّر لك الخانة.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 14.5, height: 1.7, color: palette.muted),
                 ),
@@ -49,7 +49,7 @@ class DeviceBlockedScreen extends ConsumerWidget {
                 const SizedBox(height: 10),
                 OutlinedButton(
                   onPressed: () => ref.read(deviceGateProvider.notifier).retry(),
-                  child: const Text('جرّب مرة تانية'),
+                  child: const Text('أعد المحاولة'),
                 ),
                 const SizedBox(height: 4),
                 TextButton(

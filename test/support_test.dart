@@ -58,19 +58,19 @@ void main() {
     final repo = DemoSupportRepository(delay: Duration.zero);
     await tester.pumpWidget(_host(const SupportScreen(kind: TicketKind.device), repo));
     await tester.pumpAndSettle();
-    expect(find.text('ما بعتت طلبات.'), findsOneWidget);
+    expect(find.text('لم ترسل طلبات.'), findsOneWidget);
 
     await tester.tap(find.text(SupportScreen.sendLabel));
     await tester.pumpAndSettle();
-    expect(find.text('اكتب شو المشكلة بكم كلمة'), findsOneWidget);
+    expect(find.text('اكتب المشكلة ببضع كلمات'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'غيّرت موبايلي');
+    await tester.enterText(find.byType(TextField), 'غيّرت هاتفي');
     await tester.tap(find.text(SupportScreen.sendLabel));
     await tester.pumpAndSettle();
-    expect(find.text('وصل طلبك للإدارة، وبيوصلك الرد هون'), findsOneWidget);
+    expect(find.text('وصل طلبك إلى الإدارة، وسيصلك الرد هنا'), findsOneWidget);
     // Nobody is signed in here, so read the ticket straight from the store.
     final all = (await tester.runAsync(repo.tickets))!;
-    expect(all.first.message, 'غيّرت موبايلي');
+    expect(all.first.message, 'غيّرت هاتفي');
     expect(all.first.kind, TicketKind.device);
   });
 
@@ -81,7 +81,7 @@ void main() {
     await tester.pumpWidget(_host(const CalculatorScreen(), DemoSupportRepository(delay: Duration.zero)));
     await tester.pumpAndSettle();
     expect(find.text('معدّلك: 75.0٪'), findsOneWidget);
-    expect(find.text('بتوصلها'), findsOneWidget);
+    expect(find.text('تصل إليها'), findsOneWidget);
     expect(find.text('بعيدة'), findsWidgets);
   });
 
@@ -93,7 +93,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('الفاتح (الأساسي)'), findsOneWidget);
     expect(find.text('تذكير بالدراسة'), findsOneWidget);
-    expect(find.text('هالجهاز'), findsOneWidget);
+    expect(find.text('هذا الجهاز'), findsOneWidget);
     await tester.tap(find.text('الليلي'));
     await tester.pumpAndSettle();
   });

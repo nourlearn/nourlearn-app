@@ -30,9 +30,9 @@ class TutorView extends ConsumerStatefulWidget {
   final String? lessonTitle;
   final bool showBack;
 
-  static const forwardLabel = 'حوّل للأستاذ';
-  static const sendTooltip = 'أرسل';
-  static const lockedText = 'المدرس الذكي مسكّر لحد ما يخلص الامتحان الشامل.';
+  static const forwardLabel = 'تحويل إلى الأستاذ';
+  static const sendTooltip = 'إرسال';
+  static const lockedText = 'المدرس الذكي مغلق حتى ينتهي الامتحان الشامل.';
 
   @override
   ConsumerState<TutorView> createState() => _TutorViewState();
@@ -103,7 +103,7 @@ class _TutorViewState extends ConsumerState<TutorView> {
         _input.text = text;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('خلصت أسئلة اليوم. بترجع بكرا، أو اشترك بالباقة المميّزة لأسئلة أكتر.'),
+            content: const Text('انتهت أسئلة اليوم. تعود غداً، أو اشترك في الباقة المميّزة لأسئلة أكثر.'),
             action: SnackBarAction(label: 'الباقات', onPressed: () => context.push('/plans')),
           ),
         );
@@ -154,7 +154,7 @@ class _TutorViewState extends ConsumerState<TutorView> {
                       onPick: (id) => setState(() => _subjectId = id),
                     ),
                     Text(
-                      widget.lessonTitle == null ? 'باقي $left من $limit أسئلة اليوم' : '${widget.lessonTitle} · باقي $left',
+                      widget.lessonTitle == null ? 'متبقٍّ $left من $limit أسئلة اليوم' : '${widget.lessonTitle} · متبقٍّ $left',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12.5, color: palette.muted),
@@ -250,7 +250,7 @@ class _TutorViewState extends ConsumerState<TutorView> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('هيك رح ينكتب سؤالك:', style: TextStyle(fontSize: 12, color: palette.muted)),
+                                Text('هكذا سيُكتب سؤالك:', style: TextStyle(fontSize: 12, color: palette.muted)),
                                 const SizedBox(height: 4),
                                 MathText(text, style: const TextStyle(fontSize: 18, height: 1.6)),
                               ],
@@ -290,7 +290,7 @@ class _TutorViewState extends ConsumerState<TutorView> {
                               const SizedBox(width: 4),
                             ],
                             IconButton(
-                              tooltip: 'صوّر المسألة (قريباً)',
+                              tooltip: 'تصوير المسألة (قريباً)',
                               onPressed: null,
                               icon: NoorIcon(NoorIcons.camera, size: 22, color: palette.muted.withValues(alpha: 0.5)),
                             ),
@@ -343,7 +343,7 @@ class _SubjectPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = NoorPalette.of(context);
     return PopupMenuButton<String>(
-      tooltip: 'غيّر المادة',
+      tooltip: 'تغيير المادة',
       onSelected: onPick,
       position: PopupMenuPosition.under,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -444,16 +444,16 @@ class _TutorTurn extends StatelessWidget {
                   Row(
                     children: [
                       IconButton(
-                        tooltip: 'انسخ',
+                        tooltip: 'نسخ',
                         visualDensity: VisualDensity.compact,
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: text!));
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انتسخ الجواب')));
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نُسخت الإجابة')));
                         },
                         icon: Icon(Icons.copy_rounded, size: 18, color: palette.muted),
                       ),
                       IconButton(
-                        tooltip: 'اسمع بصوت الأستاذ (قريباً)',
+                        tooltip: 'الاستماع بصوت الأستاذ (قريباً)',
                         visualDensity: VisualDensity.compact,
                         onPressed: null,
                         icon: Icon(Icons.volume_up_rounded, size: 20, color: palette.muted.withValues(alpha: 0.5)),
@@ -521,8 +521,8 @@ class _EmptyThread extends StatelessWidget {
   final ValueChanged<String>? onPick;
 
   static const _mathIdeas = [
-    ('اشرحلي النهايات', 'lim(x→2) (x^(2)−4)/(x−2)'),
-    ('كيف بشتق تابع أسّي؟', 'f(x) = e^(2x)'),
+    ('اشرح لي النهايات', 'lim(x→2) (x^(2)−4)/(x−2)'),
+    ('كيف أشتق تابعاً أسّياً؟', 'f(x) = e^(2x)'),
     ('طويلة العدد العقدي', '|z| = √(a^2+b^2)'),
     ('اللوغاريتم', 'ln(a·b) = ln a + ln b'),
   ];
@@ -542,13 +542,13 @@ class _EmptyThread extends StatelessWidget {
               const PulseRing(color: NoorColors.blue, radius: 22, child: NoorLogo(size: 64)),
               const SizedBox(height: 18),
               Text(
-                subjectTitle == null ? 'شو بدك نفهم اليوم؟' : 'شو بدك نفهم بـ$subjectTitle اليوم؟',
+                subjectTitle == null ? 'ماذا تريد أن تفهم اليوم؟' : 'ماذا تريد أن تفهم في $subjectTitle اليوم؟',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
               Text(
-                'بيشرحلك بأسلوب أستاذ المادة ومن شروحاته. وإذا ما اقتنعت، حوّل السؤال للأستاذ نفسه.',
+                'يشرح لك بأسلوب أستاذ المادة ومن شروحاته. وإذا لم تقتنع، حوّل السؤال إلى الأستاذ نفسه.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 14.5, height: 1.7, color: palette.muted),
               ),

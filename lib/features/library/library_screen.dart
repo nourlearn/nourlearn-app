@@ -49,8 +49,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 30),
                 child: Text(
                   _tab == 0
-                      ? 'كبوس النجمة بأي درس ليصير هون.'
-                      : 'اكتب ملاحظاتك تحت الدرس، وبتلاقيها كلها هون.',
+                      ? 'اضغط النجمة في أي درس ليظهر هنا.'
+                      : 'اكتب ملاحظاتك تحت الدرس، وستجدها كلها هنا.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 15, color: palette.muted),
                 ),

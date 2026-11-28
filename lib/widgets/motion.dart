@@ -326,7 +326,7 @@ class _TypingDotsState extends State<TypingDots> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     final color = widget.color ?? NoorPalette.of(context).muted;
     return Semantics(
-      label: 'عم يكتب',
+      label: 'يكتب الآن',
       child: AnimatedBuilder(
         animation: _c,
         builder: (context, _) => Row(

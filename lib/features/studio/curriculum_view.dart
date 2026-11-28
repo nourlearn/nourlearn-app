@@ -607,7 +607,7 @@ class _LessonsLevel extends ConsumerWidget {
             tags: [
               (lessons[i].videoId ?? '').isNotEmpty
                   ? Tag('فيديو ✓', color: palette.success)
-                  : Tag('بلا فيديو', color: Theme.of(context).colorScheme.error),
+                  : Tag('دون فيديو', color: Theme.of(context).colorScheme.error),
               if (lessons[i].isFree) Tag('مجاني', color: NoorColors.sky),
             ],
             menu: _ItemMenu(
