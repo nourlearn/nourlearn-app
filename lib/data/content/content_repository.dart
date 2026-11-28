@@ -8,7 +8,9 @@ abstract interface class ContentRepository {
   Future<List<Subject>> subjects(String trackId);
   Future<Subject?> subject(String subjectId);
 
-  /// The subject's teacher builds its outline (no review needed).
+  /// The subject's teacher builds its outline (no review needed): add,
+  /// rename, move and delete sections, units and lessons (guide v1.13).
+  Future<void> editOutline(String subjectId, OutlineChange change);
   Future<void> addSection(String subjectId, String title);
   Future<void> addUnit(String subjectId, String sectionId, String title);
 }

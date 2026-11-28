@@ -3,19 +3,21 @@ import 'package:flutter/foundation.dart';
 /// Guide section 7: what the teacher feeds the smart tutor («عقل المدرس»).
 enum BrainFileKind {
   pdf('PDF'),
-  word('وورد'),
-  handwritten('صور بخط الإيد'),
-  ministry('نماذج وزارية'),
-  video('فيديو شرح');
+  word('Word'),
+  handwritten('صور بخط اليد'),
+  ministry('دورات سابقة'),
+  video('فيديو شرح'),
+  style('ورقة الأسلوب'),
+  voice('تسجيل صوتي');
 
   const BrainFileKind(this.label);
   final String label;
 }
 
 enum BrainFileStatus {
-  processing('عم يتجهّز'),
+  processing('قيد التجهيز'),
   ready('جاهز'),
-  problem('فيه مشكلة');
+  problem('توجد مشكلة');
 
   const BrainFileStatus(this.label);
   final String label;

@@ -7,6 +7,7 @@ import 'package:nourlearn/app/theme.dart';
 import 'package:nourlearn/data/content/demo_content.dart';
 import 'package:nourlearn/data/exams/demo_exams.dart';
 import 'package:nourlearn/data/firebase/codec.dart';
+import 'package:nourlearn/domain/content.dart';
 import 'package:nourlearn/domain/exams.dart';
 import 'package:nourlearn/features/studio/studio_screen.dart';
 
@@ -93,6 +94,34 @@ void main() {
     expect(s.sections.last.units.single.id, '${added.id}-u0');
   });
 
+  test('outline changes: rename, move, delete, and ids are never reused (guide v1.13)', () async {
+    final repo = DemoContentRepository(delay: Duration.zero);
+    const id = 'intensive-math';
+    var s = (await repo.subject(id))!;
+    expect(s.sections.map((x) => x.title), ['التحليل', 'الجبر', 'الهندسة']);
+
+    await repo.editOutline(id, OutlineChange.rename(s.sections[1].id, 'الجبر والأعداد'));
+    await repo.editOutline(id, OutlineChange.move(s.sections[2].id, up: true));
+    s = (await repo.subject(id))!;
+    expect(s.sections.map((x) => x.title), ['التحليل', 'الهندسة', 'الجبر والأعداد']);
+
+    // Delete the last section, then add one: it gets a new number.
+    await repo.editOutline(id, OutlineChange.delete(s.sections.last.id));
+    await repo.editOutline(id, const OutlineChange.addSection('الإحصاء'));
+    s = (await repo.subject(id))!;
+    expect(s.sections.map((x) => x.title), ['التحليل', 'الهندسة', 'الإحصاء']);
+    expect(s.sections.last.id, '$id-s3');
+
+    // Units and lessons too.
+    final unit = s.sections.first.units.first;
+    await repo.editOutline(id, OutlineChange.delete(unit.lessons.first.id));
+    await repo.editOutline(id, OutlineChange.delete(s.sections.first.units.last.id));
+    s = (await repo.subject(id))!;
+    expect(s.sections.first.units.first.lessons.length, unit.lessons.length - 1);
+    expect(s.sections.first.units.length, 3);
+    expect(() => applyOutlineChange(id, sectionsToMaps(s.sections), const OutlineChange.delete('nope')), throwsStateError);
+  });
+
   testWidgets('a teacher adds a section from the dashboard', (tester) async {
     tester.view.physicalSize = const Size(1200, 3000);
     tester.view.devicePixelRatio = 1;
@@ -110,14 +139,18 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('الدروس والهيكل'));
+    await tester.tap(find.text('دروس المنهاج'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('المكثّفة'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(StudioScreen.newSectionLabel));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'قسم تجريبي');
-    await tester.tap(find.text('ضيف').last);
+    await tester.tap(find.text('إضافة').last);
     await tester.pumpAndSettle();
     expect(find.text('قسم تجريبي'), findsOneWidget);
-    expect(find.text('ما في وحدات بعد.'), findsOneWidget);
+    await tester.tap(find.text('قسم تجريبي'));
+    await tester.pumpAndSettle();
+    expect(find.text('لا توجد وحدات في هذا القسم بعد.'), findsOneWidget);
   });
 }

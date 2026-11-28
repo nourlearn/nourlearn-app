@@ -139,3 +139,25 @@ extension SubjectLookup on Subject {
     return i >= 0 && i + 1 < refs.length ? refs[i + 1] : null;
   }
 }
+
+/// A change the teacher makes to their subject's outline (guide v1.13):
+/// sections, units and lessons can be added, renamed, moved and deleted.
+enum OutlineAction { addSection, addUnit, rename, delete, moveUp, moveDown }
+
+@immutable
+class OutlineChange {
+  const OutlineChange(this.action, {this.targetId, this.title});
+
+  const OutlineChange.addSection(String title) : this(OutlineAction.addSection, title: title);
+  const OutlineChange.addUnit(String sectionId, String title) : this(OutlineAction.addUnit, targetId: sectionId, title: title);
+  const OutlineChange.rename(String id, String title) : this(OutlineAction.rename, targetId: id, title: title);
+  const OutlineChange.delete(String id) : this(OutlineAction.delete, targetId: id);
+  const OutlineChange.move(String id, {required bool up}) : this(up ? OutlineAction.moveUp : OutlineAction.moveDown, targetId: id);
+
+  final OutlineAction action;
+
+  /// The section, unit or lesson the change is about (the section for
+  /// [OutlineAction.addUnit]).
+  final String? targetId;
+  final String? title;
+}

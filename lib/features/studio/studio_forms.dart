@@ -51,28 +51,32 @@ void _sent(BuildContext context, String message) {
 // ───────────────────────────── Lesson ─────────────────────────────
 
 class LessonFormScreen extends StatelessWidget {
-  const LessonFormScreen({super.key, required this.subjectId});
+  const LessonFormScreen({super.key, required this.subjectId, this.unitId});
 
   final String subjectId;
+
+  /// Opened from a unit (guide v1.13): that unit is already chosen.
+  final String? unitId;
 
   static const submitLabel = 'أرسل للموافقة';
 
   @override
   Widget build(BuildContext context) =>
-      _WithSubject(subjectId: subjectId, builder: (subject) => _LessonForm(subject: subject));
+      _WithSubject(subjectId: subjectId, builder: (subject) => _LessonForm(subject: subject, unitId: unitId));
 }
 
 class _LessonForm extends ConsumerStatefulWidget {
-  const _LessonForm({required this.subject});
+  const _LessonForm({required this.subject, this.unitId});
 
   final Subject subject;
+  final String? unitId;
 
   @override
   ConsumerState<_LessonForm> createState() => _LessonFormState();
 }
 
 class _LessonFormState extends ConsumerState<_LessonForm> {
-  Unit? _unit;
+  late Unit? _unit = widget.subject.units.where((u) => u.id == widget.unitId).firstOrNull;
   final _title = TextEditingController();
   final _minutes = TextEditingController();
   final _video = TextEditingController();
@@ -238,19 +242,21 @@ class _LessonFormState extends ConsumerState<_LessonForm> {
 // ───────────────────────────── Question ─────────────────────────────
 
 class QuestionFormScreen extends StatelessWidget {
-  const QuestionFormScreen({super.key, required this.subjectId});
+  const QuestionFormScreen({super.key, required this.subjectId, this.unitId});
 
   final String subjectId;
+  final String? unitId;
 
   @override
   Widget build(BuildContext context) =>
-      _WithSubject(subjectId: subjectId, builder: (subject) => _QuestionForm(subject: subject));
+      _WithSubject(subjectId: subjectId, builder: (subject) => _QuestionForm(subject: subject, unitId: unitId));
 }
 
 class _QuestionForm extends ConsumerStatefulWidget {
-  const _QuestionForm({required this.subject});
+  const _QuestionForm({required this.subject, this.unitId});
 
   final Subject subject;
+  final String? unitId;
 
   @override
   ConsumerState<_QuestionForm> createState() => _QuestionFormState();
@@ -258,7 +264,7 @@ class _QuestionForm extends ConsumerStatefulWidget {
 
 class _QuestionFormState extends ConsumerState<_QuestionForm> {
   static const _letters = ['أ', 'ب', 'ج', 'د'];
-  Unit? _unit;
+  late Unit? _unit = widget.subject.units.where((u) => u.id == widget.unitId).firstOrNull;
   final _text = TextEditingController();
   final _explanation = TextEditingController();
   final _options = List.generate(4, (_) => TextEditingController());

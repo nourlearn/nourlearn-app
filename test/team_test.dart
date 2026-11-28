@@ -92,9 +92,9 @@ void main() {
     })));
     await tester.pumpAndSettle();
     expect(find.text('شرح النهايات.pdf'), findsOneWidget);
-    await tester.tap(find.text('تمارين'));
+    await tester.tap(find.text('التمارين'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('وافق وابعته للإدارة').first);
+    await tester.tap(find.text('موافقة وإرسال للإدارة').first);
     await tester.pumpAndSettle();
     expect(captured.read(generatedExercisesProvider).length, 1);
     final pending = (await tester.runAsync(() => captured.read(studioRepositoryProvider).submissions(status: ReviewStatus.pending)))!;
@@ -104,7 +104,7 @@ void main() {
   testWidgets('director reports render', (tester) async {
     await tester.pumpWidget(_host(const DirectorScreen()));
     await tester.pumpAndSettle();
-    expect(find.text('تقارير المعهد'), findsOneWidget);
+    expect(find.text('للاطلاع فقط: الدخل والاشتراكات.'), findsOneWidget);
     expect(find.text('اشتراك فعّال'), findsOneWidget);
   });
 
@@ -114,7 +114,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_host(const BrainScreen()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('شروحاتي'));
+    await tester.tap(find.text('الشروحات'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('احفظ الشرح'));
     await tester.pumpAndSettle();
@@ -125,6 +125,6 @@ void main() {
     await tester.tap(find.text('احفظ الشرح'));
     await tester.pumpAndSettle();
     expect(find.text('التكامل بالتجزئة'), findsOneWidget);
-    expect(find.text('شروحاتي (1)'), findsOneWidget);
+    expect(find.text('الشروحات (1)'), findsOneWidget);
   });
 }

@@ -1,4 +1,5 @@
 import '../../domain/content.dart';
+import '../firebase/codec.dart';
 import 'content_repository.dart';
 
 /// Sample catalog until teachers upload real lessons. Mathematics follows the
@@ -110,39 +111,54 @@ class DemoContentRepository implements ContentRepository {
     if (publishAt != null) _publishAt[lesson.id] = publishAt;
   }
 
-  /// Outline added from the teacher dashboard.
-  final Map<String, List<Section>> _newSections = {};
-  final Map<String, List<Unit>> _newUnits = {};
+  /// Outlines the teacher changed from the dashboard: subject id → sections
+  /// (published lessons from [_added] are laid on top when read).
+  final Map<String, List<Section>> _edited = {};
 
   @override
-  Future<void> addSection(String subjectId, String title) async {
+  Future<void> editOutline(String subjectId, OutlineChange change) async {
     await Future<void>.delayed(delay);
-    final subject = await subjectOutline(subjectId);
-    final n = subject?.sections.length ?? 0;
-    (_newSections[subjectId] ??= []).add(Section(id: '$subjectId-s$n', title: title, units: const []));
+    final base = _original(subjectId);
+    if (base == null) throw StateError('no subject $subjectId');
+    final maps = sectionsToMaps(_edited[subjectId] ?? base.sections);
+    if (change.action == OutlineAction.delete) _added.remove(change.targetId);
+    try {
+      applyOutlineChange(subjectId, maps, change);
+    } on StateError {
+      // A published lesson lives in [_added] until the outline is rebuilt.
+      if (change.action != OutlineAction.delete) rethrow;
+      for (final list in _added.values) {
+        list.removeWhere((l) => l.id == change.targetId);
+      }
+    }
+    _edited[subjectId] = subjectFromMap(subjectId, {'sections': maps}).sections;
   }
 
   @override
-  Future<void> addUnit(String subjectId, String sectionId, String title) async {
-    await Future<void>.delayed(delay);
-    final subject = await subjectOutline(subjectId);
-    final section = subject?.sections.where((s) => s.id == sectionId).toList() ?? const <Section>[];
-    final n = section.isEmpty ? 0 : section.first.units.length;
-    (_newUnits[sectionId] ??= []).add(Unit(id: '$sectionId-u$n', title: title, lessons: const []));
-  }
+  Future<void> addSection(String subjectId, String title) => editOutline(subjectId, OutlineChange.addSection(title));
 
-  /// The subject with everything added so far (no delay).
-  Future<Subject?> subjectOutline(String subjectId) async {
+  @override
+  Future<void> addUnit(String subjectId, String sectionId, String title) =>
+      editOutline(subjectId, OutlineChange.addUnit(sectionId, title));
+
+  Subject? _original(String subjectId) {
     for (final list in _byTrack.values) {
       for (final s in list) {
-        if (s.id == subjectId) return _withAdded(s);
+        if (s.id == subjectId) return s;
       }
     }
     return null;
   }
 
+  /// The subject with everything changed so far (no delay).
+  Future<Subject?> subjectOutline(String subjectId) async {
+    final s = _original(subjectId);
+    return s == null ? null : _withAdded(s);
+  }
+
   Subject _withAdded(Subject subject) {
-    if (_added.isEmpty && _newSections.isEmpty && _newUnits.isEmpty) return subject;
+    final sections = _edited[subject.id] ?? subject.sections;
+    if (_added.isEmpty && !_edited.containsKey(subject.id)) return subject;
     final now = DateTime.now();
     bool visible(Lesson l) => !(_publishAt[l.id]?.isAfter(now) ?? false);
     return Subject(
@@ -152,12 +168,12 @@ class DemoContentRepository implements ContentRepository {
       glyph: subject.glyph,
       teacherName: subject.teacherName,
       sections: [
-        for (final section in [...subject.sections, ...?_newSections[subject.id]])
+        for (final section in sections)
           Section(
             id: section.id,
             title: section.title,
             units: [
-              for (final unit in [...section.units, ...?_newUnits[section.id]])
+              for (final unit in section.units)
                 Unit(
                   id: unit.id,
                   title: unit.title,

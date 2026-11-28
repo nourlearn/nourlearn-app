@@ -7,11 +7,13 @@ import '../../domain/billing.dart';
 import '../../widgets/progress.dart';
 import '../billing/billing_widgets.dart';
 import '../studio/studio_screen.dart';
-import 'staff_menu.dart';
+import 'staff_shell.dart';
 
 /// Guide section 3: the institute director sees reports and income only.
 class DirectorScreen extends ConsumerWidget {
   const DirectorScreen({super.key});
+
+  static const title = 'تقارير المعهد';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,18 +43,21 @@ class DirectorScreen extends ConsumerWidget {
           ),
         );
 
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+    return StaffShell(
+      groups: const [StaffGroup('التقارير', Icons.insights_rounded, [DirectorScreen.title])],
+      icons: const {DirectorScreen.title: Icons.insights_rounded},
+      current: DirectorScreen.title,
+      onOpen: (_) {},
+      body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PageHeader(title: 'تقارير المعهد', subtitle: 'شاشة مشاهدة بس: الدخل والاشتراكات.', trailing: StaffMenu()),
+            Text('للاطلاع فقط: الدخل والاشتراكات.', style: TextStyle(fontSize: 14.5, color: palette.muted)),
             const SizedBox(height: 16),
             Row(
               children: [
-                Expanded(child: StatTile(value: formatSyp(income), label: 'دخل هالشهر')),
+                Expanded(child: StatTile(value: formatSyp(income), label: 'دخل هذا الشهر')),
                 const SizedBox(width: 10),
-                Expanded(child: StatTile(value: '${thisMonth.length}', label: 'دفعة مفعّلة هالشهر')),
+                Expanded(child: StatTile(value: '${thisMonth.length}', label: 'دفعة مفعّلة هذا الشهر')),
               ],
             ),
             const SizedBox(height: 10),
@@ -65,9 +70,9 @@ class DirectorScreen extends ConsumerWidget {
             ),
             const SectionLabel('توزيع الاشتراكات'),
             split('الباقة', premium, active.length, 'مميّزة', 'عادية'),
-            split('النوع', bundles, active.length, 'كل المواد', 'مادة وحدة'),
+            split('النوع', bundles, active.length, 'كل المواد', 'مادة واحدة'),
             const SectionLabel('آخر الدفعات المفعّلة'),
-            if (approved.isEmpty) Text('ما في دفعات مفعّلة لسا.', style: TextStyle(color: palette.muted)),
+            if (approved.isEmpty) Text('لا توجد دفعات مفعّلة بعد.', style: TextStyle(color: palette.muted)),
             for (final p in approved.take(8))
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -80,12 +85,11 @@ class DirectorScreen extends ConsumerWidget {
               ),
             const SizedBox(height: 12),
             Text(
-              'حصة المعهد من كل اشتراك بتنحسب هون بعد ما يتفق الشركاء على النسب.',
+              'تُحسب حصة المعهد من كل اشتراك هنا بعد أن يتفق الشركاء على النسب.',
               style: TextStyle(fontSize: 12.5, color: palette.muted),
             ),
           ],
         ),
-      ),
     );
   }
 }

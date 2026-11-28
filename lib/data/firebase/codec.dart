@@ -78,13 +78,104 @@ Map<String, dynamic> lessonToMap(Lesson l, {DateTime? publishAt}) => {
 /// Deep, editable copy of a subject's sections (sections → units → lessons).
 List<Map<String, dynamic>> editableSections(Object? raw) => [
       for (final s in _list(raw))
-        {
+        <String, dynamic>{
           ...s,
-          'units': [
+          'units': <Map<String, dynamic>>[
             for (final u in _list(s['units']))
-              {
+              <String, dynamic>{
                 ...u,
-                'lessons': [for (final l in _list(u['lessons'])) l],
+                'lessons': <Map<String, dynamic>>[for (final l in _list(u['lessons'])) l],
+              },
+          ],
+        },
+    ];
+
+/// The next free number for a new id: one more than the largest in use, so
+/// an id is never reused after a delete (guide v1.13).
+int _nextIndex(Iterable<Object?> ids, String marker) {
+  final re = RegExp('-$marker(\\d+)\$');
+  var next = 0;
+  for (final id in ids) {
+    final m = re.firstMatch('$id');
+    if (m != null) {
+      final n = int.parse(m.group(1)!) + 1;
+      if (n > next) next = n;
+    }
+  }
+  return next;
+}
+
+bool _moveIn(List<Map<String, dynamic>> list, String id, int delta) {
+  final i = list.indexWhere((e) => e['id'] == id);
+  if (i < 0) return false;
+  final j = i + delta;
+  if (j >= 0 && j < list.length) {
+    final item = list.removeAt(i);
+    list.insert(j, item);
+  }
+  return true;
+}
+
+/// Applies one outline change to editable sections (see [editableSections]).
+/// Throws a [StateError] when the target is not there.
+void applyOutlineChange(String subjectId, List<Map<String, dynamic>> sections, OutlineChange c) {
+  final title = (c.title ?? '').trim();
+  switch (c.action) {
+    case OutlineAction.addSection:
+      final n = _nextIndex(sections.map((s) => s['id']), 's');
+      sections.add({'id': '$subjectId-s$n', 'title': title, 'units': <Map<String, dynamic>>[]});
+      return;
+    case OutlineAction.addUnit:
+      final section = sections.firstWhere((s) => s['id'] == c.targetId, orElse: () => throw StateError('no section ${c.targetId}'));
+      final units = section['units'] as List<Map<String, dynamic>>;
+      final n = _nextIndex(units.map((u) => u['id']), 'u');
+      units.add({'id': '${section['id']}-u$n', 'title': title, 'lessons': <Map<String, dynamic>>[]});
+      return;
+    case OutlineAction.rename:
+    case OutlineAction.delete:
+    case OutlineAction.moveUp:
+    case OutlineAction.moveDown:
+      final id = c.targetId;
+      bool act(List<Map<String, dynamic>> list) {
+        final i = list.indexWhere((e) => e['id'] == id);
+        if (i < 0) return false;
+        switch (c.action) {
+          case OutlineAction.rename:
+            list[i]['title'] = title;
+          case OutlineAction.delete:
+            list.removeAt(i);
+          case OutlineAction.moveUp:
+            _moveIn(list, id!, -1);
+          default:
+            _moveIn(list, id!, 1);
+        }
+        return true;
+      }
+
+      if (act(sections)) return;
+      for (final s in sections) {
+        final units = s['units'] as List<Map<String, dynamic>>;
+        if (act(units)) return;
+        for (final u in units) {
+          if (act(u['lessons'] as List<Map<String, dynamic>>)) return;
+        }
+      }
+      throw StateError('not found: $id');
+  }
+}
+
+/// A subject's sections as editable maps (the demo edits the same way).
+List<Map<String, dynamic>> sectionsToMaps(List<Section> sections) => [
+      for (final s in sections)
+        <String, dynamic>{
+          'id': s.id,
+          'title': s.title,
+          'units': <Map<String, dynamic>>[
+            for (final u in s.units)
+              <String, dynamic>{
+                'id': u.id,
+                'title': u.title,
+                'lessons': <Map<String, dynamic>>[for (final l in u.lessons) lessonToMap(l)],
               },
           ],
         },

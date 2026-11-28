@@ -12,7 +12,6 @@ import '../../app/theme.dart';
 import '../../core/digits.dart';
 import '../../domain/billing.dart';
 import '../../domain/content.dart';
-import '../../widgets/brand_mark.dart';
 import '../../widgets/noor_fields.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/segmented.dart';
@@ -24,39 +23,29 @@ import 'admin_exams.dart';
 import 'admin_overview.dart';
 import 'admin_team.dart';
 import 'staff_menu.dart';
+import 'staff_shell.dart';
 
-/// Guide section 12, administration: activation requests, content approval,
-/// students' subscriptions, codes, prices, announcements and reports.
+/// The administration's dashboard (guide v1.13): the platform logo and the
+/// ☰ menu on top, five groups on the bottom bar (a side bar on computers),
+/// built to follow hundreds of students at a glance.
 class AdminScreen extends ConsumerStatefulWidget {
   const AdminScreen({super.key});
 
-  /// The dashboard's sections (guide v1.10), grouped in [groups].
-  static const tabs = [
-    'نظرة عامة',
-    'الطلاب',
-    'الدفعات',
-    'الاشتراكات',
-    'الأكواد',
-    'الأسعار',
-    'المحتوى',
-    'الامتحان الشامل',
-    'المفاضلة',
-    'الإعلانات',
-    'الدعم',
-    'الفريق',
-    'السجل',
+  static const overview = 'نظرة عامة';
+
+  static const groups = [
+    StaffGroup('الرئيسية', Icons.home_rounded, [overview]),
+    StaffGroup('الطلاب', Icons.groups_rounded, ['الطلاب', 'الاشتراكات'], color: NoorColors.sky),
+    StaffGroup('المالية', Icons.account_balance_wallet_rounded, ['الدفعات', 'الأكواد', 'الأسعار'], color: NoorColors.mint),
+    StaffGroup('التعليم', Icons.school_rounded, ['المحتوى', 'الامتحان الشامل', 'المفاضلة'], color: NoorColors.violet),
+    StaffGroup('التواصل', Icons.forum_rounded, ['الإعلانات', 'الدعم', 'الفريق', 'السجل'], color: NoorColors.orange),
   ];
 
-  static const groups = <(String, List<String>)>[
-    ('', ['نظرة عامة']),
-    ('الطلاب والمال', ['الطلاب', 'الدفعات', 'الاشتراكات', 'الأكواد', 'الأسعار']),
-    ('التعليم', ['المحتوى', 'الامتحان الشامل', 'المفاضلة']),
-    ('التواصل', ['الإعلانات', 'الدعم']),
-    ('الإدارة', ['الفريق', 'السجل']),
-  ];
+  /// Every section, in order.
+  static final tabs = [for (final g in groups) ...g.sections];
 
   static const icons = <String, IconData>{
-    'نظرة عامة': Icons.space_dashboard_rounded,
+    overview: Icons.space_dashboard_rounded,
     'الطلاب': Icons.groups_rounded,
     'الدفعات': Icons.account_balance_wallet_rounded,
     'الاشتراكات': Icons.card_membership_rounded,
@@ -71,18 +60,15 @@ class AdminScreen extends ConsumerStatefulWidget {
     'السجل': Icons.history_rounded,
   };
 
-  /// Computers and the web get a side bar from this width.
-  static const wideFrom = 900.0;
-
-  static const approveLabel = 'فعّل';
-  static const publishLabel = 'وافق وانشر';
+  static const approveLabel = 'تفعيل';
+  static const publishLabel = 'موافقة ونشر';
 
   @override
   ConsumerState<AdminScreen> createState() => _AdminScreenState();
 }
 
 class _AdminScreenState extends ConsumerState<AdminScreen> {
-  String _tab = AdminScreen.tabs.first;
+  String _tab = AdminScreen.overview;
 
   void _open(String tab) => setState(() => _tab = tab);
 
@@ -110,147 +96,17 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
       'المحتوى': (ref.watch(pendingSubmissionsProvider).value ?? const []).length,
       'الدعم': (ref.watch(allTicketsProvider).value ?? const []).where((t) => !t.closed).length,
     };
-    final wide = MediaQuery.sizeOf(context).width >= AdminScreen.wideFrom;
-    final header = PageHeader(
-      title: 'لوحة الإدارة',
-      subtitle: _tab == AdminScreen.tabs.first ? null : _tab,
-      trailing: const StaffMenu(),
-    );
-    if (wide) {
-      return Scaffold(
-        body: SafeArea(
-          child: Row(
-            children: [
-              _AdminSideBar(current: _tab, badges: badges, onOpen: _open),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(28, 16, 28, 32),
-                  children: [
-                    header,
-                    const SizedBox(height: 18),
-                    Align(
-                      alignment: AlignmentDirectional.topStart,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1200),
-                        child: KeyedSubtree(key: ValueKey(_tab), child: _body()),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          children: [
-            header,
-            const SizedBox(height: 14),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final t in AdminScreen.tabs)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 8, top: 6),
-                      child: Badge(
-                        isLabelVisible: (badges[t] ?? 0) > 0,
-                        label: Text('${badges[t] ?? 0}'),
-                        child: ChoiceChip(
-                          avatar: Icon(AdminScreen.icons[t], size: 18),
-                          label: Text(t),
-                          selected: t == _tab,
-                          onSelected: (_) => _open(t),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            KeyedSubtree(key: ValueKey(_tab), child: _body()),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Computer navigation for the dashboard: the sections in groups, the
-/// current one on a soft blue pill, and a counter on what is waiting.
-class _AdminSideBar extends StatelessWidget {
-  const _AdminSideBar({required this.current, required this.badges, required this.onOpen});
-
-  final String current;
-  final Map<String, int> badges;
-  final ValueChanged<String> onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final palette = NoorPalette.of(context);
-    return Container(
-      width: 250,
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        border: BorderDirectional(end: BorderSide(color: palette.border)),
-      ),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 22, 14, 22),
-        children: [
-          const Padding(padding: EdgeInsetsDirectional.only(start: 6), child: BrandMark(size: 36)),
-          const SizedBox(height: 18),
-          for (final (group, items) in AdminScreen.groups) ...[
-            if (group.isNotEmpty)
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(10, 16, 10, 6),
-                child: Text(group, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: palette.muted)),
-              ),
-            for (final t in items)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Material(
-                  color: t == current ? NoorColors.blue.withValues(alpha: 0.16) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(12),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => onOpen(t),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                      child: Row(
-                        children: [
-                          Icon(AdminScreen.icons[t], size: 20, color: t == current ? palette.accentText : palette.muted),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              t,
-                              style: TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: t == current ? FontWeight.w700 : FontWeight.w500,
-                                color: t == current ? palette.accentText : null,
-                              ),
-                            ),
-                          ),
-                          if ((badges[t] ?? 0) > 0)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(color: NoorColors.red, borderRadius: BorderRadius.circular(10)),
-                              child: Text('${badges[t]}',
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ],
-      ),
+    return StaffShell(
+      groups: AdminScreen.groups,
+      icons: AdminScreen.icons,
+      current: _tab,
+      onOpen: _open,
+      badges: badges,
+      menu: [
+        StaffMenuItem(Icons.co_present_rounded, 'لوحة الأستاذ', () => context.push('/studio')),
+        StaffMenuItem(Icons.apartment_rounded, 'تقارير المعهد', () => context.push('/director')),
+      ],
+      body: KeyedSubtree(key: ValueKey(_tab), child: _body()),
     );
   }
 }

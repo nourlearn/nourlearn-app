@@ -9,7 +9,7 @@ import '../../firebase_options.dart';
 import '../auth/auth_repository.dart';
 
 AppUser? _toAppUser(User? u) =>
-    u == null ? null : AppUser(id: u.uid, email: u.email, phone: u.phoneNumber, displayName: u.displayName);
+    u == null ? null : AppUser(id: u.uid, email: u.email, phone: u.phoneNumber, displayName: u.displayName, photoUrl: u.photoURL);
 
 /// Google sign-in with Firebase Auth: a popup on the web, the system account
 /// picker on Android. The phone + SMS way needs the paid plan, so it is off.

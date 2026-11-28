@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/admin_state.dart';
 import '../../app/device_state.dart';
-import '../../app/session.dart';
+import '../../app/staff_state.dart';
 import '../../app/studio_state.dart';
 import '../../app/support_state.dart';
 import '../../app/team_state.dart';
@@ -20,6 +20,7 @@ import '../../domain/support.dart';
 import '../../domain/team.dart';
 import '../billing/billing_widgets.dart';
 import 'dashboard_widgets.dart';
+import 'staff_shell.dart';
 
 /// The admin dashboard's first page (guide v1.10): the numbers that matter
 /// at a glance, what needs the admin now, the income of the last months,
@@ -41,8 +42,7 @@ class AdminOverview extends ConsumerWidget {
     final payments = ref.watch(allPaymentsProvider).value ?? const <PaymentRequest>[];
     final tickets = ref.watch(allTicketsProvider).value ?? const <SupportTicket>[];
     final audit = ref.watch(auditProvider);
-    final session = ref.watch(sessionProvider);
-    final name = (session.user?.displayName ?? '').trim().split(RegExp(r'\s+')).first;
+    final name = firstNameOf(ref.watch(staffDisplayNameProvider));
 
     final weekAgo = now.subtract(const Duration(days: 7));
     final newThisWeek = students.where((s) => s.joinedAt != null && s.joinedAt!.isAfter(weekAgo)).length;
@@ -63,7 +63,7 @@ class AdminOverview extends ConsumerWidget {
     final change = lastMonth == 0 ? null : ((thisMonth - lastMonth) * 100 / lastMonth).round();
 
     final hour = now.hour;
-    final hello = hour < 12 ? 'صباح الخير' : 'مسا الخير';
+    final hello = hour < 12 ? 'صباح الخير' : 'مساء الخير';
 
     final kpis = [
       DashKpi('${students.length}', 'طالب مسجّل', Icons.groups_rounded, NoorColors.blue, 'الطلاب'),
@@ -122,7 +122,7 @@ class AdminOverview extends ConsumerWidget {
         );
 
         final attentionCard = DashCard(
-          title: 'بحاجة لانتباهك',
+          title: 'بحاجة إلى انتباهك',
           icon: Icons.notifications_active_rounded,
           child: attention.isEmpty
               ? Padding(
@@ -222,33 +222,21 @@ class AdminOverview extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name.isEmpty ? '$hello 👋' : '$hello يا $name 👋',
-                          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text('${_weekday(now)} ${shortDate(now)} · هيك وضع المنصة اليوم',
-                          style: TextStyle(fontSize: 13.5, color: palette.muted)),
-                    ],
-                  ),
-                ),
-                IconButton.filledTonal(
-                  tooltip: 'تحديث الأرقام',
-                  onPressed: () {
-                    ref.invalidate(studentsProvider);
-                    ref.invalidate(pendingPaymentsProvider);
-                    ref.invalidate(allPaymentsProvider);
-                    ref.invalidate(allSubscriptionsProvider);
-                    ref.invalidate(pendingSubmissionsProvider);
-                    ref.invalidate(allTicketsProvider);
-                  },
-                  icon: const Icon(Icons.refresh_rounded),
-                ),
-              ],
+            StaffGreeting(
+              title: name.isEmpty ? '$hello 👋' : '$hello يا $name 👋',
+              subtitle: '${_weekday(now)} ${shortDate(now)} · حال المنصة اليوم',
+              trailing: IconButton.filledTonal(
+                tooltip: 'تحديث الأرقام',
+                onPressed: () {
+                  ref.invalidate(studentsProvider);
+                  ref.invalidate(pendingPaymentsProvider);
+                  ref.invalidate(allPaymentsProvider);
+                  ref.invalidate(allSubscriptionsProvider);
+                  ref.invalidate(pendingSubmissionsProvider);
+                  ref.invalidate(allTicketsProvider);
+                },
+                icon: const Icon(Icons.refresh_rounded),
+              ),
             ),
             const SizedBox(height: 16),
             kpiGrid,
