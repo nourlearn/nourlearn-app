@@ -9,6 +9,7 @@ import '../../app/theme.dart';
 import '../../domain/content.dart';
 import '../../domain/exams.dart';
 import '../../domain/studio.dart';
+import '../../widgets/segmented.dart';
 import '../billing/billing_widgets.dart';
 
 /// Where the teacher is inside «دروس المنهاج»: a track, then a section,

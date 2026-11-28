@@ -12,6 +12,7 @@ import '../../domain/studio.dart';
 import '../../domain/support.dart';
 import '../../widgets/math_keys.dart';
 import '../../widgets/noor_fields.dart';
+import '../../widgets/segmented.dart';
 import '../billing/billing_widgets.dart';
 import '../admin/staff_menu.dart';
 import '../admin/staff_shell.dart';

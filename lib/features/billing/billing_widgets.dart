@@ -161,7 +161,7 @@ class CopyRow extends StatelessWidget {
           tooltip: 'نسخ',
           onPressed: () {
             Clipboard.setData(ClipboardData(text: value));
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انتسخ')));
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نُسخ')));
           },
           icon: const Icon(Icons.copy_rounded, size: 20),
         ),

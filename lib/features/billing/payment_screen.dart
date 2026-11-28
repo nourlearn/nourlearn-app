@@ -22,7 +22,7 @@ class PaymentScreen extends ConsumerStatefulWidget {
 
   final PlanChoice choice;
 
-  static const submitLabel = 'أرسل طلب التفعيل';
+  static const submitLabel = 'إرسال طلب التفعيل';
 
   @override
   ConsumerState<PaymentScreen> createState() => _PaymentScreenState();
@@ -104,13 +104,13 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('وصل طلبك. بيتفعّل اشتراكك بعد ما نطابق التحويل.')),
+        const SnackBar(content: Text('وصل طلبك. سيُفعَّل اشتراكك بعد مطابقة التحويل.')),
       );
       context.pushReplacement('/subscription');
     } on BillingException catch (e) {
       setState(() => _formError = e.message);
     } catch (_) {
-      setState(() => _formError = 'صار خطأ، جرّب كمان مرة');
+      setState(() => _formError = 'حدث خطأ، حاول مرة أخرى');
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -201,7 +201,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                 ),
                 const SizedBox(height: 12),
                 NoorTextField(
-                  label: 'الرقم اللي حوّلت منه',
+                  label: 'الرقم الذي حوّلت منه',
                   controller: _phone,
                   hint: '09XX XXX XXX',
                   icon: NoorIcons.phone,
@@ -211,7 +211,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                   textAlign: TextAlign.right,
                   inputFormatters: const [DigitsOnlyFormatter(maxLength: 10)],
                   errorText: _phoneError,
-                  helperText: 'منطابق التحويل على هالرقم، وبيصير رقمك المؤكَّد.',
+                  helperText: 'نطابق التحويل مع هذا الرقم، ويصبح رقمك المؤكَّد.',
                   onChanged: (_) => setState(() => _phoneError = null),
                 ),
                 const SizedBox(height: 12),
@@ -223,14 +223,14 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'صورة الإيصال (اختياري): بتنضاف لما نربط السيرفر.',
+                          'صورة الإيصال (اختياري): تُضاف عند ربط الخادم.',
                           style: TextStyle(fontSize: 13.5, color: palette.muted),
                         ),
                       ),
                     ],
                   ),
                 ),
-                step(3, 'عندك كود خصم؟'),
+                step(3, 'هل لديك كود خصم؟'),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -252,7 +252,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                         width: 88,
                         child: OutlinedButton(
                           onPressed: _checkingPromo ? null : _applyPromo,
-                          child: const Text('طبّق'),
+                          child: const Text('تطبيق'),
                         ),
                       ),
                     ),

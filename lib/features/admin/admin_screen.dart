@@ -127,7 +127,7 @@ Future<String?> _askReason(BuildContext context, {required String title, require
                 padding: const EdgeInsets.only(bottom: 8),
                 child: OutlinedButton(onPressed: () => Navigator.pop(context, c), child: Text(c)),
               ),
-            TextField(controller: other, decoration: const InputDecoration(hintText: 'سبب تاني…')),
+            TextField(controller: other, decoration: const InputDecoration(hintText: 'سبب آخر…')),
           ],
         ),
       ),
@@ -172,7 +172,7 @@ class _PaymentsTab extends ConsumerWidget {
               loading: () => const AsyncStateView(),
               error: (e, _) => AsyncStateView(error: e),
               data: (pending) => pending.isEmpty
-                  ? _empty(context, 'ما في طلبات دفع بانتظار التفعيل.')
+                  ? _empty(context, 'لا توجد طلبات دفع بانتظار التفعيل.')
                   : Column(
                       children: [
                         for (final p in pending)
@@ -185,14 +185,14 @@ class _PaymentsTab extends ConsumerWidget {
                                 approveLabel: AdminScreen.approveLabel,
                                 onApprove: () async {
                                   await repo.approvePayment(p.id);
-                                  ref.read(auditProvider.notifier).add('فعّل دفعة', '${p.studentName} · ${formatSyp(p.amountSyp)}');
+                                  ref.read(auditProvider.notifier).add('تفعيل دفعة', '${p.studentName} · ${formatSyp(p.amountSyp)}');
                                   ref.refreshBilling();
                                 },
                                 onReject: () async {
                                   final reason = await _askReason(
                                     context,
-                                    title: 'ليش مرفوض؟',
-                                    choices: const ['ما لقينا التحويل', 'المبلغ ناقص', 'الرقم مو نفس الرقم اللي حوّل'],
+                                    title: 'ما سبب الرفض؟',
+                                    choices: const ['لم نجد التحويل', 'المبلغ ناقص', 'الرقم لا يطابق رقم المحوِّل'],
                                   );
                                   if (reason == null) return;
                                   await repo.rejectPayment(p.id, reason);
@@ -226,7 +226,7 @@ class _ContentTab extends ConsumerWidget {
           loading: () => const AsyncStateView(),
           error: (e, _) => AsyncStateView(error: e),
           data: (pending) => pending.isEmpty
-              ? _empty(context, 'ما في محتوى بانتظار الموافقة.')
+              ? _empty(context, 'لا يوجد محتوى بانتظار الموافقة.')
               : Column(
                   children: [
                     for (final s in pending)
@@ -246,7 +246,7 @@ class _ContentTab extends ConsumerWidget {
                               final note = await _askReason(
                                 context,
                                 title: 'ملاحظة للأستاذ',
-                                choices: const ['الفيديو مو واضح', 'في غلط بالسؤال أو الجواب', 'مكرر'],
+                                choices: const ['الفيديو غير واضح', 'يوجد خطأ في السؤال أو الإجابة', 'مكرر'],
                               );
                               if (note == null) return;
                               await repo.review(s.id, approve: false, note: note);
@@ -298,7 +298,7 @@ class _CodesTabState extends ConsumerState<_CodesTab> {
           note: _note.text.trim().isEmpty ? null : _note.text.trim(),
         );
     ref.invalidate(codesProvider);
-    ref.read(auditProvider.notifier).add('ولّد أكواد', '${made.length} أكواد · ${_months[_monthsIndex]} أشهر');
+    ref.read(auditProvider.notifier).add('توليد أكواد', '${made.length} أكواد · ${_months[_monthsIndex]} أشهر');
     if (mounted) {
       setState(() {
         _made = made;
@@ -315,7 +315,7 @@ class _CodesTabState extends ConsumerState<_CodesTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('كل كود بيفعّل اشتراك لطالب واحد ومرة وحدة.', style: TextStyle(fontSize: 14, color: palette.muted)),
+        Text('كل كود يفعّل اشتراكاً لطالب واحد ولمرة واحدة.', style: TextStyle(fontSize: 14, color: palette.muted)),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -327,7 +327,7 @@ class _CodesTabState extends ConsumerState<_CodesTab> {
         ),
         const SizedBox(height: 12),
         NoorSegmented(
-          items: const [SegmentItem('شهر'), SegmentItem('٣ أشهر'), SegmentItem('لآخر السنة')],
+          items: const [SegmentItem('شهر'), SegmentItem('٣ أشهر'), SegmentItem('حتى نهاية العام')],
           index: _monthsIndex,
           onChanged: (i) => setState(() => _monthsIndex = i),
         ),
@@ -344,9 +344,9 @@ class _CodesTabState extends ConsumerState<_CodesTab> {
           onChanged: (i) => setState(() => _countIndex = i),
         ),
         const SizedBox(height: 10),
-        NoorTextField(label: 'ملاحظة', controller: _note, hint: 'مثلاً: شعبة الأحد'),
+        NoorTextField(label: 'ملاحظة', controller: _note, hint: 'مثال: شعبة الأحد'),
         const SizedBox(height: 12),
-        FilledButton(onPressed: _busy ? null : _generate, child: const Text('ولّد الأكواد')),
+        FilledButton(onPressed: _busy ? null : _generate, child: const Text('توليد الأكواد')),
         if (_made.isNotEmpty) ...[
           const SectionLabel('الأكواد الجديدة'),
           Panel(
@@ -371,7 +371,7 @@ class _CodesTabState extends ConsumerState<_CodesTab> {
                           const SizedBox(width: 10),
                           Text('${titles[c.trackId] ?? c.trackId} · ${c.months} أشهر', style: TextStyle(fontSize: 13, color: palette.muted)),
                           const SizedBox(width: 8),
-                          Tag(c.used ? 'مستعمل' : 'متاح', color: c.used ? palette.muted : null),
+                          Tag(c.used ? 'مستخدم' : 'متاح', color: c.used ? palette.muted : null),
                         ],
                       ),
                     ),
@@ -395,7 +395,7 @@ class _PromosSection extends ConsumerStatefulWidget {
 
 class _PromosSectionState extends ConsumerState<_PromosSection> {
   static const _percents = [5, 10, 15, 20, 25, 30];
-  static const _lengths = [(7, 'أسبوع'), (30, 'شهر'), (0, 'بلا نهاية')];
+  static const _lengths = [(7, 'أسبوع'), (30, 'شهر'), (0, 'دون نهاية')];
   final _code = TextEditingController();
   int _percentIndex = 1;
   int _lengthIndex = 1;
@@ -422,7 +422,7 @@ class _PromosSectionState extends ConsumerState<_PromosSection> {
   Future<void> _create() async {
     final code = _code.text.trim().toUpperCase().replaceAll(' ', '');
     if (!RegExp(r'^[A-Z0-9-]{3,20}$').hasMatch(code)) {
-      setState(() => _error = 'الكود من ٣ لـ ٢٠ خانة: أحرف إنكليزية وأرقام بس');
+      setState(() => _error = 'الكود من ٣ إلى ٢٠ خانة: أحرف إنكليزية وأرقام فقط');
       return;
     }
     setState(() => _error = null);
@@ -433,7 +433,7 @@ class _PromosSectionState extends ConsumerState<_PromosSection> {
         percent: _percents[_percentIndex],
         until: days == 0 ? null : DateTime.now().add(Duration(days: days)),
       ),
-      'عمل كود خصم',
+      'إنشاء كود خصم',
     );
     _code.clear();
   }
@@ -446,12 +446,12 @@ class _PromosSectionState extends ConsumerState<_PromosSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SectionLabel('أكواد الخصم'),
-        Text('الطالب بيكتبه وقت الدفع وبينزل السعر. أعلى خصم ٥٠٪.', style: TextStyle(fontSize: 14, color: palette.muted)),
+        Text('يكتبه الطالب عند الدفع فينخفض السعر. أعلى خصم ٥٠٪.', style: TextStyle(fontSize: 14, color: palette.muted)),
         const SizedBox(height: 10),
         NoorTextField(
           label: 'الكود',
           controller: _code,
-          hint: 'مثلاً: NOOR10',
+          hint: 'مثال: NOOR10',
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.right,
           errorText: _error,
@@ -469,7 +469,7 @@ class _PromosSectionState extends ConsumerState<_PromosSection> {
           onChanged: (i) => setState(() => _lengthIndex = i),
         ),
         const SizedBox(height: 12),
-        FilledButton(onPressed: _busy ? null : _create, child: const Text('اعمل كود الخصم')),
+        FilledButton(onPressed: _busy ? null : _create, child: const Text('إنشاء كود الخصم')),
         const SizedBox(height: 12),
         ref.watch(promosProvider).when(
               loading: () => const AsyncStateView(),
@@ -486,7 +486,7 @@ class _PromosSectionState extends ConsumerState<_PromosSection> {
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            '${p.percent}٪${p.until == null ? '' : ' · لـ ${shortDate(p.until!)}'}',
+                            '${p.percent}٪${p.until == null ? '' : ' · حتى ${shortDate(p.until!)}'}',
                             style: TextStyle(fontSize: 13, color: palette.muted),
                           ),
                           const SizedBox(width: 4),
@@ -496,7 +496,7 @@ class _PromosSectionState extends ConsumerState<_PromosSection> {
                                 ? null
                                 : (v) => _save(
                                       PromoCode(code: p.code, percent: p.percent, active: v, until: p.until),
-                                      v ? 'شغّل كود خصم' : 'وقّف كود خصم',
+                                      v ? 'تشغيل كود خصم' : 'إيقاف كود خصم',
                                     ),
                           ),
                         ],
@@ -569,7 +569,7 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
     for (final (key, _) in _fields) {
       final v = double.tryParse(normalizeDigits(_c[key]!.text.trim()));
       if (v == null || v <= 0) {
-        setState(() => _error = 'كل الحقول لازم تكون أرقام أكبر من صفر');
+        setState(() => _error = 'يجب أن تكون كل الحقول أرقاماً أكبر من صفر');
         return;
       }
       values[key] = v;
@@ -594,10 +594,10 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
           ),
         );
     ref.invalidate(pricesProvider);
-    ref.read(auditProvider.notifier).add('عدّل الأسعار', 'سعر الصرف ${values['rate']}');
+    ref.read(auditProvider.notifier).add('تعديل الأسعار', 'سعر الصرف ${values['rate']}');
     if (!mounted) return;
     setState(() => _saving = false);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انحفظت الأسعار')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حُفظت الأسعار')));
   }
 
   @override
@@ -612,7 +612,7 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'الأسعار بالدولار، وبتنعرض للطالب بالليرة على سعر الصرف.'
+                  'الأسعار بالدولار، وتُعرض للطالب بالليرة حسب سعر الصرف.'
                   '${prices.updatedAt == null ? '' : ' آخر تحديث: ${shortDate(prices.updatedAt!)}'}',
                   style: TextStyle(fontSize: 14, height: 1.6, color: palette.muted),
                 ),
@@ -628,7 +628,7 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
                 ],
                 const SizedBox(height: 18),
                 Text(
-                  'حسابات الاستلام: بتنعرض للطالب لينسخها ويحوّل عليها.',
+                  'حسابات الاستلام: تُعرض للطالب لينسخها ويحوّل إليها.',
                   style: TextStyle(fontSize: 14, height: 1.6, color: palette.muted),
                 ),
                 for (final m in PaymentMethod.values) ...[
@@ -669,7 +669,7 @@ class _SubscriptionsTab extends ConsumerWidget {
           loading: () => const AsyncStateView(),
           error: (e, _) => AsyncStateView(error: e),
           data: (subs) => subs.isEmpty
-              ? _empty(context, 'ما في اشتراكات.')
+              ? _empty(context, 'لا توجد اشتراكات.')
               : Column(
                   children: [
                     for (final s in subs)
@@ -689,7 +689,7 @@ class _SubscriptionsTab extends ConsumerWidget {
                                       s.frozen
                                           ? 'مجمّد'
                                           : s.isActive(now)
-                                              ? 'باقي ${s.daysLeft(now)} يوم · ${s.source.label}'
+                                              ? 'متبقٍّ ${s.daysLeft(now)} يوماً · ${s.source.label}'
                                               : 'منتهي ${shortDate(s.endsAt)}',
                                       style: TextStyle(fontSize: 13, color: palette.muted),
                                     ),
@@ -702,7 +702,7 @@ class _SubscriptionsTab extends ConsumerWidget {
                                     value: s.frozen,
                                     onChanged: (v) async {
                                       await ref.read(billingRepositoryProvider).setFrozen(s.id, v);
-                                      ref.read(auditProvider.notifier).add(v ? 'جمّد اشتراك' : 'فك تجميد', names[s.userId] ?? s.userId);
+                                      ref.read(auditProvider.notifier).add(v ? 'تجميد اشتراك' : 'فك تجميد', names[s.userId] ?? s.userId);
                                       ref.refreshBilling();
                                     },
                                   ),
@@ -714,7 +714,7 @@ class _SubscriptionsTab extends ConsumerWidget {
                         ),
                       ),
                     Text(
-                      'نقل الجهاز والمنح بيجوا مع ربط الأجهزة بالسيرفر.',
+                      'نقل الجهاز والمنح يأتيان مع ربط الأجهزة بالخادم.',
                       style: TextStyle(fontSize: 13, color: palette.muted),
                     ),
                   ],
@@ -796,7 +796,7 @@ class _SupportTab extends ConsumerWidget {
           loading: () => const AsyncStateView(),
           error: (e, _) => AsyncStateView(error: e),
           data: (tickets) => tickets.isEmpty
-              ? _empty(context, 'ما في طلبات دعم.')
+              ? _empty(context, 'لا توجد طلبات دعم.')
               : Column(
                   children: [
                     for (final t in tickets)
@@ -816,11 +816,11 @@ class _SupportTab extends ConsumerWidget {
                                         final reply = await _askText(context, 'ردّك على ${t.studentName}');
                                         if (reply == null) return;
                                         await ref.read(supportRepositoryProvider).reply(t.id, reply);
-                                        ref.read(auditProvider.notifier).add('رد على الدعم', '${t.studentName} · ${t.kind.label}');
+                                        ref.read(auditProvider.notifier).add('الرد على الدعم', '${t.studentName} · ${t.kind.label}');
                                         ref.invalidate(allTicketsProvider);
                                         ref.invalidate(myTicketsProvider);
                                       },
-                                      child: const Text('رد'),
+                                      child: const Text('ردّ'),
                                     ),
                                   ),
                                 ),
@@ -862,10 +862,10 @@ class _ContactsEditorState extends ConsumerState<_ContactsEditor> {
     };
     await ref.read(supportRepositoryProvider).updateContacts(contacts);
     ref.invalidate(supportContactsProvider);
-    ref.read(auditProvider.notifier).add('عدّل أرقام التواصل', contacts.values.join(' · '));
+    ref.read(auditProvider.notifier).add('تعديل أرقام التواصل', contacts.values.join(' · '));
     if (!mounted) return;
     setState(() => _saving = false);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انحفظت أرقام التواصل')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حُفظت أرقام التواصل')));
   }
 
   @override
@@ -883,7 +883,7 @@ class _ContactsEditorState extends ConsumerState<_ContactsEditor> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('أرقام التواصل اللي بتظهر للطلاب بصفحة الدعم.', style: TextStyle(fontSize: 14, color: palette.muted)),
+          Text('أرقام التواصل التي تظهر للطلاب في صفحة الدعم.', style: TextStyle(fontSize: 14, color: palette.muted)),
           for (final l in _labels) ...[
             const SizedBox(height: 10),
             NoorTextField(label: l, controller: _c[l], textDirection: TextDirection.ltr, textAlign: TextAlign.right),
@@ -907,7 +907,7 @@ Future<String?> _askText(BuildContext context, String title) {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
         FilledButton(
           onPressed: () => Navigator.pop(context, c.text.trim().isEmpty ? null : c.text.trim()),
-          child: const Text('ابعت'),
+          child: const Text('إرسال'),
         ),
       ],
     ),

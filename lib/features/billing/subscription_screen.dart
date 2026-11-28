@@ -15,7 +15,7 @@ import 'billing_widgets.dart';
 class SubscriptionScreen extends ConsumerWidget {
   const SubscriptionScreen({super.key});
 
-  static const demoApproveLabel = 'تجربة: وافق على طلبي (بدور الموظف)';
+  static const demoApproveLabel = 'تجربة: الموافقة على طلبي (بدور الموظف)';
 
   /// Stable per student; the server will give both sides free days.
   static String referralCode(String userId) {
@@ -52,12 +52,12 @@ class SubscriptionScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('ما عندك اشتراك فعّال', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                              const Text('ليس لديك اشتراك فعّال', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                               const SizedBox(height: 6),
                               Text(
                                 billing.hasPending
-                                    ? 'طلبك وصل وعم نطابق التحويل. بيوصلك إشعار لما يتفعّل.'
-                                    : 'الدروس المجانية مفتوحة. اشترك لتفتح الباقي.',
+                                    ? 'وصل طلبك ونحن نطابق التحويل. سيصلك إشعار عند تفعيله.'
+                                    : 'الدروس المجانية متاحة. اشترك لتفتح البقية.',
                                 style: TextStyle(fontSize: 14.5, height: 1.6, color: palette.muted),
                               ),
                             ],
@@ -105,17 +105,17 @@ class SubscriptionScreen extends ConsumerWidget {
                             ),
                           ),
                         Text(
-                          'ملاحظاتك ونتائجك محفوظة، وبترجع لما تجدّد.',
+                          'ملاحظاتك ونتائجك محفوظة، وتعود عند التجديد.',
                           style: TextStyle(fontSize: 13, color: palette.muted),
                         ),
                       ],
-                      const SectionLabel('ادعُ صاحبك'),
+                      const SectionLabel('ادعُ صديقك'),
                       Panel(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'لما يشترك رفيقك بكودك، بتاخدوا انتو التنين أيام مجانية.',
+                              'عندما يشترك صديقك بكودك، يحصل كلاكما على أيام مجانية.',
                               style: TextStyle(fontSize: 14.5, height: 1.6, color: palette.muted),
                             ),
                             const SizedBox(height: 10),
@@ -161,7 +161,7 @@ class _SubscriptionCard extends StatelessWidget {
           NoorProgressBar(value: total == 0 ? 0 : left / total),
           const SizedBox(height: 8),
           Text(
-            sub.frozen ? 'مجمّد بطلب من الإدارة، والأيام الباقية محفوظة.' : 'باقي $left يوم · لحد ${shortDate(sub.endsAt)}',
+            sub.frozen ? 'مجمّد بطلب من الإدارة، والأيام المتبقية محفوظة.' : 'متبقٍّ $left يوماً · حتى ${shortDate(sub.endsAt)}',
             style: TextStyle(fontSize: 13.5, color: palette.muted),
           ),
         ],
