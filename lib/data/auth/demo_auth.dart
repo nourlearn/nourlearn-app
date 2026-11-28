@@ -32,7 +32,7 @@ class DemoAuthRepository implements AuthRepository {
   Future<AppUser> verifyCode({required String verificationId, required String code}) async {
     await Future<void>.delayed(delay);
     if (code != DemoAuthRepository.code) {
-      throw const AuthException('الرمز غلط، تأكّد منه وجرّب مرة تانية');
+      throw const AuthException('الرمز غير صحيح، تأكّد منه وحاول مرة أخرى');
     }
     final phone = verificationId.replaceFirst('demo:', '');
     return AppUser(id: 'demo-$phone', phone: phone);
@@ -68,7 +68,7 @@ class DemoStudentsDirectory implements StudentsDirectory {
     ('student-yousef', 'يوسف أحمد العلي', 'ريف دمشق', 'طب الأسنان'),
     ('student-sara', 'سارة ماهر النجار', 'دمشق', 'الطب البشري'),
     ('student-hadi', 'هادي فراس الشامي', 'اللاذقية', 'الهندسة المدنية'),
-    ('student-maya', 'مايا رامي حداد', 'طرطوس', 'لسا ما قررت'),
+    ('student-maya', 'مايا رامي حداد', 'طرطوس', 'لم أقرر بعد'),
     ('student-karim', 'كريم وائل السيد', 'حماة', 'الهندسة المعمارية'),
     ('student-noura', 'نورا باسل القاسم', 'دمشق', 'الصيدلة'),
     ('student-adam', 'آدم جهاد المصري', 'درعا', 'العلوم'),

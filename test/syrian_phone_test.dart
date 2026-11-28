@@ -24,7 +24,7 @@ void main() {
     });
 
     test('explains what is wrong', () {
-      expect(SyrianPhone.validate(''), 'اكتب رقم الموبايل');
+      expect(SyrianPhone.validate(''), 'اكتب رقم الهاتف');
       expect(SyrianPhone.validate('0114567890'), contains('09'));
       expect(SyrianPhone.validate('094412'), contains('١٠ أرقام'));
       expect(SyrianPhone.validate('09441234567'), isNotNull);

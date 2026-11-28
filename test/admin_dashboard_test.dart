@@ -26,17 +26,18 @@ void main() {
   testWidgets('the overview shows the key numbers and what needs the admin (guide v1.10)', (tester) async {
     await _pumpAdmin(tester, const Size(1300, 2600));
     expect(find.text('طالب مسجّل'), findsOneWidget);
-    expect(find.text('طالب جديد هالأسبوع'), findsOneWidget);
-    expect(find.text('بحاجة لانتباهك'), findsOneWidget);
+    expect(find.text('طالب جديد هذا الأسبوع'), findsOneWidget);
+    expect(find.text('بحاجة إلى انتباهك'), findsOneWidget);
     expect(find.text('الدخل آخر ٦ أشهر'), findsOneWidget);
     expect(find.text('الطلاب حسب المحافظة'), findsOneWidget);
     // The side bar groups the sections.
-    expect(find.text('الطلاب والمال'), findsOneWidget);
+    expect(find.text('المالية'), findsOneWidget);
+    expect(find.text('التواصل'), findsOneWidget);
   });
 
   testWidgets('the students list: search and details', (tester) async {
     await _pumpAdmin(tester, const Size(1300, 2600));
-    await tester.tap(find.text('الطلاب'));
+    await tester.tap(find.text('الطلاب').last);
     await tester.pumpAndSettle();
     expect(find.text('عمر خالد الحلبي'), findsOneWidget);
     expect(find.text('راما محمد الأحمد'), findsOneWidget);
@@ -51,9 +52,22 @@ void main() {
     expect(find.text('رقم ولي الأمر'), findsOneWidget);
   });
 
-  testWidgets('phones get the sections as a scrolling row', (tester) async {
+  testWidgets('phones: the logo and ☰ on top, five groups at the bottom (guide v1.13)', (tester) async {
     await _pumpAdmin(tester, const Size(420, 1800));
-    expect(find.byType(ChoiceChip), findsWidgets);
     expect(find.text('طالب مسجّل'), findsOneWidget);
+    expect(find.text('لوحة الإدارة'), findsNothing);
+    expect(find.text('منصة نون'), findsOneWidget);
+    for (final g in ['الرئيسية', 'الطلاب', 'المالية', 'التعليم', 'التواصل']) {
+      expect(find.text(g), findsWidgets);
+    }
+    await tester.tap(find.text('المالية'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ChoiceChip, 'الدفعات'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'الأكواد'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('القائمة'));
+    await tester.pumpAndSettle();
+    expect(find.text('الوضع الليلي'), findsOneWidget);
+    expect(find.text('تسجيل الخروج'), findsOneWidget);
   });
 }

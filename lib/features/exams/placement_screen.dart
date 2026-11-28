@@ -52,24 +52,24 @@ class _PlacementRunnerState extends ConsumerState<_PlacementRunner> {
         children: [
           const PageHeader(
             title: 'تحديد المستوى',
-            subtitle: 'اختبار قصير بيتغيّر حسب أجوبتك، ليعرف من وين لازم تبلّش بالتأسيس.',
+            subtitle: 'اختبار قصير يتغيّر حسب إجاباتك، ليعرف من أين يجب أن تبدأ في التأسيس.',
           ),
           const SizedBox(height: 20),
           Panel(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${_session.length} أسئلة · حوالي ٥ دقايق', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                Text('${_session.length} أسئلة · نحو ٥ دقائق', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 Text(
-                  'المواضيع: ${_session.topics.join('، ')}.\nجاوب لحالك بدون آلة حاسبة، ومو مشكلة إذا ما عرفت.',
+                  'المواضيع: ${_session.topics.join('، ')}.\nأجب بنفسك دون آلة حاسبة، ولا مشكلة إذا لم تعرف.',
                   style: TextStyle(fontSize: 14.5, height: 1.7, color: palette.muted),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 20),
-          FilledButton(onPressed: () => setState(() => _started = true), child: const Text('يلا نبلّش')),
+          FilledButton(onPressed: () => setState(() => _started = true), child: const Text('لنبدأ')),
         ],
       );
     }
@@ -111,7 +111,7 @@ class _PlacementRunnerState extends ConsumerState<_PlacementRunner> {
               ref.read(selectedTrackProvider.notifier).select('foundation');
               context.go('/subject/foundation-math');
             },
-            child: const Text('روح على رياضيات التأسيس'),
+            child: const Text('الانتقال إلى رياضيات التأسيس'),
           ),
           const SizedBox(height: 8),
           OutlinedButton(
@@ -119,7 +119,7 @@ class _PlacementRunnerState extends ConsumerState<_PlacementRunner> {
               _session = PlacementSession(widget.bank);
               _started = true;
             }),
-            child: const Text('عيد الاختبار'),
+            child: const Text('إعادة الاختبار'),
           ),
         ],
       );
@@ -163,7 +163,7 @@ class _PlacementRunnerState extends ConsumerState<_PlacementRunner> {
         TextButton.icon(
           onPressed: () => setState(() => _session.answer(-1)),
           icon: NoorIcon(NoorIcons.help, size: 18, color: palette.muted),
-          label: Text('ما بعرف', style: TextStyle(color: palette.muted)),
+          label: Text('لا أعرف', style: TextStyle(color: palette.muted)),
         ),
       ],
     );

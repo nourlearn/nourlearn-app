@@ -39,7 +39,7 @@ class _AdminExamsTabState extends ConsumerState<AdminExamsTab> {
   Future<void> _save(List<Track> tracks) async {
     final day = _day;
     if (_title.text.trim().length < 3 || day == null) {
-      setState(() => _error = 'اكتب العنوان واختار اليوم');
+      setState(() => _error = 'اكتب العنوان واختر اليوم');
       return;
     }
     final start = DateTime(day.year, day.month, day.day, _time.hour, _time.minute);
@@ -56,7 +56,7 @@ class _AdminExamsTabState extends ConsumerState<AdminExamsTab> {
     ref.invalidate(scheduledExamsProvider);
     if (!mounted) return;
     setState(() => _error = null);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انحدد الموعد وبيوصل إشعار للطلاب')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حُدّد الموعد وسيصل إشعار للطلاب')));
   }
 
   @override
@@ -91,7 +91,7 @@ class _AdminExamsTabState extends ConsumerState<AdminExamsTab> {
                   );
                   if (d != null) setState(() => _day = d);
                 },
-                child: Text(_day == null ? 'اختار اليوم' : shortDate(_day!)),
+                child: Text(_day == null ? 'اختر اليوم' : shortDate(_day!)),
               ),
             ),
             const SizedBox(width: 10),
@@ -117,7 +117,7 @@ class _AdminExamsTabState extends ConsumerState<AdminExamsTab> {
           Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
         ],
         const SizedBox(height: 12),
-        FilledButton(onPressed: () => _save(tracks), child: const Text('حدّد الموعد')),
+        FilledButton(onPressed: () => _save(tracks), child: const Text('تحديد الموعد')),
         const SectionLabel('المواعيد'),
         ref.watch(scheduledExamsProvider).when(
               loading: () => const AsyncStateView(),
@@ -145,7 +145,7 @@ class _AdminExamsTabState extends ConsumerState<AdminExamsTab> {
                             ),
                             Tag(switch (e.phase(DateTime.now())) {
                               ExamPhase.upcoming => 'قادم',
-                              ExamPhase.open => 'شغّال',
+                              ExamPhase.open => 'جارٍ الآن',
                               ExamPhase.closed => 'انتهى',
                             }),
                             IconButton(
@@ -194,7 +194,7 @@ class _CutoffsTabState extends ConsumerState<CutoffsTab> {
     for (final n in _names) {
       final v = double.tryParse(normalizeDigits(_c[n]!.text.trim()));
       if (v == null || v <= 0 || v > 100) {
-        setState(() => _error = 'كل معدل لازم يكون بين 0 و 100');
+        setState(() => _error = 'يجب أن يكون كل معدل بين 0 و 100');
         return;
       }
       list.add(Cutoff(n, v));
@@ -203,7 +203,7 @@ class _CutoffsTabState extends ConsumerState<CutoffsTab> {
     ref.invalidate(cutoffsProvider);
     if (!mounted) return;
     setState(() => _error = null);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انحفظت معدّلات القبول')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حُفظت معدّلات القبول')));
   }
 
   @override
@@ -223,7 +223,7 @@ class _CutoffsTabState extends ConsumerState<CutoffsTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'معدّلات القبول للسنة الماضية بالنسبة المئوية. الأرقام الحالية تجريبية، لازم تنكتب الأرقام الحقيقية.',
+                  'معدّلات القبول للعام الماضي بالنسبة المئوية. الأرقام الحالية تجريبية، ويجب إدخال الأرقام الحقيقية.',
                   style: TextStyle(fontSize: 14, height: 1.6, color: palette.muted),
                 ),
                 for (final n in _names) ...[
@@ -241,7 +241,7 @@ class _CutoffsTabState extends ConsumerState<CutoffsTab> {
                   Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ],
                 const SizedBox(height: 14),
-                FilledButton(onPressed: _save, child: const Text('احفظ')),
+                FilledButton(onPressed: _save, child: const Text('حفظ')),
               ],
             );
           },

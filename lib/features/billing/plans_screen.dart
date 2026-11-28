@@ -19,7 +19,7 @@ class PlansScreen extends ConsumerStatefulWidget {
   /// Preselects one subject when opened from a locked lesson.
   final String? subjectId;
 
-  static const continueLabel = 'كمّل للدفع';
+  static const continueLabel = 'المتابعة إلى الدفع';
 
   @override
   ConsumerState<PlansScreen> createState() => _PlansScreenState();
@@ -59,7 +59,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                 const PageHeader(title: 'الاشتراك'),
                 const SizedBox(height: 20),
                 Text(
-                  'الاشتراك بيتم من موقع المنصة أو من المعهد. إذا عندك كود تفعيل، فوت عليه من «حسابي».',
+                  'يتم الاشتراك من موقع المنصة أو من المعهد. إذا كان لديك كود تفعيل، فأدخله من «حسابي».',
                   style: TextStyle(fontSize: 15.5, height: 1.7, color: palette.muted),
                 ),
               ],
@@ -98,8 +98,8 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                       children: [
                         const PageHeader(
-                          title: 'اختار اشتراكك',
-                          subtitle: 'الاشتراك شهري من يوم التفعيل، وكل ما طوّلت المدة بتوفّر أكتر.',
+                          title: 'اختر اشتراكك',
+                          subtitle: 'الاشتراك شهري من يوم التفعيل، وكلما طالت المدة وفّرت أكثر.',
                         ),
                         const SectionLabel('المسار'),
                         Wrap(
@@ -117,11 +117,11 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                               ),
                           ],
                         ),
-                        const SectionLabel('شو بدك تشترك'),
+                        const SectionLabel('ماذا تريد أن تشترك'),
                         NoorSegmented(
                           items: const [
                             SegmentItem('كل المواد', icon: NoorIcons.books),
-                            SegmentItem('مادة وحدة', icon: NoorIcons.file),
+                            SegmentItem('مادة واحدة', icon: NoorIcons.file),
                           ],
                           index: _scope == PlanScope.bundle ? 0 : 1,
                           onChanged: (i) => setState(() => _scope = i == 0 ? PlanScope.bundle : PlanScope.subject),
@@ -130,7 +130,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                           const SizedBox(height: 12),
                           NoorSelectField(
                             label: 'المادة',
-                            hint: 'اختار المادة',
+                            hint: 'اختر المادة',
                             icon: NoorIcons.books,
                             options: [for (final s in subjects) s.title],
                             value: subject.isEmpty ? null : subject.first.title,
@@ -141,7 +141,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                         ] else ...[
                           const SizedBox(height: 8),
                           Text(
-                            'الباقة الكاملة أرخص من الاشتراك بكل مادة لحالها.',
+                            'الباقة الكاملة أرخص من الاشتراك في كل مادة على حدة.',
                             style: TextStyle(fontSize: 13.5, color: palette.muted),
                           ),
                         ],
@@ -208,7 +208,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                           ),
                         const SizedBox(height: 6),
                         Text(
-                          'الأسعار محسوبة على سعر صرف ${prices.sypPerUsd.toStringAsFixed(0)} ل.س للدولار، والإدارة بتحدّثه.',
+                          'الأسعار محسوبة على سعر صرف ${prices.sypPerUsd.toStringAsFixed(0)} ل.س للدولار، وتحدّثه الإدارة.',
                           style: TextStyle(fontSize: 12.5, color: palette.muted),
                         ),
                       ],
@@ -274,10 +274,10 @@ class _TierCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(formatSyp(monthlySyp), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: palette.accentText)),
-          Text('بالشهر · ${formatUsd(monthlyUsd)}', style: TextStyle(fontSize: 12, color: palette.muted)),
+          Text('شهرياً · ${formatUsd(monthlyUsd)}', style: TextStyle(fontSize: 12, color: palette.muted)),
           line('كل الدروس والملفات والاختبارات'),
-          line('${tier.tutorQuestions} سؤال للمدرس الذكي باليوم'),
-          line('${tier.photos} صور مسائل باليوم'),
+          line('${tier.tutorQuestions} سؤالاً للمدرس الذكي يومياً'),
+          line('${tier.photos} صور مسائل يومياً'),
         ],
       ),
     );

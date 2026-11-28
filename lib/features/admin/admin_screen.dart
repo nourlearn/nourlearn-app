@@ -12,7 +12,6 @@ import '../../app/theme.dart';
 import '../../core/digits.dart';
 import '../../domain/billing.dart';
 import '../../domain/content.dart';
-import '../../widgets/brand_mark.dart';
 import '../../widgets/noor_fields.dart';
 import '../../widgets/noor_icon.dart';
 import '../../widgets/segmented.dart';
@@ -24,39 +23,29 @@ import 'admin_exams.dart';
 import 'admin_overview.dart';
 import 'admin_team.dart';
 import 'staff_menu.dart';
+import 'staff_shell.dart';
 
-/// Guide section 12, administration: activation requests, content approval,
-/// students' subscriptions, codes, prices, announcements and reports.
+/// The administration's dashboard (guide v1.13): the platform logo and the
+/// ☰ menu on top, five groups on the bottom bar (a side bar on computers),
+/// built to follow hundreds of students at a glance.
 class AdminScreen extends ConsumerStatefulWidget {
   const AdminScreen({super.key});
 
-  /// The dashboard's sections (guide v1.10), grouped in [groups].
-  static const tabs = [
-    'نظرة عامة',
-    'الطلاب',
-    'الدفعات',
-    'الاشتراكات',
-    'الأكواد',
-    'الأسعار',
-    'المحتوى',
-    'الامتحان الشامل',
-    'المفاضلة',
-    'الإعلانات',
-    'الدعم',
-    'الفريق',
-    'السجل',
+  static const overview = 'نظرة عامة';
+
+  static const groups = [
+    StaffGroup('الرئيسية', Icons.home_rounded, [overview]),
+    StaffGroup('الطلاب', Icons.groups_rounded, ['الطلاب', 'الاشتراكات'], color: NoorColors.sky),
+    StaffGroup('المالية', Icons.account_balance_wallet_rounded, ['الدفعات', 'الأكواد', 'الأسعار'], color: NoorColors.mint),
+    StaffGroup('التعليم', Icons.school_rounded, ['المحتوى', 'الامتحان الشامل', 'المفاضلة'], color: NoorColors.violet),
+    StaffGroup('التواصل', Icons.forum_rounded, ['الإعلانات', 'الدعم', 'الفريق', 'السجل'], color: NoorColors.orange),
   ];
 
-  static const groups = <(String, List<String>)>[
-    ('', ['نظرة عامة']),
-    ('الطلاب والمال', ['الطلاب', 'الدفعات', 'الاشتراكات', 'الأكواد', 'الأسعار']),
-    ('التعليم', ['المحتوى', 'الامتحان الشامل', 'المفاضلة']),
-    ('التواصل', ['الإعلانات', 'الدعم']),
-    ('الإدارة', ['الفريق', 'السجل']),
-  ];
+  /// Every section, in order.
+  static final tabs = [for (final g in groups) ...g.sections];
 
   static const icons = <String, IconData>{
-    'نظرة عامة': Icons.space_dashboard_rounded,
+    overview: Icons.space_dashboard_rounded,
     'الطلاب': Icons.groups_rounded,
     'الدفعات': Icons.account_balance_wallet_rounded,
     'الاشتراكات': Icons.card_membership_rounded,
@@ -71,18 +60,15 @@ class AdminScreen extends ConsumerStatefulWidget {
     'السجل': Icons.history_rounded,
   };
 
-  /// Computers and the web get a side bar from this width.
-  static const wideFrom = 900.0;
-
-  static const approveLabel = 'فعّل';
-  static const publishLabel = 'وافق وانشر';
+  static const approveLabel = 'تفعيل';
+  static const publishLabel = 'موافقة ونشر';
 
   @override
   ConsumerState<AdminScreen> createState() => _AdminScreenState();
 }
 
 class _AdminScreenState extends ConsumerState<AdminScreen> {
-  String _tab = AdminScreen.tabs.first;
+  String _tab = AdminScreen.overview;
 
   void _open(String tab) => setState(() => _tab = tab);
 
@@ -110,147 +96,17 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
       'المحتوى': (ref.watch(pendingSubmissionsProvider).value ?? const []).length,
       'الدعم': (ref.watch(allTicketsProvider).value ?? const []).where((t) => !t.closed).length,
     };
-    final wide = MediaQuery.sizeOf(context).width >= AdminScreen.wideFrom;
-    final header = PageHeader(
-      title: 'لوحة الإدارة',
-      subtitle: _tab == AdminScreen.tabs.first ? null : _tab,
-      trailing: const StaffMenu(),
-    );
-    if (wide) {
-      return Scaffold(
-        body: SafeArea(
-          child: Row(
-            children: [
-              _AdminSideBar(current: _tab, badges: badges, onOpen: _open),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(28, 16, 28, 32),
-                  children: [
-                    header,
-                    const SizedBox(height: 18),
-                    Align(
-                      alignment: AlignmentDirectional.topStart,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1200),
-                        child: KeyedSubtree(key: ValueKey(_tab), child: _body()),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          children: [
-            header,
-            const SizedBox(height: 14),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final t in AdminScreen.tabs)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 8, top: 6),
-                      child: Badge(
-                        isLabelVisible: (badges[t] ?? 0) > 0,
-                        label: Text('${badges[t] ?? 0}'),
-                        child: ChoiceChip(
-                          avatar: Icon(AdminScreen.icons[t], size: 18),
-                          label: Text(t),
-                          selected: t == _tab,
-                          onSelected: (_) => _open(t),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            KeyedSubtree(key: ValueKey(_tab), child: _body()),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Computer navigation for the dashboard: the sections in groups, the
-/// current one on a soft blue pill, and a counter on what is waiting.
-class _AdminSideBar extends StatelessWidget {
-  const _AdminSideBar({required this.current, required this.badges, required this.onOpen});
-
-  final String current;
-  final Map<String, int> badges;
-  final ValueChanged<String> onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final palette = NoorPalette.of(context);
-    return Container(
-      width: 250,
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        border: BorderDirectional(end: BorderSide(color: palette.border)),
-      ),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 22, 14, 22),
-        children: [
-          const Padding(padding: EdgeInsetsDirectional.only(start: 6), child: BrandMark(size: 36)),
-          const SizedBox(height: 18),
-          for (final (group, items) in AdminScreen.groups) ...[
-            if (group.isNotEmpty)
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(10, 16, 10, 6),
-                child: Text(group, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: palette.muted)),
-              ),
-            for (final t in items)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Material(
-                  color: t == current ? NoorColors.blue.withValues(alpha: 0.16) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(12),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => onOpen(t),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                      child: Row(
-                        children: [
-                          Icon(AdminScreen.icons[t], size: 20, color: t == current ? palette.accentText : palette.muted),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              t,
-                              style: TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: t == current ? FontWeight.w700 : FontWeight.w500,
-                                color: t == current ? palette.accentText : null,
-                              ),
-                            ),
-                          ),
-                          if ((badges[t] ?? 0) > 0)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(color: NoorColors.red, borderRadius: BorderRadius.circular(10)),
-                              child: Text('${badges[t]}',
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ],
-      ),
+    return StaffShell(
+      groups: AdminScreen.groups,
+      icons: AdminScreen.icons,
+      current: _tab,
+      onOpen: _open,
+      badges: badges,
+      menu: [
+        StaffMenuItem(Icons.co_present_rounded, 'لوحة الأستاذ', () => context.push('/studio')),
+        StaffMenuItem(Icons.apartment_rounded, 'تقارير المعهد', () => context.push('/director')),
+      ],
+      body: KeyedSubtree(key: ValueKey(_tab), child: _body()),
     );
   }
 }
@@ -271,7 +127,7 @@ Future<String?> _askReason(BuildContext context, {required String title, require
                 padding: const EdgeInsets.only(bottom: 8),
                 child: OutlinedButton(onPressed: () => Navigator.pop(context, c), child: Text(c)),
               ),
-            TextField(controller: other, decoration: const InputDecoration(hintText: 'سبب تاني…')),
+            TextField(controller: other, decoration: const InputDecoration(hintText: 'سبب آخر…')),
           ],
         ),
       ),
@@ -316,7 +172,7 @@ class _PaymentsTab extends ConsumerWidget {
               loading: () => const AsyncStateView(),
               error: (e, _) => AsyncStateView(error: e),
               data: (pending) => pending.isEmpty
-                  ? _empty(context, 'ما في طلبات دفع بانتظار التفعيل.')
+                  ? _empty(context, 'لا توجد طلبات دفع بانتظار التفعيل.')
                   : Column(
                       children: [
                         for (final p in pending)
@@ -329,14 +185,14 @@ class _PaymentsTab extends ConsumerWidget {
                                 approveLabel: AdminScreen.approveLabel,
                                 onApprove: () async {
                                   await repo.approvePayment(p.id);
-                                  ref.read(auditProvider.notifier).add('فعّل دفعة', '${p.studentName} · ${formatSyp(p.amountSyp)}');
+                                  ref.read(auditProvider.notifier).add('تفعيل دفعة', '${p.studentName} · ${formatSyp(p.amountSyp)}');
                                   ref.refreshBilling();
                                 },
                                 onReject: () async {
                                   final reason = await _askReason(
                                     context,
-                                    title: 'ليش مرفوض؟',
-                                    choices: const ['ما لقينا التحويل', 'المبلغ ناقص', 'الرقم مو نفس الرقم اللي حوّل'],
+                                    title: 'ما سبب الرفض؟',
+                                    choices: const ['لم نجد التحويل', 'المبلغ ناقص', 'الرقم لا يطابق رقم المحوِّل'],
                                   );
                                   if (reason == null) return;
                                   await repo.rejectPayment(p.id, reason);
@@ -370,7 +226,7 @@ class _ContentTab extends ConsumerWidget {
           loading: () => const AsyncStateView(),
           error: (e, _) => AsyncStateView(error: e),
           data: (pending) => pending.isEmpty
-              ? _empty(context, 'ما في محتوى بانتظار الموافقة.')
+              ? _empty(context, 'لا يوجد محتوى بانتظار الموافقة.')
               : Column(
                   children: [
                     for (final s in pending)
@@ -390,7 +246,7 @@ class _ContentTab extends ConsumerWidget {
                               final note = await _askReason(
                                 context,
                                 title: 'ملاحظة للأستاذ',
-                                choices: const ['الفيديو مو واضح', 'في غلط بالسؤال أو الجواب', 'مكرر'],
+                                choices: const ['الفيديو غير واضح', 'يوجد خطأ في السؤال أو الإجابة', 'مكرر'],
                               );
                               if (note == null) return;
                               await repo.review(s.id, approve: false, note: note);
@@ -442,7 +298,7 @@ class _CodesTabState extends ConsumerState<_CodesTab> {
           note: _note.text.trim().isEmpty ? null : _note.text.trim(),
         );
     ref.invalidate(codesProvider);
-    ref.read(auditProvider.notifier).add('ولّد أكواد', '${made.length} أكواد · ${_months[_monthsIndex]} أشهر');
+    ref.read(auditProvider.notifier).add('توليد أكواد', '${made.length} أكواد · ${_months[_monthsIndex]} أشهر');
     if (mounted) {
       setState(() {
         _made = made;
@@ -459,7 +315,7 @@ class _CodesTabState extends ConsumerState<_CodesTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('كل كود بيفعّل اشتراك لطالب واحد ومرة وحدة.', style: TextStyle(fontSize: 14, color: palette.muted)),
+        Text('كل كود يفعّل اشتراكاً لطالب واحد ولمرة واحدة.', style: TextStyle(fontSize: 14, color: palette.muted)),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -471,7 +327,7 @@ class _CodesTabState extends ConsumerState<_CodesTab> {
         ),
         const SizedBox(height: 12),
         NoorSegmented(
-          items: const [SegmentItem('شهر'), SegmentItem('٣ أشهر'), SegmentItem('لآخر السنة')],
+          items: const [SegmentItem('شهر'), SegmentItem('٣ أشهر'), SegmentItem('حتى نهاية العام')],
           index: _monthsIndex,
           onChanged: (i) => setState(() => _monthsIndex = i),
         ),
@@ -488,9 +344,9 @@ class _CodesTabState extends ConsumerState<_CodesTab> {
           onChanged: (i) => setState(() => _countIndex = i),
         ),
         const SizedBox(height: 10),
-        NoorTextField(label: 'ملاحظة', controller: _note, hint: 'مثلاً: شعبة الأحد'),
+        NoorTextField(label: 'ملاحظة', controller: _note, hint: 'مثال: شعبة الأحد'),
         const SizedBox(height: 12),
-        FilledButton(onPressed: _busy ? null : _generate, child: const Text('ولّد الأكواد')),
+        FilledButton(onPressed: _busy ? null : _generate, child: const Text('توليد الأكواد')),
         if (_made.isNotEmpty) ...[
           const SectionLabel('الأكواد الجديدة'),
           Panel(
@@ -515,7 +371,7 @@ class _CodesTabState extends ConsumerState<_CodesTab> {
                           const SizedBox(width: 10),
                           Text('${titles[c.trackId] ?? c.trackId} · ${c.months} أشهر', style: TextStyle(fontSize: 13, color: palette.muted)),
                           const SizedBox(width: 8),
-                          Tag(c.used ? 'مستعمل' : 'متاح', color: c.used ? palette.muted : null),
+                          Tag(c.used ? 'مستخدم' : 'متاح', color: c.used ? palette.muted : null),
                         ],
                       ),
                     ),
@@ -539,7 +395,7 @@ class _PromosSection extends ConsumerStatefulWidget {
 
 class _PromosSectionState extends ConsumerState<_PromosSection> {
   static const _percents = [5, 10, 15, 20, 25, 30];
-  static const _lengths = [(7, 'أسبوع'), (30, 'شهر'), (0, 'بلا نهاية')];
+  static const _lengths = [(7, 'أسبوع'), (30, 'شهر'), (0, 'دون نهاية')];
   final _code = TextEditingController();
   int _percentIndex = 1;
   int _lengthIndex = 1;
@@ -566,7 +422,7 @@ class _PromosSectionState extends ConsumerState<_PromosSection> {
   Future<void> _create() async {
     final code = _code.text.trim().toUpperCase().replaceAll(' ', '');
     if (!RegExp(r'^[A-Z0-9-]{3,20}$').hasMatch(code)) {
-      setState(() => _error = 'الكود من ٣ لـ ٢٠ خانة: أحرف إنكليزية وأرقام بس');
+      setState(() => _error = 'الكود من ٣ إلى ٢٠ خانة: أحرف إنكليزية وأرقام فقط');
       return;
     }
     setState(() => _error = null);
@@ -577,7 +433,7 @@ class _PromosSectionState extends ConsumerState<_PromosSection> {
         percent: _percents[_percentIndex],
         until: days == 0 ? null : DateTime.now().add(Duration(days: days)),
       ),
-      'عمل كود خصم',
+      'إنشاء كود خصم',
     );
     _code.clear();
   }
@@ -590,12 +446,12 @@ class _PromosSectionState extends ConsumerState<_PromosSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SectionLabel('أكواد الخصم'),
-        Text('الطالب بيكتبه وقت الدفع وبينزل السعر. أعلى خصم ٥٠٪.', style: TextStyle(fontSize: 14, color: palette.muted)),
+        Text('يكتبه الطالب عند الدفع فينخفض السعر. أعلى خصم ٥٠٪.', style: TextStyle(fontSize: 14, color: palette.muted)),
         const SizedBox(height: 10),
         NoorTextField(
           label: 'الكود',
           controller: _code,
-          hint: 'مثلاً: NOOR10',
+          hint: 'مثال: NOOR10',
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.right,
           errorText: _error,
@@ -613,7 +469,7 @@ class _PromosSectionState extends ConsumerState<_PromosSection> {
           onChanged: (i) => setState(() => _lengthIndex = i),
         ),
         const SizedBox(height: 12),
-        FilledButton(onPressed: _busy ? null : _create, child: const Text('اعمل كود الخصم')),
+        FilledButton(onPressed: _busy ? null : _create, child: const Text('إنشاء كود الخصم')),
         const SizedBox(height: 12),
         ref.watch(promosProvider).when(
               loading: () => const AsyncStateView(),
@@ -630,7 +486,7 @@ class _PromosSectionState extends ConsumerState<_PromosSection> {
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            '${p.percent}٪${p.until == null ? '' : ' · لـ ${shortDate(p.until!)}'}',
+                            '${p.percent}٪${p.until == null ? '' : ' · حتى ${shortDate(p.until!)}'}',
                             style: TextStyle(fontSize: 13, color: palette.muted),
                           ),
                           const SizedBox(width: 4),
@@ -640,7 +496,7 @@ class _PromosSectionState extends ConsumerState<_PromosSection> {
                                 ? null
                                 : (v) => _save(
                                       PromoCode(code: p.code, percent: p.percent, active: v, until: p.until),
-                                      v ? 'شغّل كود خصم' : 'وقّف كود خصم',
+                                      v ? 'تشغيل كود خصم' : 'إيقاف كود خصم',
                                     ),
                           ),
                         ],
@@ -713,7 +569,7 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
     for (final (key, _) in _fields) {
       final v = double.tryParse(normalizeDigits(_c[key]!.text.trim()));
       if (v == null || v <= 0) {
-        setState(() => _error = 'كل الحقول لازم تكون أرقام أكبر من صفر');
+        setState(() => _error = 'يجب أن تكون كل الحقول أرقاماً أكبر من صفر');
         return;
       }
       values[key] = v;
@@ -738,10 +594,10 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
           ),
         );
     ref.invalidate(pricesProvider);
-    ref.read(auditProvider.notifier).add('عدّل الأسعار', 'سعر الصرف ${values['rate']}');
+    ref.read(auditProvider.notifier).add('تعديل الأسعار', 'سعر الصرف ${values['rate']}');
     if (!mounted) return;
     setState(() => _saving = false);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انحفظت الأسعار')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حُفظت الأسعار')));
   }
 
   @override
@@ -756,7 +612,7 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'الأسعار بالدولار، وبتنعرض للطالب بالليرة على سعر الصرف.'
+                  'الأسعار بالدولار، وتُعرض للطالب بالليرة حسب سعر الصرف.'
                   '${prices.updatedAt == null ? '' : ' آخر تحديث: ${shortDate(prices.updatedAt!)}'}',
                   style: TextStyle(fontSize: 14, height: 1.6, color: palette.muted),
                 ),
@@ -772,7 +628,7 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
                 ],
                 const SizedBox(height: 18),
                 Text(
-                  'حسابات الاستلام: بتنعرض للطالب لينسخها ويحوّل عليها.',
+                  'حسابات الاستلام: تُعرض للطالب لينسخها ويحوّل إليها.',
                   style: TextStyle(fontSize: 14, height: 1.6, color: palette.muted),
                 ),
                 for (final m in PaymentMethod.values) ...[
@@ -813,7 +669,7 @@ class _SubscriptionsTab extends ConsumerWidget {
           loading: () => const AsyncStateView(),
           error: (e, _) => AsyncStateView(error: e),
           data: (subs) => subs.isEmpty
-              ? _empty(context, 'ما في اشتراكات.')
+              ? _empty(context, 'لا توجد اشتراكات.')
               : Column(
                   children: [
                     for (final s in subs)
@@ -833,7 +689,7 @@ class _SubscriptionsTab extends ConsumerWidget {
                                       s.frozen
                                           ? 'مجمّد'
                                           : s.isActive(now)
-                                              ? 'باقي ${s.daysLeft(now)} يوم · ${s.source.label}'
+                                              ? 'متبقٍّ ${s.daysLeft(now)} يوماً · ${s.source.label}'
                                               : 'منتهي ${shortDate(s.endsAt)}',
                                       style: TextStyle(fontSize: 13, color: palette.muted),
                                     ),
@@ -846,7 +702,7 @@ class _SubscriptionsTab extends ConsumerWidget {
                                     value: s.frozen,
                                     onChanged: (v) async {
                                       await ref.read(billingRepositoryProvider).setFrozen(s.id, v);
-                                      ref.read(auditProvider.notifier).add(v ? 'جمّد اشتراك' : 'فك تجميد', names[s.userId] ?? s.userId);
+                                      ref.read(auditProvider.notifier).add(v ? 'تجميد اشتراك' : 'فك تجميد', names[s.userId] ?? s.userId);
                                       ref.refreshBilling();
                                     },
                                   ),
@@ -858,7 +714,7 @@ class _SubscriptionsTab extends ConsumerWidget {
                         ),
                       ),
                     Text(
-                      'نقل الجهاز والمنح بيجوا مع ربط الأجهزة بالسيرفر.',
+                      'نقل الجهاز والمنح يأتيان مع ربط الأجهزة بالخادم.',
                       style: TextStyle(fontSize: 13, color: palette.muted),
                     ),
                   ],
@@ -940,7 +796,7 @@ class _SupportTab extends ConsumerWidget {
           loading: () => const AsyncStateView(),
           error: (e, _) => AsyncStateView(error: e),
           data: (tickets) => tickets.isEmpty
-              ? _empty(context, 'ما في طلبات دعم.')
+              ? _empty(context, 'لا توجد طلبات دعم.')
               : Column(
                   children: [
                     for (final t in tickets)
@@ -960,11 +816,11 @@ class _SupportTab extends ConsumerWidget {
                                         final reply = await _askText(context, 'ردّك على ${t.studentName}');
                                         if (reply == null) return;
                                         await ref.read(supportRepositoryProvider).reply(t.id, reply);
-                                        ref.read(auditProvider.notifier).add('رد على الدعم', '${t.studentName} · ${t.kind.label}');
+                                        ref.read(auditProvider.notifier).add('الرد على الدعم', '${t.studentName} · ${t.kind.label}');
                                         ref.invalidate(allTicketsProvider);
                                         ref.invalidate(myTicketsProvider);
                                       },
-                                      child: const Text('رد'),
+                                      child: const Text('ردّ'),
                                     ),
                                   ),
                                 ),
@@ -1006,10 +862,10 @@ class _ContactsEditorState extends ConsumerState<_ContactsEditor> {
     };
     await ref.read(supportRepositoryProvider).updateContacts(contacts);
     ref.invalidate(supportContactsProvider);
-    ref.read(auditProvider.notifier).add('عدّل أرقام التواصل', contacts.values.join(' · '));
+    ref.read(auditProvider.notifier).add('تعديل أرقام التواصل', contacts.values.join(' · '));
     if (!mounted) return;
     setState(() => _saving = false);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انحفظت أرقام التواصل')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حُفظت أرقام التواصل')));
   }
 
   @override
@@ -1027,7 +883,7 @@ class _ContactsEditorState extends ConsumerState<_ContactsEditor> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('أرقام التواصل اللي بتظهر للطلاب بصفحة الدعم.', style: TextStyle(fontSize: 14, color: palette.muted)),
+          Text('أرقام التواصل التي تظهر للطلاب في صفحة الدعم.', style: TextStyle(fontSize: 14, color: palette.muted)),
           for (final l in _labels) ...[
             const SizedBox(height: 10),
             NoorTextField(label: l, controller: _c[l], textDirection: TextDirection.ltr, textAlign: TextAlign.right),
@@ -1051,7 +907,7 @@ Future<String?> _askText(BuildContext context, String title) {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
         FilledButton(
           onPressed: () => Navigator.pop(context, c.text.trim().isEmpty ? null : c.text.trim()),
-          child: const Text('ابعت'),
+          child: const Text('إرسال'),
         ),
       ],
     ),

@@ -15,7 +15,7 @@ import '../subjects/subject_screen.dart';
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
-  static const hint = 'دوّر على درس أو ملف…';
+  static const hint = 'ابحث عن درس أو ملف…';
 
   @override
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
@@ -92,7 +92,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 30),
                       child: Text(
-                        'اكتب حرفين أو أكتر. البحث بمواد المسار اللي اخترته.',
+                        'اكتب حرفين أو أكثر. البحث في مواد المسار الذي اخترته.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: palette.muted),
                       ),
@@ -100,7 +100,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   else if (lessons.isEmpty && files.isEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 30),
-                      child: Text('ما لقينا شي. جرّب كلمة تانية.', textAlign: TextAlign.center, style: TextStyle(color: palette.muted)),
+                      child: Text('لم نجد شيئاً. جرّب كلمة أخرى.', textAlign: TextAlign.center, style: TextStyle(color: palette.muted)),
                     ),
                   if (lessons.isNotEmpty) ...[
                     SectionLabel('الدروس (${lessons.length})'),

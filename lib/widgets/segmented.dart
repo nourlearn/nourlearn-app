@@ -98,7 +98,7 @@ class AsyncStateView extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(32),
       child: Text(
-        'ما قدرنا نحمّل المحتوى. تأكّد من النت وجرّب مرة تانية.',
+        'تعذّر تحميل المحتوى. تأكّد من الاتصال بالإنترنت وحاول مرة أخرى.',
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 15, color: NoorPalette.of(context).muted, height: 1.6),
       ),

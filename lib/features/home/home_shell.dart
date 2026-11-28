@@ -185,7 +185,7 @@ class _SideBar extends StatelessWidget {
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('أستاذك معك، بأي ساعة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
+                Text('أستاذك معك، في أي ساعة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
                 SizedBox(height: 4),
                 Text('اسأل المدرس الذكي عن أي مسألة', style: TextStyle(color: Colors.white, fontSize: 13)),
               ],

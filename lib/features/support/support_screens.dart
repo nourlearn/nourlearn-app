@@ -19,7 +19,7 @@ class SupportScreen extends ConsumerStatefulWidget {
   /// Preselected (e.g. «نقل الجهاز» from the settings).
   final TicketKind? kind;
 
-  static const sendLabel = 'ابعت للدعم';
+  static const sendLabel = 'إرسال إلى الدعم';
 
   @override
   ConsumerState<SupportScreen> createState() => _SupportScreenState();
@@ -39,7 +39,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
 
   Future<void> _send() async {
     if (_message.text.trim().length < 5) {
-      setState(() => _error = 'اكتب شو المشكلة بكم كلمة');
+      setState(() => _error = 'اكتب المشكلة ببضع كلمات');
       return;
     }
     setState(() {
@@ -58,7 +58,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     ref.invalidate(allTicketsProvider);
     if (!mounted) return;
     setState(() => _sending = false);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('وصل طلبك للإدارة، وبيوصلك الرد هون')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('وصل طلبك إلى الإدارة، وسيصلك الرد هنا')));
   }
 
   @override
@@ -70,12 +70,12 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
-            const PageHeader(title: 'الدعم', subtitle: 'منرد عادةً بنفس اليوم.'),
+            const PageHeader(title: 'الدعم', subtitle: 'نرد عادةً في اليوم نفسه.'),
             const SizedBox(height: 16),
             ActionCard(
               icon: NoorIcons.help,
               title: 'الأسئلة الشائعة',
-              subtitle: 'يمكن جوابك موجود',
+              subtitle: 'ربما تجد إجابتك هنا',
               onTap: () => context.push('/faq'),
             ),
             const SizedBox(height: 10),
@@ -98,7 +98,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
             NoorTextField(
               label: 'رسالتك',
               controller: _message,
-              hint: _kind == TicketKind.device ? 'شو الجهاز الجديد؟ وليش بدك تنقل؟' : 'احكيلنا شو صار',
+              hint: _kind == TicketKind.device ? 'ما الجهاز الجديد؟ ولماذا تريد النقل؟' : 'أخبرنا بما حدث',
               maxLines: 5,
               errorText: _error,
             ),
@@ -109,7 +109,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                   loading: () => const AsyncStateView(),
                   error: (e, _) => AsyncStateView(error: e),
                   data: (tickets) => tickets.isEmpty
-                      ? Text('ما بعتت طلبات.', style: TextStyle(color: palette.muted))
+                      ? Text('لم ترسل طلبات.', style: TextStyle(color: palette.muted))
                       : Column(
                           children: [
                             for (final t in tickets)
@@ -151,7 +151,7 @@ class TicketTile extends StatelessWidget {
                   style: TextStyle(fontSize: 12.5, color: palette.muted),
                 ),
               ),
-              Tag(t.closed ? 'انرد' : 'مفتوح'),
+              Tag(t.closed ? 'تم الرد' : 'مفتوح'),
             ],
           ),
           const SizedBox(height: 8),
@@ -208,7 +208,7 @@ class FaqScreen extends ConsumerWidget {
                       ),
                     ),
                   const SizedBox(height: 10),
-                  OutlinedButton(onPressed: () => context.push('/support'), child: const Text('ما لقيت جوابي، بدي احكي مع الدعم')),
+                  OutlinedButton(onPressed: () => context.push('/support'), child: const Text('لم أجد إجابتي، أريد التواصل مع الدعم')),
                 ],
               ),
             ),

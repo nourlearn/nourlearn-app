@@ -57,10 +57,10 @@ class _TeamTabState extends ConsumerState<TeamTab> {
                       Tag(m.role.label),
                       if (m.role != StaffRole.admin)
                         IconButton(
-                          tooltip: 'شيل من الفريق',
+                          tooltip: 'إزالة من الفريق',
                           onPressed: () {
                             ref.read(staffProvider.notifier).remove(m.id);
-                            ref.read(auditProvider.notifier).add('شال عضو من الفريق', m.name);
+                            ref.read(auditProvider.notifier).add('إزالة عضو من الفريق', m.name);
                           },
                           icon: const Icon(Icons.person_remove_outlined, size: 20),
                         ),
@@ -69,7 +69,7 @@ class _TeamTabState extends ConsumerState<TeamTab> {
                   if (m.role == StaffRole.teacher)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
-                      child: Text('بيدير محتوى مادته من لوحة الأستاذ', style: TextStyle(fontSize: 13, color: palette.muted)),
+                      child: Text('يدير محتوى مادته من لوحة الأستاذ', style: TextStyle(fontSize: 13, color: palette.muted)),
                     )
                   else ...[
                     const SizedBox(height: 8),
@@ -85,7 +85,7 @@ class _TeamTabState extends ConsumerState<TeamTab> {
                                 ? null
                                 : (_) {
                                     ref.read(staffProvider.notifier).toggle(m.id, p);
-                                    ref.read(auditProvider.notifier).add('عدّل الصلاحيات', '${m.name}: ${p.label}');
+                                    ref.read(auditProvider.notifier).add('تعديل الصلاحيات', '${m.name}: ${p.label}');
                                   },
                           ),
                       ],
@@ -95,7 +95,7 @@ class _TeamTabState extends ConsumerState<TeamTab> {
               ),
             ),
           ),
-        const SectionLabel('ضيف للفريق'),
+        const SectionLabel('إضافة إلى الفريق'),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -108,7 +108,7 @@ class _TeamTabState extends ConsumerState<TeamTab> {
         NoorTextField(label: 'الاسم', controller: _name),
         const SizedBox(height: 10),
         NoorTextField(
-          label: 'الإيميل أو الموبايل',
+          label: 'البريد الإلكتروني أو الهاتف',
           controller: _contact,
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.right,
@@ -118,15 +118,15 @@ class _TeamTabState extends ConsumerState<TeamTab> {
           onPressed: () {
             if (_name.text.trim().isEmpty || _contact.text.trim().isEmpty) return;
             ref.read(staffProvider.notifier).add(name: _name.text.trim(), contact: _contact.text.trim(), role: _role);
-            ref.read(auditProvider.notifier).add('ضاف للفريق', '${_name.text.trim()} (${_role.label})');
+            ref.read(auditProvider.notifier).add('إضافة إلى الفريق', '${_name.text.trim()} (${_role.label})');
             _name.clear();
             _contact.clear();
           },
-          child: const Text('ضيف'),
+          child: const Text('إضافة'),
         ),
         const SizedBox(height: 8),
         Text(
-          'لما نربط السيرفر، العضو الجديد بيوصله إيميل أو رسالة ليفوت بحسابه، والصلاحيات بتنفحص على السيرفر كمان.',
+          'عند ربط الخادم يصل العضو الجديد بريد أو رسالة للدخول بحسابه، وتُفحص الصلاحيات على الخادم أيضاً.',
           style: TextStyle(fontSize: 12.5, height: 1.6, color: palette.muted),
         ),
       ],
@@ -180,7 +180,7 @@ class AuditTab extends ConsumerWidget {
 class LiveTeamTab extends ConsumerStatefulWidget {
   const LiveTeamTab({super.key});
 
-  static const addLabel = 'ضيف للفريق';
+  static const addLabel = 'إضافة إلى الفريق';
 
   @override
   ConsumerState<LiveTeamTab> createState() => _LiveTeamTabState();
@@ -204,7 +204,7 @@ class _LiveTeamTabState extends ConsumerState<LiveTeamTab> {
   Future<void> _add() async {
     final email = _email.text.trim().toLowerCase();
     if (_name.text.trim().isEmpty || !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      setState(() => _error = 'اكتب الاسم وإيميل Google صحيح');
+      setState(() => _error = 'اكتب الاسم وبريد Google صحيحاً');
       return;
     }
     setState(() {
@@ -218,12 +218,12 @@ class _LiveTeamTabState extends ConsumerState<LiveTeamTab> {
             role: _role,
             subjectKey: _role == StaffRole.teacher ? _subject : null,
           );
-      ref.read(auditProvider.notifier).add('ضاف للفريق', '${_name.text.trim()} (${_role.label})');
+      ref.read(auditProvider.notifier).add('إضافة إلى الفريق', '${_name.text.trim()} (${_role.label})');
       _name.clear();
       _email.clear();
       ref.invalidate(teamMembersProvider);
     } catch (e) {
-      setState(() => _error = 'ما زبط: $e');
+      setState(() => _error = 'تعذّر الحفظ: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -261,10 +261,10 @@ class _LiveTeamTabState extends ConsumerState<LiveTeamTab> {
                             Tag(m.role == StaffRole.teacher ? 'أستاذ ${subjectKeys[m.subjectKey] ?? m.subjectKey}' : m.role.label),
                             if (m.contact != me)
                               IconButton(
-                                tooltip: 'شيل من الفريق',
+                                tooltip: 'إزالة من الفريق',
                                 onPressed: () async {
                                   await ref.read(teamRepositoryProvider)!.remove(m);
-                                  ref.read(auditProvider.notifier).add('شال عضو من الفريق', m.name);
+                                  ref.read(auditProvider.notifier).add('إزالة عضو من الفريق', m.name);
                                   ref.invalidate(teamMembersProvider);
                                 },
                                 icon: const Icon(Icons.person_remove_outlined, size: 20),
@@ -297,7 +297,7 @@ class _LiveTeamTabState extends ConsumerState<LiveTeamTab> {
         NoorTextField(label: 'الاسم', controller: _name),
         const SizedBox(height: 10),
         NoorTextField(
-          label: 'إيميل Google تبعه',
+          label: 'بريد Google الخاص به',
           controller: _email,
           hint: 'name@gmail.com',
           textDirection: TextDirection.ltr,
@@ -309,7 +309,7 @@ class _LiveTeamTabState extends ConsumerState<LiveTeamTab> {
         FilledButton(onPressed: _busy ? null : _add, child: const Text(LiveTeamTab.addLabel)),
         const SizedBox(height: 8),
         Text(
-          'بيدخل بحساب Google تبعه على المنصة، وبيطلعله دوره لحاله. الأستاذ بيشوف مادته بس.',
+          'يدخل المنصة بحساب Google الخاص به، ويظهر له دوره تلقائياً. يرى الأستاذ مادته فقط.',
           style: TextStyle(fontSize: 12.5, height: 1.6, color: palette.muted),
         ),
       ],

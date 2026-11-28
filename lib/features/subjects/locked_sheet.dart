@@ -42,21 +42,21 @@ Future<void> showLockedSheet(BuildContext context, WidgetRef ref, {String? subje
               ),
               const SizedBox(height: 16),
               const Text(
-                'هالدرس للمشتركين',
+                'هذا الدرس للمشتركين',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
               Text(
                 pending
-                    ? 'طلب اشتراكك وصل وعم يتراجع. بيتفعّل خلال ساعات وبيوصلك إشعار.'
-                    : 'اشترك لتفتح كل الدروس والملفات والاختبارات. أول درس بكل مادة مجاني لتجرّب.',
+                    ? 'وصل طلب اشتراكك وهو قيد المراجعة. يُفعَّل خلال ساعات ويصلك إشعار.'
+                    : 'اشترك لتفتح كل الدروس والملفات والاختبارات. أول درس في كل مادة مجاني للتجربة.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 15, height: 1.7, color: palette.muted),
               ),
               const SizedBox(height: 20),
               if (pending)
-                FilledButton(onPressed: () => go('/subscription'), child: const Text('شوف حالة طلبي'))
+                FilledButton(onPressed: () => go('/subscription'), child: const Text('حالة طلبي'))
               else if (payments)
                 FilledButton(
                   onPressed: () => go(subjectId == null ? '/plans' : '/plans?subject=$subjectId'),
@@ -69,7 +69,7 @@ Future<void> showLockedSheet(BuildContext context, WidgetRef ref, {String? subje
                   style: TextStyle(fontSize: 14, color: palette.muted),
                 ),
               const SizedBox(height: 10),
-              OutlinedButton(onPressed: () => go('/activate'), child: const Text('عندي كود من المعهد')),
+              OutlinedButton(onPressed: () => go('/activate'), child: const Text('لدي كود من المعهد')),
               if (ref.read(billingRepositoryProvider).isDemo) ...[
                 const SizedBox(height: 4),
                 TextButton(
@@ -77,7 +77,7 @@ Future<void> showLockedSheet(BuildContext context, WidgetRef ref, {String? subje
                     ref.read(demoUnlockProvider.notifier).set(true);
                     Navigator.of(context).pop();
                   },
-                  child: const Text('تجربة: افتح كل الدروس'),
+                  child: const Text('تجربة: فتح كل الدروس'),
                 ),
               ],
             ],

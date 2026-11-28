@@ -35,16 +35,15 @@ class FirestoreContentRepository implements ContentRepository {
   }
 
   @override
-  Future<void> addSection(String subjectId, String title) => editSections(_db, subjectId, (sections) {
-        sections.add({'id': '$subjectId-s${sections.length}', 'title': title, 'units': <Object>[]});
-      });
+  Future<void> editOutline(String subjectId, OutlineChange change) =>
+      editSections(_db, subjectId, (sections) => applyOutlineChange(subjectId, sections, change));
 
   @override
-  Future<void> addUnit(String subjectId, String sectionId, String title) => editSections(_db, subjectId, (sections) {
-        final section = sections.firstWhere((s) => s['id'] == sectionId);
-        final units = section['units'] as List<Map<String, dynamic>>;
-        units.add({'id': '$sectionId-u${units.length}', 'title': title, 'lessons': <Object>[]});
-      });
+  Future<void> addSection(String subjectId, String title) => editOutline(subjectId, OutlineChange.addSection(title));
+
+  @override
+  Future<void> addUnit(String subjectId, String sectionId, String title) =>
+      editOutline(subjectId, OutlineChange.addUnit(sectionId, title));
 }
 
 /// Read-modify-write of a subject's outline in one transaction, with every

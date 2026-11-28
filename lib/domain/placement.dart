@@ -24,8 +24,8 @@ class PlacementQuestion {
 }
 
 enum TopicLevel {
-  weak('بدها تأسيس'),
-  partial('بدها مراجعة'),
+  weak('تحتاج إلى تأسيس'),
+  partial('تحتاج إلى مراجعة'),
   strong('ممتازة');
 
   const TopicLevel(this.label);
@@ -87,8 +87,8 @@ class PlacementSession {
     final r = results.values.toList();
     final strong = r.where((x) => x == TopicLevel.strong).length;
     final weak = r.where((x) => x == TopicLevel.weak).length;
-    if (weak >= r.length / 2) return 'مبتدئ: منبلّش من الأساسيات';
-    if (strong >= r.length / 2) return 'متقدّم: بتقدر تبلّش بمنهاج البكالوريا مباشرة';
-    return 'متوسط: راجع النقاط الضعيفة وبعدين البكالوريا';
+    if (weak >= r.length / 2) return 'مبتدئ: نبدأ من الأساسيات';
+    if (strong >= r.length / 2) return 'متقدّم: تستطيع البدء بمنهاج البكالوريا مباشرة';
+    return 'متوسط: راجع نقاط الضعف ثم انتقل إلى البكالوريا';
   }
 }

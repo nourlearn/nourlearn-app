@@ -80,7 +80,7 @@ class TutorController extends Notifier<TutorState> {
         id: _id(),
         fromStudent: false,
         note: true,
-        text: 'وصل سؤالك للأستاذ. بيوصلك جوابه بالإشعارات.',
+        text: 'وصل سؤالك إلى الأستاذ. ستصلك إجابته في الإشعارات.',
         at: DateTime.now(),
       ),
     ];

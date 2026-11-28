@@ -109,7 +109,7 @@ void main() {
 
     await tester.tap(find.byTooltip('إغلاق'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('اطلع'));
+    await tester.tap(find.text('خروج'));
     await tester.pumpAndSettle();
     expect(find.text('نتيجة الامتحان الشامل'), findsOneWidget);
     expect(find.text('معدّلك المتوقع: 0.0٪'), findsOneWidget);

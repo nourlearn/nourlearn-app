@@ -34,8 +34,8 @@ final noticesProvider = FutureProvider<List<AppNotice>>((ref) async {
         kind: NoticeKind.payment,
         title: switch (p.status) {
           PaymentStatus.pending => 'وصل طلب اشتراكك',
-          PaymentStatus.approved => 'تفعّل اشتراكك 🎉',
-          PaymentStatus.rejected => 'ما قدرنا نفعّل طلبك',
+          PaymentStatus.approved => 'تم تفعيل اشتراكك 🎉',
+          PaymentStatus.rejected => 'تعذّر تفعيل طلبك',
         },
         body: p.status == PaymentStatus.rejected && p.rejectReason != null
             ? '${p.choice.label}\nالسبب: ${p.rejectReason}'
@@ -47,7 +47,7 @@ final noticesProvider = FutureProvider<List<AppNotice>>((ref) async {
       AppNotice(
         id: 'ans-${q.id}',
         kind: NoticeKind.answer,
-        title: 'جاوبك الأستاذ',
+        title: 'أجابك الأستاذ',
         body: '«${q.text}»\n${q.answer}',
         at: q.answeredAt ?? q.askedAt,
       ),

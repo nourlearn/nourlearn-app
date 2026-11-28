@@ -200,11 +200,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/director', builder: (context, state) => const DirectorScreen()),
       GoRoute(
         path: '/studio/lesson/:subjectId',
-        builder: (context, state) => LessonFormScreen(subjectId: state.pathParameters['subjectId']!),
+        builder: (context, state) => LessonFormScreen(
+          subjectId: state.pathParameters['subjectId']!,
+          unitId: state.uri.queryParameters['unit'],
+        ),
       ),
       GoRoute(
         path: '/studio/question/:subjectId',
-        builder: (context, state) => QuestionFormScreen(subjectId: state.pathParameters['subjectId']!),
+        builder: (context, state) => QuestionFormScreen(
+          subjectId: state.pathParameters['subjectId']!,
+          unitId: state.uri.queryParameters['unit'],
+        ),
       ),
       GoRoute(
         path: '/studio/announce/:subjectId',

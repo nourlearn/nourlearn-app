@@ -8,7 +8,7 @@ void main() {
     expect(repo.canAnswer, isFalse);
     expect(repo.isDemo, isFalse);
     final answer = await repo.ask(subjectId: 'intensive-math', question: 'اشرحلي النهايات');
-    expect(answer, contains('حوّل للأستاذ'));
+    expect(answer, contains('تحويل إلى الأستاذ'));
     expect(DemoTutorRepository(delay: Duration.zero).canAnswer, isTrue);
   });
 }

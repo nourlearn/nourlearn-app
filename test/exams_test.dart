@@ -89,8 +89,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('ممتاز!'), findsOneWidget);
-    expect(find.textContaining('3 صح من 3'), findsOneWidget);
-    expect(find.text('مراجعة الأجوبة'), findsOneWidget);
+    expect(find.textContaining('3 صحيحة من 3'), findsOneWidget);
+    expect(find.text('مراجعة الإجابات'), findsOneWidget);
   });
 
   testWidgets('submitting with blanks asks first, then counts them wrong', (tester) async {
@@ -103,11 +103,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(QuizScreen.submitLabel));
     await tester.pumpAndSettle();
-    expect(find.text('في أسئلة ما جاوبتها'), findsOneWidget);
+    expect(find.text('توجد أسئلة لم تُجب عنها'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(FilledButton, QuizScreen.submitLabel).last);
     await tester.pumpAndSettle();
-    expect(find.textContaining('0 صح من 3'), findsOneWidget);
-    expect(find.text('ما جاوبت'), findsWidgets); // the review list is lazy; the rest is below the fold
+    expect(find.textContaining('0 صحيحة من 3'), findsOneWidget);
+    expect(find.text('لم تُجب'), findsWidgets); // the review list is lazy; the rest is below the fold
   });
 }

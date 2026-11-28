@@ -47,7 +47,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('منصة نون'), findsOneWidget);
-    expect(find.text('أستاذك معك،\nبأي ساعة.', findRichText: true), findsOneWidget);
+    expect(find.text('أستاذك معك،\nفي أي ساعة.', findRichText: true), findsOneWidget);
     expect(find.text(WelcomeScreen.google), findsOneWidget);
     expect(find.text(WelcomeScreen.phone), findsOneWidget);
     expect(Directionality.of(tester.element(find.text(WelcomeScreen.google))), TextDirection.rtl);
@@ -71,7 +71,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '0114567');
     await _tap(tester, find.text(PhoneScreen.sendLabel));
 
-    expect(find.text('رقم الموبايل لازم يبلّش بـ 09'), findsOneWidget);
+    expect(find.text('يجب أن يبدأ رقم الهاتف بـ 09'), findsOneWidget);
     expect(find.text('رمز التأكيد'), findsNothing);
   });
 
@@ -86,22 +86,22 @@ void main() {
 
     await tester.enterText(find.byType(TextField), '111111');
     await tester.pumpAndSettle();
-    expect(find.textContaining('الرمز غلط، تأكّد منه وجرّب مرة تانية', findRichText: true), findsOneWidget);
+    expect(find.textContaining('الرمز غير صحيح، تأكّد منه وحاول مرة أخرى', findRichText: true), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), DemoAuthRepository.code);
     await tester.pumpAndSettle();
-    expect(find.text('خلّينا نتعرّف عليك'), findsOneWidget);
+    expect(find.text('لنتعرّف عليك'), findsOneWidget);
     // Verified by SMS: no extra phone field.
-    expect(find.text('رقم موبايلك'), findsNothing);
+    expect(find.text('رقم هاتفك'), findsNothing);
 
     await _tap(tester, find.text(ProfileSetupScreen.submitLabel));
     expect(find.text('اكتب اسمك الثلاثي'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).at(0), 'أحمد محمد الخطيب');
     await tester.enterText(find.byType(TextField).at(1), '0933111222');
-    await _tap(tester, find.text('اختار محافظتك').first);
+    await _tap(tester, find.text('اختر محافظتك').first);
     await _tap(tester, find.text('دمشق'));
-    await _tap(tester, find.text('شو حابب تدرس بالجامعة؟'));
+    await _tap(tester, find.text('ماذا تريد أن تدرس في الجامعة؟'));
     await _tap(tester, find.text('الطب البشري'));
     await _tap(tester, find.text(ProfileSetupScreen.submitLabel));
 
@@ -118,19 +118,19 @@ void main() {
     await tester.pumpAndSettle();
 
     await _tap(tester, find.text(WelcomeScreen.google));
-    expect(find.text('خلّينا نتعرّف عليك'), findsOneWidget);
-    expect(find.text('رقم موبايلك'), findsOneWidget);
+    expect(find.text('لنتعرّف عليك'), findsOneWidget);
+    expect(find.text('رقم هاتفك'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).at(0), 'سارة أحمد العلي');
     await tester.enterText(find.byType(TextField).at(1), '0944123456');
     await tester.enterText(find.byType(TextField).at(2), '0944123456');
-    await _tap(tester, find.text('اختار محافظتك'));
+    await _tap(tester, find.text('اختر محافظتك'));
     await _tap(tester, find.text('حلب'));
-    await _tap(tester, find.text('شو حابب تدرس بالجامعة؟'));
+    await _tap(tester, find.text('ماذا تريد أن تدرس في الجامعة؟'));
     await _tap(tester, find.text('الصيدلة'));
     await _tap(tester, find.text(ProfileSetupScreen.submitLabel));
     // The parent's number must differ from the student's.
-    expect(find.text('هاد رقمك إنت. اكتب رقم أبوك أو أمك'), findsOneWidget);
+    expect(find.text('هذا رقمك أنت. اكتب رقم والدك أو والدتك'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).at(2), '0933111222');
     await _tap(tester, find.text(ProfileSetupScreen.submitLabel));
@@ -138,19 +138,19 @@ void main() {
 
     await _tap(tester, _nav('المواد'));
     await _tap(tester, find.descendant(of: find.byType(SubjectsTab), matching: find.text('الرياضيات')));
-    expect(find.text('تقدّمك بالمادة'), findsOneWidget);
+    expect(find.text('تقدّمك في المادة'), findsOneWidget);
 
     await _tap(tester, find.text('النهايات والاستمرار: الجزء الأول'));
     expect(find.text(LessonScreen.doneLabel), findsOneWidget);
     await _tap(tester, find.text(LessonScreen.doneLabel));
-    expect(find.text('خلص ✓'), findsOneWidget);
+    expect(find.text('انتهى ✓'), findsOneWidget);
 
     await _tap(tester, find.text(LessonScreen.nextLabel));
-    expect(find.text('هالدرس للمشتركين'), findsOneWidget);
+    expect(find.text('هذا الدرس للمشتركين'), findsOneWidget);
 
     // Subscribe to this subject with Sham Cash, then play the staff member.
     await _tap(tester, find.text('اشترك'));
-    expect(find.text('اختار اشتراكك'), findsOneWidget);
+    expect(find.text('اختر اشتراكك'), findsOneWidget);
     await _tap(tester, find.text(PlansScreen.continueLabel));
     expect(find.text('الدفع'), findsOneWidget);
     await _tap(tester, find.text(PaymentScreen.submitLabel));
@@ -161,6 +161,6 @@ void main() {
     expect(find.text('بانتظار التفعيل'), findsOneWidget);
     await _tap(tester, find.text(SubscriptionScreen.demoApproveLabel));
     expect(find.text('مفعّل'), findsOneWidget);
-    expect(find.textContaining('باقي'), findsOneWidget);
+    expect(find.textContaining('متبقٍّ'), findsOneWidget);
   });
 }

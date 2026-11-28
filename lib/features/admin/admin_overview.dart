@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/admin_state.dart';
 import '../../app/device_state.dart';
-import '../../app/session.dart';
+import '../../app/staff_state.dart';
 import '../../app/studio_state.dart';
 import '../../app/support_state.dart';
 import '../../app/team_state.dart';
@@ -20,6 +20,7 @@ import '../../domain/support.dart';
 import '../../domain/team.dart';
 import '../billing/billing_widgets.dart';
 import 'dashboard_widgets.dart';
+import 'staff_shell.dart';
 
 /// The admin dashboard's first page (guide v1.10): the numbers that matter
 /// at a glance, what needs the admin now, the income of the last months,
@@ -41,8 +42,7 @@ class AdminOverview extends ConsumerWidget {
     final payments = ref.watch(allPaymentsProvider).value ?? const <PaymentRequest>[];
     final tickets = ref.watch(allTicketsProvider).value ?? const <SupportTicket>[];
     final audit = ref.watch(auditProvider);
-    final session = ref.watch(sessionProvider);
-    final name = (session.user?.displayName ?? '').trim().split(RegExp(r'\s+')).first;
+    final name = firstNameOf(ref.watch(staffDisplayNameProvider));
 
     final weekAgo = now.subtract(const Duration(days: 7));
     final newThisWeek = students.where((s) => s.joinedAt != null && s.joinedAt!.isAfter(weekAgo)).length;
@@ -63,15 +63,15 @@ class AdminOverview extends ConsumerWidget {
     final change = lastMonth == 0 ? null : ((thisMonth - lastMonth) * 100 / lastMonth).round();
 
     final hour = now.hour;
-    final hello = hour < 12 ? 'صباح الخير' : 'مسا الخير';
+    final hello = hour < 12 ? 'صباح الخير' : 'مساء الخير';
 
     final kpis = [
       DashKpi('${students.length}', 'طالب مسجّل', Icons.groups_rounded, NoorColors.blue, 'الطلاب'),
-      DashKpi('$newThisWeek', 'طالب جديد هالأسبوع', Icons.person_add_alt_1_rounded, NoorColors.mint, 'الطلاب'),
+      DashKpi('$newThisWeek', 'طالب جديد هذا الأسبوع', Icons.person_add_alt_1_rounded, NoorColors.mint, 'الطلاب'),
       DashKpi('$activeStudents', 'طالب مشترك حالياً', Icons.verified_rounded, NoorColors.violet, 'الاشتراكات'),
       DashKpi(
         formatSyp(thisMonth),
-        'دخل هالشهر',
+        'دخل هذا الشهر',
         Icons.payments_rounded,
         NoorColors.sun,
         'الدفعات',
@@ -84,14 +84,14 @@ class AdminOverview extends ConsumerWidget {
           alert: content.isNotEmpty),
       DashKpi('$openTickets', 'رسالة دعم مفتوحة', Icons.support_agent_rounded, NoorColors.red, 'الدعم',
           alert: openTickets > 0),
-      DashKpi('$endingSoon', 'اشتراك بيخلص خلال ٧ أيام', Icons.event_busy_rounded, NoorColors.orange, 'الاشتراكات'),
+      DashKpi('$endingSoon', 'اشتراك ينتهي خلال ٧ أيام', Icons.event_busy_rounded, NoorColors.orange, 'الاشتراكات'),
     ];
 
     final attention = <_Todo>[
-      if (pending.isNotEmpty) _Todo('${pending.length} تحويل لازم تتأكد منه وتفعّله', Icons.account_balance_wallet_rounded, 'الدفعات'),
+      if (pending.isNotEmpty) _Todo('${pending.length} تحويل يجب التحقق منه وتفعيله', Icons.account_balance_wallet_rounded, 'الدفعات'),
       if (content.isNotEmpty) _Todo('${content.length} درس أو سؤال من الأساتذة بانتظار موافقتك', Icons.rate_review_rounded, 'المحتوى'),
-      if (openTickets > 0) _Todo('$openTickets رسالة من الطلاب ما انرد عليها', Icons.mark_chat_unread_rounded, 'الدعم'),
-      if (endingSoon > 0) _Todo('$endingSoon اشتراك قرّب يخلص: فرصة تذكّر أصحابها', Icons.alarm_rounded, 'الاشتراكات'),
+      if (openTickets > 0) _Todo('$openTickets رسالة من الطلاب دون رد', Icons.mark_chat_unread_rounded, 'الدعم'),
+      if (endingSoon > 0) _Todo('$endingSoon اشتراك يقترب من نهايته: فرصة لتذكير أصحابها', Icons.alarm_rounded, 'الاشتراكات'),
     ];
 
     final byGovernorate = <String, int>{};
@@ -122,7 +122,7 @@ class AdminOverview extends ConsumerWidget {
         );
 
         final attentionCard = DashCard(
-          title: 'بحاجة لانتباهك',
+          title: 'بحاجة إلى انتباهك',
           icon: Icons.notifications_active_rounded,
           child: attention.isEmpty
               ? Padding(
@@ -131,7 +131,7 @@ class AdminOverview extends ConsumerWidget {
                     children: [
                       Icon(Icons.check_circle_rounded, color: palette.success),
                       const SizedBox(width: 10),
-                      const Expanded(child: Text('كل شي تمام، ما في شي معلّق هلق.', style: TextStyle(fontSize: 15))),
+                      const Expanded(child: Text('كل شيء على ما يرام، لا يوجد ما هو معلّق الآن.', style: TextStyle(fontSize: 15))),
                     ],
                   ),
                 )
@@ -162,7 +162,7 @@ class AdminOverview extends ConsumerWidget {
           title: 'الطلاب حسب المحافظة',
           icon: Icons.place_rounded,
           child: govs.isEmpty
-              ? dashMuted(context, 'لسا ما في طلاب مسجلين.')
+              ? dashMuted(context, 'لا يوجد طلاب مسجلون بعد.')
               : Column(
                   children: [
                     for (final g in govs.take(6))
@@ -175,7 +175,7 @@ class AdminOverview extends ConsumerWidget {
           title: 'الاشتراكات الفعّالة حسب النوع',
           icon: Icons.pie_chart_rounded,
           child: active.isEmpty
-              ? dashMuted(context, 'ما في اشتراكات فعّالة هلق.')
+              ? dashMuted(context, 'لا توجد اشتراكات فعّالة الآن.')
               : Column(
                   children: [
                     for (final e in bySource.entries)
@@ -199,7 +199,7 @@ class AdminOverview extends ConsumerWidget {
           icon: Icons.history_rounded,
           action: TextButton(onPressed: () => onOpen('السجل'), child: const Text('كل السجل')),
           child: audit.isEmpty
-              ? dashMuted(context, 'لسا ما في عمليات مسجلة.')
+              ? dashMuted(context, 'لا توجد عمليات مسجلة بعد.')
               : Column(children: [for (final a in audit.take(6)) _ActivityRow(entry: a, now: now)]),
         );
 
@@ -210,11 +210,11 @@ class AdminOverview extends ConsumerWidget {
             spacing: 10,
             runSpacing: 10,
             children: [
-              DashShortcut(icon: Icons.qr_code_2_rounded, label: 'ولّد أكواد للمعهد', onTap: () => onOpen('الأكواد')),
+              DashShortcut(icon: Icons.qr_code_2_rounded, label: 'توليد أكواد للمعهد', onTap: () => onOpen('الأكواد')),
               DashShortcut(icon: Icons.campaign_rounded, label: 'إعلان جديد', onTap: () => context.push('/admin/announce')),
-              DashShortcut(icon: Icons.person_add_rounded, label: 'أضف أستاذ أو موظف', onTap: () => onOpen('الفريق')),
-              DashShortcut(icon: Icons.sell_rounded, label: 'عدّل الأسعار', onTap: () => onOpen('الأسعار')),
-              DashShortcut(icon: Icons.search_rounded, label: 'دوّر على طالب', onTap: () => onOpen('الطلاب')),
+              DashShortcut(icon: Icons.person_add_rounded, label: 'إضافة أستاذ أو موظف', onTap: () => onOpen('الفريق')),
+              DashShortcut(icon: Icons.sell_rounded, label: 'تعديل الأسعار', onTap: () => onOpen('الأسعار')),
+              DashShortcut(icon: Icons.search_rounded, label: 'البحث عن طالب', onTap: () => onOpen('الطلاب')),
             ],
           ),
         );
@@ -222,33 +222,21 @@ class AdminOverview extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name.isEmpty ? '$hello 👋' : '$hello يا $name 👋',
-                          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text('${_weekday(now)} ${shortDate(now)} · هيك وضع المنصة اليوم',
-                          style: TextStyle(fontSize: 13.5, color: palette.muted)),
-                    ],
-                  ),
-                ),
-                IconButton.filledTonal(
-                  tooltip: 'تحديث الأرقام',
-                  onPressed: () {
-                    ref.invalidate(studentsProvider);
-                    ref.invalidate(pendingPaymentsProvider);
-                    ref.invalidate(allPaymentsProvider);
-                    ref.invalidate(allSubscriptionsProvider);
-                    ref.invalidate(pendingSubmissionsProvider);
-                    ref.invalidate(allTicketsProvider);
-                  },
-                  icon: const Icon(Icons.refresh_rounded),
-                ),
-              ],
+            StaffGreeting(
+              title: name.isEmpty ? '$hello 👋' : '$hello يا $name 👋',
+              subtitle: '${_weekday(now)} ${shortDate(now)} · حال المنصة اليوم',
+              trailing: IconButton.filledTonal(
+                tooltip: 'تحديث الأرقام',
+                onPressed: () {
+                  ref.invalidate(studentsProvider);
+                  ref.invalidate(pendingPaymentsProvider);
+                  ref.invalidate(allPaymentsProvider);
+                  ref.invalidate(allSubscriptionsProvider);
+                  ref.invalidate(pendingSubmissionsProvider);
+                  ref.invalidate(allTicketsProvider);
+                },
+                icon: const Icon(Icons.refresh_rounded),
+              ),
             ),
             const SizedBox(height: 16),
             kpiGrid,
@@ -291,7 +279,7 @@ class AdminOverview extends ConsumerWidget {
             shortcuts,
             const SizedBox(height: 10),
             Text(
-              'نسب التوزيع (الأستاذ / المنصة / المعهد) بتنضبط من هون بعد ما يتفق الشركاء (البند ١ من القرارات المفتوحة).',
+              'تُضبط نسب التوزيع (الأستاذ / المنصة / المعهد) من هنا بعد أن يتفق الشركاء.',
               style: TextStyle(fontSize: 12.5, height: 1.6, color: palette.muted),
             ),
           ],
@@ -324,7 +312,7 @@ class _IncomeBars extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = NoorPalette.of(context);
     final top = values.fold<int>(0, math.max);
-    if (top == 0) return dashMuted(context, 'لسا ما في دخل مسجّل بهالفترة.');
+    if (top == 0) return dashMuted(context, 'لا يوجد دخل مسجّل في هذه الفترة.');
     const height = 150.0;
     return SizedBox(
       height: height + 48,
@@ -387,11 +375,11 @@ class _ActivityRow extends StatelessWidget {
     final palette = NoorPalette.of(context);
     final ago = now.difference(entry.at);
     final when = ago.inMinutes < 1
-        ? 'هلق'
+        ? 'الآن'
         : ago.inMinutes < 60
-            ? 'من ${ago.inMinutes} د'
+            ? 'منذ ${ago.inMinutes} د'
             : ago.inHours < 24
-                ? 'من ${ago.inHours} س'
+                ? 'منذ ${ago.inHours} س'
                 : shortDate(entry.at);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
@@ -426,9 +414,9 @@ class _ActivityRow extends StatelessWidget {
 
 enum _StudentFilter {
   all('الكل'),
-  subscribed('مشتركين'),
-  notSubscribed('بلا اشتراك'),
-  newThisWeek('جدد هالأسبوع');
+  subscribed('المشتركون'),
+  notSubscribed('دون اشتراك'),
+  newThisWeek('الجدد هذا الأسبوع');
 
   const _StudentFilter(this.label);
   final String label;
@@ -472,9 +460,9 @@ class _AdminStudentsTabState extends ConsumerState<AdminStudentsTab> {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                const Text('ما قدرنا نجيب قائمة الطلاب.', style: TextStyle(fontSize: 15)),
+                const Text('تعذّر جلب قائمة الطلاب.', style: TextStyle(fontSize: 15)),
                 const SizedBox(height: 10),
-                OutlinedButton(onPressed: () => ref.invalidate(studentsProvider), child: const Text('جرّب مرة تانية')),
+                OutlinedButton(onPressed: () => ref.invalidate(studentsProvider), child: const Text('أعد المحاولة')),
               ],
             ),
           ),
@@ -504,9 +492,9 @@ class _AdminStudentsTabState extends ConsumerState<AdminStudentsTab> {
                   children: [
                     Expanded(child: _MiniStat(value: '${all.length}', label: 'كل الطلاب')),
                     const SizedBox(width: 10),
-                    Expanded(child: _MiniStat(value: '$subscribedCount', label: 'عندهم اشتراك فعّال')),
+                    Expanded(child: _MiniStat(value: '$subscribedCount', label: 'لديهم اشتراك فعّال')),
                     const SizedBox(width: 10),
-                    Expanded(child: _MiniStat(value: '${all.length - subscribedCount}', label: 'بلا اشتراك')),
+                    Expanded(child: _MiniStat(value: '${all.length - subscribedCount}', label: 'دون اشتراك')),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -515,7 +503,7 @@ class _AdminStudentsTabState extends ConsumerState<AdminStudentsTab> {
                   onChanged: (_) => setState(() => _shown = 40),
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.search_rounded),
-                    hintText: 'دوّر بالاسم أو رقم الطالب أو رقم ولي الأمر',
+                    hintText: 'ابحث بالاسم أو رقم الطالب أو رقم ولي الأمر',
                     suffixIcon: _search.text.isEmpty
                         ? null
                         : IconButton(
@@ -561,7 +549,7 @@ class _AdminStudentsTabState extends ConsumerState<AdminStudentsTab> {
                 Text('${list.length} طالب', style: TextStyle(fontSize: 13.5, color: palette.muted)),
                 const SizedBox(height: 8),
                 if (list.isEmpty)
-                  dashMuted(context, 'ما في طلاب بهالبحث.')
+                  dashMuted(context, 'لا يوجد طلاب مطابقون للبحث.')
                 else
                   for (final s in list.take(_shown))
                     Padding(
@@ -582,7 +570,7 @@ class _AdminStudentsTabState extends ConsumerState<AdminStudentsTab> {
                   Center(
                     child: TextButton(
                       onPressed: () => setState(() => _shown += 40),
-                      child: Text('عرض المزيد (باقي ${list.length - _shown})'),
+                      child: Text('عرض المزيد (المتبقي ${list.length - _shown})'),
                     ),
                   ),
               ],
@@ -678,8 +666,8 @@ class _StudentCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               active.isEmpty
-                  ? Tag('بلا اشتراك', color: palette.muted)
-                  : Tag('مشترك · $daysLeft يوم', color: palette.success),
+                  ? Tag('دون اشتراك', color: palette.muted)
+                  : Tag('مشترك · $daysLeft يوماً', color: palette.success),
             ],
           ),
         ),
@@ -719,7 +707,7 @@ class _StudentDetails extends ConsumerWidget {
                   icon: const Icon(Icons.copy_rounded, size: 18),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: value));
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انتسخ')));
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نُسخ')));
                   },
                 ),
             ],
@@ -734,15 +722,15 @@ class _StudentDetails extends ConsumerWidget {
         line('رقم الطالب', p.phone, copy: true, ltr: true),
         line('رقم ولي الأمر', p.parentPhone, copy: true, ltr: true),
         line('المحافظة', p.governorate),
-        line('التخصص اللي بدو ياه', p.targetSpecialization),
+        line('التخصص المرغوب', p.targetSpecialization),
         line('تاريخ التسجيل', student.joinedAt == null ? '' : shortDate(student.joinedAt!)),
         const SectionLabel('الأجهزة'),
         for (final kind in DeviceKind.values)
           line(kind.label, () {
             final bound = devices.where((d) => d.kind == kind);
-            if (bound.isEmpty) return 'فاضي';
+            if (bound.isEmpty) return 'فارغ';
             final d = bound.first;
-            return '${d.name} · من ${shortDate(d.boundAt)}';
+            return '${d.name} · منذ ${shortDate(d.boundAt)}';
           }()),
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -756,37 +744,37 @@ class _StudentDetails extends ConsumerWidget {
                       context: context,
                       builder: (context) => AlertDialog(
                         title: const Text('تصفير أجهزة الطالب؟'),
-                        content: Text('${p.fullName} رح يقدر يربط موبايل وكمبيوتر جداد بأول دخول.'),
+                        content: Text('سيتمكن ${p.fullName} من ربط هاتف وحاسوب جديدين عند أول دخول.'),
                         actions: [
-                          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('لا')),
-                          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('صفّر')),
+                          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
+                          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('تصفير')),
                         ],
                       ),
                     );
                     if (sure != true) return;
                     await ref.read(deviceRegistryProvider).reset(student.id);
                     ref.invalidate(devicesOfProvider(student.id));
-                    ref.read(auditProvider.notifier).add('صفّر أجهزة طالب', p.fullName);
+                    ref.read(auditProvider.notifier).add('تصفير أجهزة طالب', p.fullName);
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انصفّرت الأجهزة')));
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('صُفّرت الأجهزة')));
                     }
                   },
           ),
         ),
         const SectionLabel('الاشتراكات'),
         if (subs.isEmpty)
-          dashMuted(context, 'ما عندو اشتراكات.')
+          dashMuted(context, 'ليس لديه اشتراكات.')
         else
           for (final s in subs)
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(s.label, style: const TextStyle(fontSize: 14.5)),
-              subtitle: Text('${s.source.label} · لـ ${shortDate(s.endsAt)}${s.frozen ? ' · مجمّد' : ''}'),
-              trailing: s.isActive(now) ? Tag('${s.daysLeft(now)} يوم', color: palette.success) : Tag('منتهي', color: palette.muted),
+              subtitle: Text('${s.source.label} · حتى ${shortDate(s.endsAt)}${s.frozen ? ' · مجمّد' : ''}'),
+              trailing: s.isActive(now) ? Tag('${s.daysLeft(now)} يوماً', color: palette.success) : Tag('منتهي', color: palette.muted),
             ),
         const SectionLabel('الدفعات'),
         if (payments.isEmpty)
-          dashMuted(context, 'ما في دفعات.')
+          dashMuted(context, 'لا توجد دفعات.')
         else
           for (final pay in payments)
             ListTile(

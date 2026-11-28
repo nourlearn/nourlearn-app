@@ -50,7 +50,7 @@ class SubjectsTab extends ConsumerWidget {
         if (trackId == 'foundation') ...[
           ActionCard(
             icon: NoorIcons.target,
-            title: 'ما بتعرف من وين تبلّش؟',
+            title: 'لا تعرف من أين تبدأ؟',
             subtitle: 'اختبار تحديد المستوى، ٨ أسئلة',
             highlight: true,
             onTap: () => context.push('/placement'),
@@ -120,7 +120,7 @@ class SubjectCard extends ConsumerWidget {
                         Text(subject.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                         const SizedBox(height: 3),
                         Text(
-                          '${subject.teacherName} · ${subject.lessonCount} درس',
+                          '${subject.teacherName} · ${subject.lessonCount} درساً',
                           style: TextStyle(fontSize: 13, color: palette.muted),
                         ),
                       ],

@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/brain_notes_state.dart';
 import '../../app/exams_state.dart';
 import '../../app/learning.dart';
-import '../../app/session.dart';
+import '../../app/staff_state.dart';
 import '../../app/studio_state.dart';
 import '../../app/theme.dart';
 import '../../data/studio/brain_notes.dart';
@@ -13,10 +13,11 @@ import '../../domain/content.dart';
 import '../../domain/exams.dart';
 import '../../domain/studio.dart';
 import '../admin/dashboard_widgets.dart';
+import '../admin/staff_shell.dart';
 import '../billing/billing_widgets.dart';
 
-/// The teacher dashboard's first page (guide v1.12): my subject at a
-/// glance, what is waiting for me, how ready each unit is, and shortcuts.
+/// The teacher dashboard's first page (guide v1.13): the teacher's photo and
+/// name, the subject at a glance, what is waiting, readiness and shortcuts.
 class TeacherOverview extends ConsumerWidget {
   const TeacherOverview({super.key, required this.subject, required this.onOpen});
 
@@ -29,8 +30,7 @@ class TeacherOverview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = NoorPalette.of(context);
     final key = subjectKeyOf(subject.id);
-    final session = ref.watch(sessionProvider);
-    final name = (session.profile?.fullName ?? session.user?.displayName ?? '').trim().split(RegExp(r'\s+')).first;
+    final name = firstNameOf(ref.watch(staffDisplayNameProvider));
     final submissions = ref.watch(submissionsForSubjectProvider(subject.id)).value ?? const <Submission>[];
     final forwarded = ref.watch(forwardedForSubjectProvider(key)).value ?? const <ForwardedQuestion>[];
     final quizzes = ref.watch(quizzesForSubjectProvider(subject.id)).value ?? const <Quiz>[];
@@ -44,23 +44,23 @@ class TeacherOverview extends ConsumerWidget {
     final questions = quizzes.fold<int>(0, (n, q) => n + q.questions.length);
 
     final kpis = [
-      DashKpi('${lessons.length}', 'درس بالمادة', Icons.play_lesson_rounded, NoorColors.blue, 'الدروس والهيكل'),
-      DashKpi('$pending', 'بانتظار موافقة الإدارة', Icons.hourglass_top_rounded, NoorColors.sky, 'الدروس والهيكل'),
-      DashKpi('${rejected.length}', 'رجعت للتعديل', Icons.undo_rounded, NoorColors.orange, 'الدروس والهيكل',
+      DashKpi('${lessons.length}', 'درساً في المادة', Icons.play_lesson_rounded, NoorColors.blue, 'دروس المنهاج'),
+      DashKpi('$pending', 'بانتظار موافقة الإدارة', Icons.hourglass_top_rounded, NoorColors.sky, 'دروس المنهاج'),
+      DashKpi('${rejected.length}', 'أُعيدت للتعديل', Icons.undo_rounded, NoorColors.orange, 'دروس المنهاج',
           alert: rejected.isNotEmpty),
-      DashKpi('$questions', 'سؤال ببنك الأسئلة', Icons.quiz_rounded, NoorColors.violet, 'الأسئلة والاختبارات'),
-      DashKpi('$unanswered', 'سؤال طالب بلا جواب', Icons.mark_chat_unread_rounded, NoorColors.red, 'أسئلة الطلاب',
+      DashKpi('$questions', 'سؤالاً في بنك الأسئلة', Icons.quiz_rounded, NoorColors.violet, 'دروس المنهاج'),
+      DashKpi('$unanswered', 'سؤال طالب دون إجابة', Icons.mark_chat_unread_rounded, NoorColors.red, 'أسئلة الطلاب',
           alert: unanswered > 0),
-      DashKpi('${notes.length}', 'شرح للمدرس الذكي', Icons.auto_stories_rounded, NoorColors.mint, 'شروحاتي'),
+      DashKpi('${notes.length}', 'شرحاً للمدرس الذكي', Icons.auto_stories_rounded, NoorColors.mint, 'الشروحات'),
     ];
 
     final todo = <(String, IconData, String)>[
       for (final r in rejected.take(3))
-        ('«${r.title}» رجعت${(r.reviewNote ?? '').isEmpty ? '' : ': ${r.reviewNote}'}', Icons.edit_note_rounded, 'الدروس والهيكل'),
-      if (unanswered > 0) ('$unanswered طالب ناطر جوابك', Icons.mark_chat_unread_rounded, 'أسئلة الطلاب'),
+        ('«${r.title}» أُعيد للتعديل${(r.reviewNote ?? '').isEmpty ? '' : ': ${r.reviewNote}'}', Icons.edit_note_rounded, 'دروس المنهاج'),
+      if (unanswered > 0) ('$unanswered من الطلاب بانتظار إجابتك', Icons.mark_chat_unread_rounded, 'أسئلة الطلاب'),
       if (lessons.isNotEmpty && withVideo < lessons.length)
-        ('${lessons.length - withVideo} درس لسا بلا فيديو', Icons.videocam_off_rounded, 'الدروس والهيكل'),
-      if (notes.length < 10) ('كتبت ${notes.length} شروحات من 10 على الأقل للمدرس الذكي', Icons.auto_stories_rounded, 'شروحاتي'),
+        ('${lessons.length - withVideo} درساً ما زال دون فيديو', Icons.videocam_off_rounded, 'دروس المنهاج'),
+      if (notes.length < 10) ('كتبت ${notes.length} شروحات من 10 على الأقل للمدرس الذكي', Icons.auto_stories_rounded, 'الشروحات'),
     ];
 
     return LayoutBuilder(
@@ -71,7 +71,7 @@ class TeacherOverview extends ConsumerWidget {
         final tileWidth = (box.maxWidth - gap * (perRow - 1)) / perRow;
 
         final attention = DashCard(
-          title: 'بحاجة لانتباهك',
+          title: 'بحاجة إلى انتباهك',
           icon: Icons.notifications_active_rounded,
           child: todo.isEmpty
               ? Padding(
@@ -80,7 +80,7 @@ class TeacherOverview extends ConsumerWidget {
                     children: [
                       Icon(Icons.check_circle_rounded, color: palette.success),
                       const SizedBox(width: 10),
-                      const Expanded(child: Text('كل شي تمام، ما في شي ناطرك.', style: TextStyle(fontSize: 15))),
+                      const Expanded(child: Text('كل شيء على ما يرام، لا يوجد ما ينتظرك.', style: TextStyle(fontSize: 15))),
                     ],
                   ),
                 )
@@ -105,7 +105,7 @@ class TeacherOverview extends ConsumerWidget {
           title: 'جاهزية المادة',
           icon: Icons.fact_check_rounded,
           child: subject.units.isEmpty
-              ? dashMuted(context, 'لسا ما في وحدات. ابدأ ببناء هيكل المادة.')
+              ? dashMuted(context, 'لا توجد وحدات بعد. ابدأ ببناء هيكل المادة من «دروس المنهاج».')
               : Column(
                   children: [
                     for (final u in subject.units)
@@ -116,16 +116,16 @@ class TeacherOverview extends ConsumerWidget {
                         color: NoorColors.blue,
                       ),
                     const SizedBox(height: 4),
-                    Text('الشريط = الدروس اللي إلها فيديو', style: TextStyle(fontSize: 12, color: palette.muted)),
+                    Text('الشريط: الدروس التي لها فيديو', style: TextStyle(fontSize: 12, color: palette.muted)),
                   ],
                 ),
         );
 
         final recent = DashCard(
-          title: 'آخر ما بعتّه',
+          title: 'آخر ما أرسلته',
           icon: Icons.outbox_rounded,
           child: submissions.isEmpty
-              ? dashMuted(context, 'لسا ما بعتت شي للإدارة.')
+              ? dashMuted(context, 'لم ترسل شيئاً إلى الإدارة بعد.')
               : Column(
                   children: [
                     for (final s in submissions.take(5))
@@ -159,10 +159,10 @@ class TeacherOverview extends ConsumerWidget {
               DashShortcut(
                 icon: Icons.add_rounded,
                 label: 'درس جديد',
-                onTap: subject.units.isEmpty ? () => onOpen('الدروس والهيكل') : () => context.push('/studio/lesson/${subject.id}'),
+                onTap: subject.units.isEmpty ? () => onOpen('دروس المنهاج') : () => context.push('/studio/lesson/${subject.id}'),
               ),
               DashShortcut(icon: Icons.quiz_rounded, label: 'سؤال جديد', onTap: () => context.push('/studio/question/${subject.id}')),
-              DashShortcut(icon: Icons.auto_stories_rounded, label: 'شرح جديد', onTap: () => onOpen('شروحاتي')),
+              DashShortcut(icon: Icons.auto_stories_rounded, label: 'شرح جديد', onTap: () => onOpen('الشروحات')),
               DashShortcut(icon: Icons.campaign_rounded, label: 'إعلان لطلابي', onTap: () => context.push('/studio/announce/${subject.id}')),
             ],
           ),
@@ -171,31 +171,20 @@ class TeacherOverview extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name.isEmpty ? 'أهلاً أستاذ 👋' : 'أهلاً أستاذ $name 👋',
-                          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text('${subject.title} · ${subject.lessonCount} درس', style: TextStyle(fontSize: 13.5, color: palette.muted)),
-                    ],
-                  ),
-                ),
-                IconButton.filledTonal(
-                  tooltip: 'تحديث',
-                  onPressed: () {
-                    ref.invalidate(submissionsForSubjectProvider(subject.id));
-                    ref.invalidate(forwardedForSubjectProvider(key));
-                    ref.invalidate(quizzesForSubjectProvider(subject.id));
-                    ref.invalidate(brainNotesProvider(key));
-                    ref.invalidate(subjectProvider(subject.id));
-                  },
-                  icon: const Icon(Icons.refresh_rounded),
-                ),
-              ],
+            StaffGreeting(
+              title: name.isEmpty ? 'أهلاً بك 👋' : 'أهلاً أستاذ $name 👋',
+              subtitle: '${subject.title} · ${subject.lessonCount} درساً · ${subject.units.length} وحدات',
+              trailing: IconButton.filledTonal(
+                tooltip: 'تحديث',
+                onPressed: () {
+                  ref.invalidate(submissionsForSubjectProvider(subject.id));
+                  ref.invalidate(forwardedForSubjectProvider(key));
+                  ref.invalidate(quizzesForSubjectProvider(subject.id));
+                  ref.invalidate(brainNotesProvider(key));
+                  ref.invalidate(subjectProvider(subject.id));
+                },
+                icon: const Icon(Icons.refresh_rounded),
+              ),
             ),
             const SizedBox(height: 16),
             Wrap(

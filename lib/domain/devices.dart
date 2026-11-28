@@ -1,8 +1,8 @@
 /// The two-device rule (guide v1.11): every student has one mobile slot and
 /// one computer slot.
 enum DeviceKind {
-  mobile('موبايل'),
-  computer('كمبيوتر');
+  mobile('هاتف'),
+  computer('حاسوب');
 
   const DeviceKind(this.label);
   final String label;

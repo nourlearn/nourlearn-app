@@ -26,11 +26,11 @@ class BrainNote {
 
   /// Arabic error for the form, or null when it can be saved (pure, tested).
   static String? problem({required String title, required String unit, required String body}) {
-    if (title.trim().isEmpty) return 'اكتب عنوان للشرح';
+    if (title.trim().isEmpty) return 'اكتب عنواناً للشرح';
     if (title.trim().length > maxTitle) return 'العنوان طويل (الحد $maxTitle حرف)';
     if (unit.trim().length > maxUnit) return 'اسم الوحدة طويل (الحد $maxUnit حرف)';
     if (body.trim().isEmpty) return 'اكتب الشرح نفسه';
-    if (body.trim().length > maxBody) return 'الشرح طويل (الحد $maxBody حرف). قسّمه لشرحين';
+    if (body.trim().length > maxBody) return 'الشرح طويل (الحد $maxBody حرف). قسّمه إلى شرحين';
     return null;
   }
 }

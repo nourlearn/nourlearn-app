@@ -313,7 +313,7 @@ class MathKeyboardButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Tooltip(
-      message: open ? 'رجّع الكيبورد العادي' : 'لوحة الرموز الرياضية',
+      message: open ? 'العودة إلى لوحة المفاتيح العادية' : 'لوحة الرموز الرياضية',
       child: Material(
         color: open ? scheme.primary : scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(14),
@@ -405,7 +405,7 @@ class _MathKeyboardState extends State<MathKeyboard> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'امسح',
+                    tooltip: 'حذف',
                     onPressed: widget.controller == null ? null : _backspace,
                     icon: Icon(Icons.backspace_outlined, color: scheme.onSurface),
                   ),

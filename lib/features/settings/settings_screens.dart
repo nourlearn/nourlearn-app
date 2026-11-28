@@ -49,7 +49,7 @@ class SettingsScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
             const PageHeader(title: 'الإعدادات'),
-            const SectionLabel('الشكل'),
+            const SectionLabel('المظهر'),
             card([
               RadioGroup<ThemeMode>(
                 groupValue: mode,
@@ -60,7 +60,7 @@ class SettingsScreen extends ConsumerWidget {
                   children: [
                     RadioListTile(value: ThemeMode.light, title: Text('الفاتح (الأساسي)')),
                     RadioListTile(value: ThemeMode.dark, title: Text('الليلي')),
-                    RadioListTile(value: ThemeMode.system, title: Text('متل الجهاز')),
+                    RadioListTile(value: ThemeMode.system, title: Text('مثل الجهاز')),
                   ],
                 ),
               ),
@@ -80,7 +80,7 @@ class SettingsScreen extends ConsumerWidget {
               SwitchListTile(
                 value: prefs.subscription,
                 onChanged: (v) => setPrefs(prefs.copyWith(subscription: v)),
-                title: const Text('قرب انتهاء الاشتراك'),
+                title: const Text('اقتراب انتهاء الاشتراك'),
               ),
               SwitchListTile(
                 value: prefs.studyReminder,
@@ -117,17 +117,17 @@ class SettingsScreen extends ConsumerWidget {
                             child: Text(
                               () {
                                 final bound = devices.where((d) => d.kind == kind);
-                                return bound.isEmpty ? '${kind.label}: فاضي' : '${kind.label}: ${bound.first.name}';
+                                return bound.isEmpty ? '${kind.label}: فارغ' : '${kind.label}: ${bound.first.name}';
                               }(),
                               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                             ),
                           ),
-                          if (kind == thisDeviceKind()) const Tag('هالجهاز'),
+                          if (kind == thisDeviceKind()) const Tag('هذا الجهاز'),
                         ],
                       ),
                     ),
                   Text(
-                    'حسابك بيشتغل على موبايل واحد وكمبيوتر واحد بس. لتنقله لجهاز جديد ابعت طلب للدعم.',
+                    'يعمل حسابك على هاتف واحد وحاسوب واحد فقط. لنقله إلى جهاز جديد أرسل طلباً إلى الدعم.',
                     style: TextStyle(fontSize: 13.5, height: 1.6, color: palette.muted),
                   ),
                   const SizedBox(height: 10),
@@ -180,7 +180,7 @@ class DownloadsScreen extends ConsumerWidget {
           children: [
             const PageHeader(
               title: 'التنزيلات',
-              subtitle: 'الفيديوهات المنزّلة مشفّرة وبتشتغل من جوّا التطبيق بس، وبتتسكّر إذا خلص اشتراكك.',
+              subtitle: 'الفيديوهات المنزّلة مشفّرة وتعمل من داخل التطبيق فقط، وتُقفل إذا انتهى اشتراكك.',
             ),
             const SizedBox(height: 16),
             Panel(
@@ -192,7 +192,7 @@ class DownloadsScreen extends ConsumerWidget {
                     total >= 1024 ? '${(total / 1024).toStringAsFixed(1)} غيغا' : '$total ميغا',
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: palette.accentText),
                   ),
-                  Text('مستعملة لـ ${downloads.length} فيديو', style: TextStyle(fontSize: 14, color: palette.muted)),
+                  Text('مستخدمة لـ ${downloads.length} فيديو', style: TextStyle(fontSize: 14, color: palette.muted)),
                 ],
               ),
             ),
@@ -201,7 +201,7 @@ class DownloadsScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Text(
-                  'ما في تنزيلات. من أي درس اكبس «نزّل الفيديو» لتشوفه بلا نت.',
+                  'لا توجد تنزيلات. من أي درس اضغط «تنزيل الفيديو» لمشاهدته دون إنترنت.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: palette.muted),
                 ),
@@ -212,7 +212,7 @@ class DownloadsScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: () => ref.read(downloadsProvider.notifier).clear(),
-                child: const Text('امسح كل التنزيلات'),
+                child: const Text('حذف كل التنزيلات'),
               ),
             ],
           ],
@@ -248,7 +248,7 @@ class _DownloadRow extends ConsumerWidget {
             ),
           ),
           IconButton(
-            tooltip: 'امسح',
+            tooltip: 'حذف',
             onPressed: () => ref.read(downloadsProvider.notifier).remove(lessonId),
             icon: const Icon(Icons.delete_outline_rounded),
           ),
@@ -290,7 +290,7 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
           children: [
             const PageHeader(
               title: 'حاسبة المعدّل',
-              subtitle: 'حط علامتك المتوقعة بكل مادة، وشوف التخصصات اللي بتوصلها.',
+              subtitle: 'ضع علامتك المتوقعة في كل مادة، واطّلع على التخصصات التي تصل إليها.',
             ),
             const SizedBox(height: 16),
             Panel(
@@ -308,8 +308,8 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
                           ...cutoffs.where((c) => c.specialization == target).map(
                                 (c) => Text(
                                   average >= c.percent
-                                      ? 'بتوصل $target 👏'
-                                      : 'ناقصك ${(c.percent - average).toStringAsFixed(1)} لـ $target',
+                                      ? 'تصل إلى $target 👏'
+                                      : 'ينقصك ${(c.percent - average).toStringAsFixed(1)} لـ $target',
                                   style: TextStyle(fontSize: 14, color: palette.accentText),
                                 ),
                               ),
@@ -357,7 +357,7 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
               ),
             const SizedBox(height: 8),
             Text(
-              'حسب معدّلات القبول للسنة الماضية، والمواد بنفس الوزن لحد ما نعتمد طريقة الوزارة. تقدير، مو ضمان.',
+              'حسب معدّلات القبول للعام الماضي، والمواد بالوزن نفسه إلى أن نعتمد طريقة الوزارة. تقدير وليس ضماناً.',
               style: TextStyle(fontSize: 12.5, height: 1.6, color: palette.muted),
             ),
           ],

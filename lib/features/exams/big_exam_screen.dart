@@ -24,7 +24,7 @@ class BigExamScreen extends ConsumerStatefulWidget {
   const BigExamScreen({super.key});
 
   static const startLabel = 'ابدأ الامتحان';
-  static const demoStartLabel = 'تجربة: خلّيه يبلّش هلق';
+  static const demoStartLabel = 'تجربة: ابدأه الآن';
 
   @override
   ConsumerState<BigExamScreen> createState() => _BigExamScreenState();
@@ -81,7 +81,7 @@ class _BigExamScreenState extends ConsumerState<BigExamScreen> {
           children: [
             const PageHeader(
               title: 'الامتحان الشامل',
-              subtitle: 'بيوم وساعة محددين لكل الطلاب، بنفس الأسئلة بترتيب مختلف. المدرس الذكي بيتسكّر وقت الامتحان.',
+              subtitle: 'في يوم وساعة محددين لكل الطلاب، بالأسئلة نفسها وبترتيب مختلف. يُقفل المدرس الذكي أثناء الامتحان.',
             ),
             const SizedBox(height: 18),
             if (ref.watch(scheduledExamsProvider).isLoading)
@@ -89,7 +89,7 @@ class _BigExamScreenState extends ConsumerState<BigExamScreen> {
             else if (exam == null)
               Panel(
                 child: Text(
-                  'ما في امتحان شامل محدد لمسارك هلق. بيوصلك إشعار لما الإدارة تحدد الموعد.',
+                  'لا يوجد امتحان شامل محدد لمسارك الآن. سيصلك إشعار عندما تحدد الإدارة الموعد.',
                   style: TextStyle(fontSize: 15, height: 1.7, color: palette.muted),
                 ),
               )
@@ -134,15 +134,15 @@ class _BigExamScreenState extends ConsumerState<BigExamScreen> {
                         ),
                       ],
                     ] else if (done != null) ...[
-                      Text('خلّصت الامتحان: ${done.percent}٪', style: TextStyle(fontSize: 16, color: palette.accentText)),
+                      Text('أنهيت الامتحان: ${done.percent}٪', style: TextStyle(fontSize: 16, color: palette.accentText)),
                       const SizedBox(height: 10),
                       FilledButton(
                         onPressed: () => context.push('/big-exam/run/${exam.id}'),
-                        child: const Text('شوف النتيجة والتخصصات'),
+                        child: const Text('عرض النتيجة والتخصصات'),
                       ),
                     ] else ...[
                       Text(
-                        'الامتحان بلّش! باقي ${exam.endsAt.difference(now).inMinutes + 1} دقيقة ليتسكّر.',
+                        'بدأ الامتحان! بقيت ${exam.endsAt.difference(now).inMinutes + 1} دقيقة على إغلاقه.',
                         style: TextStyle(fontSize: 15, color: palette.accentText),
                       ),
                       const SizedBox(height: 12),
@@ -156,7 +156,7 @@ class _BigExamScreenState extends ConsumerState<BigExamScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                'بعد الامتحان بتشوف معدّلك المتوقع، والتخصصات اللي بتوصلها، ونقاط ضعفك مع زر «راجعها مع المدرس».',
+                'بعد الامتحان ترى معدّلك المتوقع، والتخصصات التي تصل إليها، ونقاط ضعفك مع زر «راجعها مع المدرس».',
                 style: TextStyle(fontSize: 14, height: 1.7, color: palette.muted),
               ),
             ],
@@ -186,7 +186,7 @@ class BigExamRunScreen extends ConsumerWidget {
                 if (taken != null) return BigExamResult(paper: paper, attempt: taken);
                 final now = DateTime.now();
                 if (paper.exam.phase(now) != ExamPhase.open) {
-                  return Center(child: Text(paper.exam.phase(now) == ExamPhase.upcoming ? 'الامتحان لسا ما بلّش' : 'انتهى وقت الامتحان'));
+                  return Center(child: Text(paper.exam.phase(now) == ExamPhase.upcoming ? 'لم يبدأ الامتحان بعد' : 'انتهى وقت الامتحان'));
                 }
                 final q = paper.quiz;
                 final minutesLeft = paper.exam.endsAt.difference(now).inMinutes + 1;
@@ -199,7 +199,7 @@ class BigExamRunScreen extends ConsumerWidget {
                     minutes: minutesLeft < q.minutes ? minutesLeft : q.minutes,
                     questions: q.questions,
                   ),
-                  closeWarning: 'إذا طلعت، بينسلّم الامتحان هيك وما فيك ترجع تفوت. متأكد؟',
+                  closeWarning: 'إذا خرجت فسيُسلَّم الامتحان كما هو ولن تتمكن من العودة. هل أنت متأكد؟',
                   resultBuilder: (attempt) => BigExamResult(paper: paper, attempt: attempt),
                 );
               },
@@ -242,7 +242,7 @@ class BigExamResult extends ConsumerWidget {
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
         ),
         Text(
-          '${attempt.correctCount} صح من ${attempt.total}',
+          '${attempt.correctCount} إجابة صحيحة من ${attempt.total}',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14.5, color: palette.muted),
         ),
@@ -252,8 +252,8 @@ class BigExamResult extends ConsumerWidget {
             highlight: true,
             child: Text(
               percent >= targetCutoff.first.percent
-                  ? 'هدفك $target: معدّلك بيوصلها 👏'
-                  : 'هدفك $target بدها ${targetCutoff.first.percent.toStringAsFixed(0)}٪، يعني ناقصك '
+                  ? 'هدفك $target: معدّلك يصل إليه 👏'
+                  : 'هدفك $target يحتاج ${targetCutoff.first.percent.toStringAsFixed(0)}٪، أي ينقصك '
                       '${(targetCutoff.first.percent - percent).toStringAsFixed(1)} علامة.',
               style: const TextStyle(fontSize: 15.5, height: 1.6),
             ),
@@ -278,12 +278,12 @@ class BigExamResult extends ConsumerWidget {
             ),
           ),
         Text(
-          'حسب معدّلات القبول للسنة الماضية. تقدير، مو ضمان.',
+          'حسب معدّلات القبول للعام الماضي. تقدير وليس ضماناً.',
           style: TextStyle(fontSize: 12.5, color: palette.muted),
         ),
         const SectionLabel('نقاط الضعف'),
         if (weak.isEmpty)
-          Text('ولا غلطة! 🎯', style: TextStyle(fontSize: 15, color: palette.accentText))
+          Text('ولا خطأ واحد! 🎯', style: TextStyle(fontSize: 15, color: palette.accentText))
         else
           for (final w in weak)
             Padding(
@@ -297,7 +297,7 @@ class BigExamResult extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(w.unitTitle, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                          Text('غلطت بـ ${w.wrong} من ${w.total}', style: TextStyle(fontSize: 13, color: palette.muted)),
+                          Text('أخطأت في ${w.wrong} من ${w.total}', style: TextStyle(fontSize: 13, color: palette.muted)),
                         ],
                       ),
                     ),
@@ -315,7 +315,7 @@ class BigExamResult extends ConsumerWidget {
             ),
         const SizedBox(height: 10),
         Text(
-          'العرض بالنسبة المئوية لحد ما نعتمد طريقة الوزارة لحساب المجموع.',
+          'العرض بالنسبة المئوية إلى أن نعتمد طريقة الوزارة لحساب المجموع.',
           style: TextStyle(fontSize: 12.5, color: palette.muted),
         ),
       ],

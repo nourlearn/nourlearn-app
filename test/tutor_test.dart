@@ -51,7 +51,7 @@ void main() {
     expect(a, contains('0/0'));
     expect(a, contains('رد تجريبي'));
     final b = await tutor.ask(subjectId: 'intensive-physics', question: 'شو هو الاشتقاق؟');
-    expect(b, contains('حوّل السؤال للأستاذ'));
+    expect(b, contains('حوّل السؤال إلى الأستاذ'));
   });
 
   test('free students get three tutor questions a day', () async {
@@ -78,7 +78,7 @@ void main() {
     await studio.answerForwarded(q.id, 'هاد الجواب');
     c.invalidate(myForwardedProvider);
     notices = await c.read(noticesProvider.future);
-    expect(notices.first.title, 'جاوبك الأستاذ');
+    expect(notices.first.title, 'أجابك الأستاذ');
     expect(c.read(unreadNoticesProvider), 2);
     c.read(noticesSeenProvider.notifier).markAll();
     expect(c.read(unreadNoticesProvider), 0);
@@ -87,17 +87,17 @@ void main() {
   testWidgets('ask the tutor, then forward the question to the teacher', (tester) async {
     await tester.pumpWidget(_host(const TutorView(initialSubjectId: 'intensive-math')));
     await tester.pumpAndSettle();
-    expect(find.text('باقي 3 من 3 أسئلة اليوم'), findsOneWidget);
+    expect(find.text('متبقٍّ 3 من 3 أسئلة اليوم'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'اشرحلي النهايات');
     await tester.tap(find.byTooltip(TutorView.sendTooltip));
     await tester.pumpAndSettle();
     expect(find.textContaining('0/0'), findsOneWidget);
-    expect(find.text('باقي 2 من 3 أسئلة اليوم'), findsOneWidget);
+    expect(find.text('متبقٍّ 2 من 3 أسئلة اليوم'), findsOneWidget);
 
     await tester.tap(find.text(TutorView.forwardLabel));
     await tester.pumpAndSettle();
-    expect(find.text('وصل سؤالك للأستاذ. بيوصلك جوابه بالإشعارات.'), findsOneWidget);
+    expect(find.text('وصل سؤالك إلى الأستاذ. ستصلك إجابته في الإشعارات.'), findsOneWidget);
     expect(find.text(TutorView.forwardLabel), findsNothing);
   });
 

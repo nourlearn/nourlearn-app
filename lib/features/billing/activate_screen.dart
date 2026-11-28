@@ -16,7 +16,7 @@ import 'billing_widgets.dart';
 class ActivateScreen extends ConsumerStatefulWidget {
   const ActivateScreen({super.key});
 
-  static const submitLabel = 'فعّل';
+  static const submitLabel = 'تفعيل';
 
   @override
   ConsumerState<ActivateScreen> createState() => _ActivateScreenState();
@@ -55,7 +55,7 @@ class _ActivateScreenState extends ConsumerState<ActivateScreen> {
     } on BillingException catch (e) {
       setState(() => _error = e.message);
     } catch (_) {
-      setState(() => _error = 'صار خطأ، جرّب كمان مرة');
+      setState(() => _error = 'حدث خطأ، حاول مرة أخرى');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -80,15 +80,15 @@ class _ActivateScreenState extends ConsumerState<ActivateScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          const Text('تفعّل اشتراكك', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+          const Text('تم تفعيل اشتراكك', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Text(
-            '${done.label}\nلحد ${shortDate(done.endsAt)}',
+            '${done.label}\nحتى ${shortDate(done.endsAt)}',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 15, height: 1.7, color: palette.muted),
           ),
         ],
-        actions: [FilledButton(onPressed: () => context.go('/'), child: const Text('يلا عالدروس'))],
+        actions: [FilledButton(onPressed: () => context.go('/'), child: const Text('ابدأ الدروس'))],
       );
     }
     return FormPage(
@@ -97,7 +97,7 @@ class _ActivateScreenState extends ConsumerState<ActivateScreen> {
         const Text('كود التفعيل', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         Text(
-          'إذا انت طالب بالمعهد أو أخدت منحة، الإدارة بتعطيك كود بيفعّل اشتراكك مباشرة.',
+          'إذا كنت طالباً في المعهد أو حصلت على منحة، تعطيك الإدارة كوداً يفعّل اشتراكك مباشرة.',
           style: TextStyle(fontSize: 15, height: 1.7, color: palette.muted),
         ),
         const SizedBox(height: 24),

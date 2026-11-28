@@ -33,7 +33,7 @@ class FirestoreBillingRepository implements BillingRepository {
   bool get isDemo => false;
 
   @override
-  String receivingAccount(PaymentMethod method) => _prices.accounts[method] ?? 'بيحدّده المدير قريباً';
+  String receivingAccount(PaymentMethod method) => _prices.accounts[method] ?? 'يحدّده المدير قريباً';
 
   @override
   Future<PriceList> prices() async {
@@ -43,7 +43,7 @@ class FirestoreBillingRepository implements BillingRepository {
 
   @override
   Future<int> promoPercent(String code) async {
-    const invalid = BillingException('كود الخصم مو صحيح أو خلصت مدته');
+    const invalid = BillingException('كود الخصم غير صحيح أو انتهت مدته');
     final key = normalizeCode(code);
     if (key.isEmpty || key.contains('/')) throw invalid;
     final d = (await _db.collection('promos').doc(key).get()).data();
@@ -98,7 +98,7 @@ class FirestoreBillingRepository implements BillingRepository {
       await batch.commit();
     } on FirebaseException catch (e) {
       // The only rule a well-formed request can break: the number is taken.
-      if (e.code == 'permission-denied') throw const BillingException('رقم العملية هاد مستعمل بطلب تاني');
+      if (e.code == 'permission-denied') throw const BillingException('رقم العملية هذا مستخدم في طلب آخر');
       rethrow;
     }
     return request;
@@ -131,14 +131,14 @@ class FirestoreBillingRepository implements BillingRepository {
   @override
   Future<Subscription> redeemCode(String userId, String code) async {
     final key = normalizeCode(code);
-    if (key.isEmpty || key.contains('/')) throw const BillingException('الكود مو صحيح. تأكّد منه مع إدارة المعهد');
+    if (key.isEmpty || key.contains('/')) throw const BillingException('الكود غير صحيح. تأكّد منه لدى إدارة المعهد');
     final codeRef = _codes.doc(key);
     return _db.runTransaction((tx) async {
       final snap = await tx.get(codeRef);
       final d = snap.data();
-      if (d == null) throw const BillingException('الكود مو صحيح. تأكّد منه مع إدارة المعهد');
+      if (d == null) throw const BillingException('الكود غير صحيح. تأكّد منه لدى إدارة المعهد');
       final found = codeFromMap(key, d);
-      if (found.used) throw const BillingException('الكود هاد مستعمل من قبل');
+      if (found.used) throw const BillingException('هذا الكود مستخدم من قبل');
       final sub = _newSub(
         id: 'code-$key',
         userId: userId,
@@ -167,9 +167,9 @@ class FirestoreBillingRepository implements BillingRepository {
   Future<PaymentRequest> _pending(Transaction tx, String paymentId) async {
     final snap = await tx.get(_payments.doc(paymentId));
     final d = snap.data();
-    if (d == null) throw const BillingException('الطلب مو موجود');
+    if (d == null) throw const BillingException('الطلب غير موجود');
     final p = paymentFromMap(snap.id, d);
-    if (p.status != PaymentStatus.pending) throw const BillingException('الطلب انعالج من قبل');
+    if (p.status != PaymentStatus.pending) throw const BillingException('عولج الطلب من قبل');
     return p;
   }
 

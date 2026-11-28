@@ -3,7 +3,7 @@ import 'package:nourlearn/data/studio/brain_notes.dart';
 
 void main() {
   test('«شروحاتي» form checks (guide v1.11)', () {
-    expect(BrainNote.problem(title: '', unit: '', body: 'x'), 'اكتب عنوان للشرح');
+    expect(BrainNote.problem(title: '', unit: '', body: 'x'), 'اكتب عنواناً للشرح');
     expect(BrainNote.problem(title: 'عنوان', unit: '', body: '  '), 'اكتب الشرح نفسه');
     expect(BrainNote.problem(title: 'عنوان', unit: '', body: 'x' * (BrainNote.maxBody + 1)), contains('طويل'));
     expect(BrainNote.problem(title: 'عنوان', unit: 'الوحدة ٣', body: 'شرح'), isNull);

@@ -115,7 +115,7 @@ class DemoBillingRepository implements BillingRepository {
   Future<int> promoPercent(String code) async {
     await _wait();
     final p = _promos[code.trim().toUpperCase()];
-    if (p == null || !p.validAt(DateTime.now())) throw const BillingException('كود الخصم مو صحيح أو خلصت مدته');
+    if (p == null || !p.validAt(DateTime.now())) throw const BillingException('كود الخصم غير صحيح أو انتهت مدته');
     return p.percent;
   }
 
@@ -142,7 +142,7 @@ class DemoBillingRepository implements BillingRepository {
     await _wait();
     final no = transactionNo.trim().toUpperCase();
     if (_payments.any((p) => p.transactionNo.toUpperCase() == no && p.status != PaymentStatus.rejected)) {
-      throw const BillingException('رقم العملية هاد مستعمل بطلب تاني');
+      throw const BillingException('رقم العملية هذا مستخدم في طلب آخر');
     }
     final request = PaymentRequest(
       id: _id('p'),
@@ -190,8 +190,8 @@ class DemoBillingRepository implements BillingRepository {
     await _wait();
     final key = code.trim().toUpperCase();
     final found = _codes[key];
-    if (found == null) throw const BillingException('الكود مو صحيح. تأكّد منه مع إدارة المعهد');
-    if (found.used) throw const BillingException('الكود هاد مستعمل من قبل');
+    if (found == null) throw const BillingException('الكود غير صحيح. تأكّد منه لدى إدارة المعهد');
+    if (found.used) throw const BillingException('هذا الكود مستخدم من قبل');
     _codes[key] = found.useBy(userId);
     return _subscribe(
       userId: userId,
@@ -214,8 +214,8 @@ class DemoBillingRepository implements BillingRepository {
 
   int _indexOf(String paymentId) {
     final i = _payments.indexWhere((p) => p.id == paymentId);
-    if (i < 0) throw const BillingException('الطلب مو موجود');
-    if (_payments[i].status != PaymentStatus.pending) throw const BillingException('الطلب انعالج من قبل');
+    if (i < 0) throw const BillingException('الطلب غير موجود');
+    if (_payments[i].status != PaymentStatus.pending) throw const BillingException('عولج الطلب من قبل');
     return i;
   }
 
