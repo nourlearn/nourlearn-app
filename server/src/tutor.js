@@ -100,33 +100,45 @@ export function buildUser({ question, lessonTitle, notes }) {
 }
 
 /**
- * The model behind the tutor. [provider]: "gemini" (Google AI Studio key) or
- * "openai" (any OpenAI-compatible API, e.g. one paid in crypto).
+ * The model behind the tutor. [provider]: "deepseek" (default, guide 1.15),
+ * "openai" (any OpenAI-compatible API with AI_BASE_URL, e.g. a self-hosted
+ * open model) or "gemini" (kept for when Google allows Syria).
  */
-export function modelClient({ provider, apiKey, model, baseUrl, fetchImpl = fetch, timeoutMs = 60_000 }) {
+/** Engines that speak the OpenAI chat format. DeepSeek is the default (guide 1.15). */
+export const PRESETS = {
+  deepseek: { baseUrl: 'https://api.deepseek.com', model: 'deepseek-flash' },
+  openai: { baseUrl: 'https://api.openai.com/v1', model: '' },
+};
+
+export function modelClient({ provider, apiKey, model, baseUrl, thinking = '', fetchImpl = fetch, timeoutMs }) {
   if (!apiKey) return null;
+  const preset = PRESETS[provider];
+  const think = provider === 'deepseek' && thinking !== 'disabled';
+  const limit = timeoutMs ?? (think ? 150_000 : 60_000);
   return async function ask(system, user) {
-    const signal = AbortSignal.timeout(timeoutMs);
-    if (provider === 'openai') {
-      const res = await fetchImpl(`${(baseUrl || 'https://api.openai.com/v1').replace(/\/$/, '')}/chat/completions`, {
+    const signal = AbortSignal.timeout(limit);
+    if (preset) {
+      const body = {
+        model: model || preset.model,
+        max_tokens: think ? 8000 : 1200,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+      };
+      if (provider === 'deepseek') body.thinking = { type: think ? 'enabled' : 'disabled' };
+      if (!think) body.temperature = 0.4;
+      const res = await fetchImpl(`${(baseUrl || preset.baseUrl).replace(/\/$/, '')}/chat/completions`, {
         method: 'POST',
         signal,
         headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
-        body: JSON.stringify({
-          model,
-          max_tokens: 1200,
-          temperature: 0.4,
-          messages: [
-            { role: 'system', content: system },
-            { role: 'user', content: user },
-          ],
-        }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error(`model ${res.status}: ${(await res.text()).slice(0, 300)}`);
-      const body = await res.json();
-      return String(body.choices?.[0]?.message?.content ?? '').trim();
+      const reply = await res.json();
+      return String(reply.choices?.[0]?.message?.content ?? '').trim();
     }
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || 'gemini-2.5-flash')}:generateContent`;
     const res = await fetchImpl(url, {
       method: 'POST',
       signal,

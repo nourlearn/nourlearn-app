@@ -167,6 +167,7 @@ jobs:
           AI_PROVIDER: ${{ vars.AI_PROVIDER }}
           AI_MODEL: ${{ vars.AI_MODEL }}
           AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+          AI_THINKING: ${{ vars.AI_THINKING }}
           BUNNY_STREAM_LIBRARY: ${{ secrets.BUNNY_STREAM_LIBRARY }}
           BUNNY_STREAM_KEY: ${{ secrets.BUNNY_STREAM_KEY }}
           BUNNY_STREAM_TOKEN_KEY: ${{ secrets.BUNNY_STREAM_TOKEN_KEY }}
@@ -181,8 +182,9 @@ jobs:
             echo "SITE_ADDRESS=$SITE"
             echo "APP_VERSION=${GITHUB_SHA::7}"
             echo "FIREBASE_PROJECT_ID=$PROJECT_ID"
-            echo "AI_PROVIDER=${AI_PROVIDER:-gemini}"
-            echo "AI_MODEL=${AI_MODEL:-gemini-2.5-flash}"
+            echo "AI_PROVIDER=${AI_PROVIDER:-deepseek}"
+            echo "AI_MODEL=$AI_MODEL"
+            echo "AI_THINKING=$AI_THINKING"
             echo "AI_BASE_URL=$AI_BASE_URL"
             echo "AI_API_KEY=$AI_API_KEY"
             echo "BUNNY_STREAM_LIBRARY=$BUNNY_STREAM_LIBRARY"

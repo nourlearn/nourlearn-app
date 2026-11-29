@@ -21,10 +21,11 @@ const app = createApp({
   db,
   verify: (token) => verifyFirebaseToken(token, { projectId, keyFor }),
   ask: modelClient({
-    provider: env.AI_PROVIDER || 'gemini',
+    provider: env.AI_PROVIDER || 'deepseek',
     apiKey: env.AI_API_KEY || '',
-    model: env.AI_MODEL || 'gemini-2.5-flash',
+    model: env.AI_MODEL || '',
     baseUrl: env.AI_BASE_URL || '',
+    thinking: env.AI_THINKING || '',
   }),
   bunny: bunnyClient({
     streamLibrary: env.BUNNY_STREAM_LIBRARY,
