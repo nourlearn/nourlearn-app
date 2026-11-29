@@ -100,12 +100,14 @@ export function buildUser({ question, lessonTitle, notes }) {
 }
 
 /**
- * The model behind the tutor. [provider]: "deepseek" (default, guide 1.15),
+ * The model behind the tutor. [provider]: "mistral" (default, guide 1.16; data stays
+ * in the EU), "deepseek" (guide 1.15, not used: data goes to China),
  * "openai" (any OpenAI-compatible API with AI_BASE_URL, e.g. a self-hosted
  * open model) or "gemini" (kept for when Google allows Syria).
  */
-/** Engines that speak the OpenAI chat format. DeepSeek is the default (guide 1.15). */
+/** Engines that speak the OpenAI chat format. Mistral is the default (guide 1.16). */
 export const PRESETS = {
+  mistral: { baseUrl: 'https://api.mistral.ai/v1', model: 'mistral-medium-latest' },
   deepseek: { baseUrl: 'https://api.deepseek.com', model: 'deepseek-flash' },
   openai: { baseUrl: 'https://api.openai.com/v1', model: '' },
 };

@@ -182,7 +182,7 @@ jobs:
             echo "SITE_ADDRESS=$SITE"
             echo "APP_VERSION=${GITHUB_SHA::7}"
             echo "FIREBASE_PROJECT_ID=$PROJECT_ID"
-            echo "AI_PROVIDER=${AI_PROVIDER:-deepseek}"
+            echo "AI_PROVIDER=${AI_PROVIDER:-mistral}"
             echo "AI_MODEL=$AI_MODEL"
             echo "AI_THINKING=$AI_THINKING"
             echo "AI_BASE_URL=$AI_BASE_URL"

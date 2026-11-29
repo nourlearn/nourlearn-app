@@ -21,7 +21,7 @@ const app = createApp({
   db,
   verify: (token) => verifyFirebaseToken(token, { projectId, keyFor }),
   ask: modelClient({
-    provider: env.AI_PROVIDER || 'deepseek',
+    provider: env.AI_PROVIDER || 'mistral',
     apiKey: env.AI_API_KEY || '',
     model: env.AI_MODEL || '',
     baseUrl: env.AI_BASE_URL || '',
