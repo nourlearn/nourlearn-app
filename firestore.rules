@@ -228,6 +228,16 @@ service cloud.firestore {
       allow delete: if isAdmin() || teachesKey(key);
     }
 
+    // Files uploaded through the server (guide v1.14): only the server writes
+    // them (with its own key); the teacher sees and removes their list.
+    match /brain/{key}/files/{id} {
+      allow read, delete: if isAdmin() || teachesKey(key);
+      allow create, update: if false;
+    }
+
+    // users/{uid}/usage/{day}: the tutor's daily counter, server only (the
+    // catch-all below denies every client).
+
     // Append-only: nobody edits or deletes an entry.
     match /audit/{id} {
       allow read: if isAdmin();

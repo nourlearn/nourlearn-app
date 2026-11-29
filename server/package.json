@@ -1,0 +1,11 @@
+{
+  "name": "noon-server",
+  "private": true,
+  "description": "منصة نون: السيرفر (الدليل 1.14). بدون مكتبات خارجية.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/*.test.js"
+  }
+}

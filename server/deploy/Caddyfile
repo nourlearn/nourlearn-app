@@ -1,0 +1,14 @@
+# HTTPS with a free Let's Encrypt certificate on {ip}.sslip.io (guide v1.14).
+{$SITE_ADDRESS} {
+	encode gzip
+	request_body {
+		max_size 70MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+	reverse_proxy app:8080
+}
