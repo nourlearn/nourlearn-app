@@ -327,3 +327,18 @@ test('the deepseek engine: default url and model, thinking on or off', async () 
   const failing = modelClient({ provider: 'deepseek', apiKey: 'k', fetchImpl: async () => new Response('no', { status: 402 }) });
   await assert.rejects(failing('a', 'b'), /model 402/);
 });
+
+test('the mistral engine is the default preset: EU url, no thinking field', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, body: JSON.parse(init.body) });
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'جواب' } }] }));
+  };
+  const ask = modelClient({ provider: 'mistral', apiKey: 'k', fetchImpl });
+  assert.equal(await ask('نظام', 'سؤال'), 'جواب');
+  assert.equal(calls[0].url, 'https://api.mistral.ai/v1/chat/completions');
+  assert.equal(calls[0].body.model, 'mistral-medium-latest');
+  assert.equal(calls[0].body.thinking, undefined);
+  assert.equal(calls[0].body.temperature, 0.4);
+  assert.equal(calls[0].body.max_tokens, 1200);
+});
