@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -21,7 +22,7 @@ import 'app/support_state.dart';
 import 'app/team_state.dart';
 import 'app/tutor_state.dart';
 import 'data/firebase/firebase_auth_repository.dart';
-import 'data/tutor/tutor_repository.dart';
+import 'data/tutor/server_tutor_repository.dart';
 import 'data/firebase/firestore_assessment.dart';
 import 'data/firebase/firestore_billing.dart';
 import 'data/firebase/firestore_content.dart';
@@ -62,7 +63,13 @@ Future<void> main() async {
       auditRepositoryProvider.overrideWithValue(FirestoreAuditRepository()),
       assessmentRepositoryProvider.overrideWithValue(FirestoreAssessmentRepository()),
       studentRecordsProvider.overrideWithValue(FirestoreStudentRecords()),
-      tutorRepositoryProvider.overrideWithValue(const PendingTutorRepository()),
+      // The real tutor on the platform's server (guide v1.14), found through
+      // config/server; until then it tells the student it is coming soon.
+      tutorRepositoryProvider.overrideWithValue(ServerTutorRepository(
+        serverUrl: () async =>
+            (await FirebaseFirestore.instance.collection('config').doc('server').get()).data()?['url'] as String?,
+        idToken: () async => FirebaseAuth.instance.currentUser?.getIdToken(),
+      )),
     ],
   );
 
