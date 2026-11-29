@@ -192,14 +192,6 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk "out/nourlearn-demo-${{ steps.prep.outputs.tag }}.apk"
       - name: Free the Gradle daemon's memory
         run: (cd android && ./gradlew --stop) || true
-      # GitHub's download server is blocked on some Syrian networks, so the
-      # real APK also goes on our own hosting (guide v1.13, section 6). The free
-      # plan allows ~360 MB of downloads a day: for the team, not for students.
-      - name: Put the APK on the website (/download/noon.apk)
-        run: |
-          mkdir -p build/web/download
-          cp "out/nourlearn-${{ steps.prep.outputs.tag }}.apk" build/web/download/noon.apk
-          echo "${{ steps.prep.outputs.tag }}" > build/web/download/version.txt
       - name: Deploy web and rules (Firebase)
         if: env.HAS_SA == 'true'
         env:
