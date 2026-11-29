@@ -6,7 +6,7 @@ import { createApp } from '../src/app.js';
 import { decodeFields, encodeFields } from '../src/values.js';
 import { AuthError, signRs256, verifyFirebaseToken } from '../src/jwt.js';
 import { examRunning, roleOf, subjectKeyOf, tierFor, dayKey } from '../src/access.js';
-import { buildSystem, normalize, pickNotes } from '../src/tutor.js';
+import { buildSystem, modelClient, normalize, pickNotes } from '../src/tutor.js';
 import { embedUrl, tusSignature } from '../src/bunny.js';
 import { serviceAccountTokens } from '../src/google.js';
 import { Firestore } from '../src/firestore.js';
@@ -295,4 +295,35 @@ test('CORS only for the platform website', async () => {
   } finally {
     await s.close();
   }
+});
+
+test('the deepseek engine: default url and model, thinking on or off', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, init, body: JSON.parse(init.body) });
+    return new Response(JSON.stringify({ choices: [{ message: { content: ' الجواب ', reasoning_content: 'تفكير' } }] }));
+  };
+  assert.equal(modelClient({ provider: 'deepseek', apiKey: '' }), null);
+  const ask = modelClient({ provider: 'deepseek', apiKey: 'k', fetchImpl });
+  assert.equal(await ask('نظام', 'سؤال'), 'الجواب');
+  assert.equal(calls[0].url, 'https://api.deepseek.com/chat/completions');
+  assert.equal(calls[0].init.headers.authorization, 'Bearer k');
+  assert.equal(calls[0].body.model, 'deepseek-flash');
+  assert.deepEqual(calls[0].body.thinking, { type: 'enabled' });
+  assert.equal(calls[0].body.max_tokens, 8000);
+  assert.equal(calls[0].body.temperature, undefined);
+
+  const quick = modelClient({ provider: 'deepseek', apiKey: 'k', thinking: 'disabled', model: 'deepseek-v4-pro', fetchImpl });
+  await quick('نظام', 'سؤال');
+  assert.deepEqual(calls[1].body.thinking, { type: 'disabled' });
+  assert.equal(calls[1].body.model, 'deepseek-v4-pro');
+  assert.equal(calls[1].body.temperature, 0.4);
+
+  const own = modelClient({ provider: 'openai', apiKey: 'k', baseUrl: 'http://gpu.local/v1/', model: 'qwen3', fetchImpl });
+  await own('نظام', 'سؤال');
+  assert.equal(calls[2].url, 'http://gpu.local/v1/chat/completions');
+  assert.equal(calls[2].body.thinking, undefined);
+
+  const failing = modelClient({ provider: 'deepseek', apiKey: 'k', fetchImpl: async () => new Response('no', { status: 402 }) });
+  await assert.rejects(failing('a', 'b'), /model 402/);
 });
